@@ -1,0 +1,15 @@
+E:\UrbanStep\UrbanStep.Application\bin\Debug\net8.0\UrbanStep.Application.deps.json
+E:\UrbanStep\UrbanStep.Application\bin\Debug\net8.0\UrbanStep.Application.dll
+E:\UrbanStep\UrbanStep.Application\bin\Debug\net8.0\UrbanStep.Application.pdb
+E:\UrbanStep\UrbanStep.Application\bin\Debug\net8.0\UrbanStep.Domain.dll
+E:\UrbanStep\UrbanStep.Application\bin\Debug\net8.0\UrbanStep.Domain.pdb
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.csproj.AssemblyReference.cache
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.GeneratedMSBuildEditorConfig.editorconfig
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.AssemblyInfoInputs.cache
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.AssemblyInfo.cs
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.csproj.CoreCompileInputs.cache
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanSte.D40D8EA3.Up2Date
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.dll
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\refint\UrbanStep.Application.dll
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.pdb
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\ref\UrbanStep.Application.dll
