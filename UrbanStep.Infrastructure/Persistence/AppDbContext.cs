@@ -37,10 +37,7 @@ namespace UrbanStep.Infrastructure.Persistence
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderDetail> OrderDetails { get; set; }
         public DbSet<ProductVariant> productVariants => Set<ProductVariant>();
-        public DbSet<ProductProtection> productProtections => Set<ProductProtection>();
         public DbSet<ProductOverview> productOverviews => Set<ProductOverview>();
-        public DbSet<ProductOptionType> productOptionTypes => Set<ProductOptionType>();
-        public DbSet<OptionType> optionTypes => Set<OptionType>();
         public DbSet<OptionalValue> optionalValues => Set<OptionalValue>();
         public DbSet<VariantImage> variantImages => Set<VariantImage>();
         public DbSet<VariantOptionValue> variantOptionValues => Set<VariantOptionValue>();

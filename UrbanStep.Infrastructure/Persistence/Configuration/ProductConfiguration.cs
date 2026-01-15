@@ -38,10 +38,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
              .HasForeignKey(v => v.ProductId)
              .OnDelete(DeleteBehavior.Cascade);
 
-           //1-n
-            b.HasMany(p => p.ProductOptionTypes)
-             .WithOne(pot => pot.Product)
-             .HasForeignKey(pot => pot.ProductId);
+        
 
             // 1–1 Overview
             b.HasOne (p => p.ProductOverviews) // 1 Product có NHIỀU 1 overview
@@ -49,12 +46,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
              .HasForeignKey<ProductOverview>(p => p.ProductId) // Khóa ngoại là ProductId trên bảng Overview
              .OnDelete(DeleteBehavior.Cascade);
 
-            // 1–1 Protection
-            b.HasOne(x => x.ProductProtection)
-             .WithOne(p => p.Product)
-             .HasForeignKey<ProductProtection>(p => p.ProductId)
-             .OnDelete(DeleteBehavior.Cascade);
-
+          
             // FK cơ bản
             b.HasOne(x => x.Accessories)
              .WithMany(c => c.Products)

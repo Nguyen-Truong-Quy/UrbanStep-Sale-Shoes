@@ -445,32 +445,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("Customer", (string)null);
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionType", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.ToTable("OptionType", (string)null);
-                });
-
             modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionalValue", b =>
                 {
                     b.Property<int>("Id")
@@ -716,21 +690,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("Product", (string)null);
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.ProductOptionType", b =>
-                {
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("OptionTypeId")
-                        .HasColumnType("int");
-
-                    b.HasKey("ProductId", "OptionTypeId");
-
-                    b.HasIndex("OptionTypeId");
-
-                    b.ToTable("ProductOptionType", (string)null);
-                });
-
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.ProductOverview", b =>
                 {
                     b.Property<int>("ProductOverviewId")
@@ -758,34 +717,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ProductOverview", (string)null);
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.ProductProtection", b =>
-                {
-                    b.Property<long>("ProtectionProductId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ProtectionProductId"));
-
-                    b.Property<DateTime>("DateBuy")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("DateEnd")
-                        .HasColumnType("datetime2");
-
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.HasKey("ProtectionProductId");
-
-                    b.HasIndex("ProductId")
-                        .IsUnique();
-
-                    b.ToTable("ProductProtection", (string)null);
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.ProductVariant", b =>
@@ -884,6 +815,10 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("SortOrder")
                         .ValueGeneratedOnAdd()
@@ -1156,17 +1091,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("Account");
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionalValue", b =>
-                {
-                    b.HasOne("UrbanStep.Domain.Entity.EOptional.OptionType", "OptionType")
-                        .WithMany("OptionalValues")
-                        .HasForeignKey("OptionTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("OptionType");
-                });
-
             modelBuilder.Entity("UrbanStep.Domain.Entity.EPaymentVNPAYTransaction.VNPAYPaymentTransaction", b =>
                 {
                     b.HasOne("UrbanStep.Domain.Entity.EPaymentVNPAYTransaction.VNPAYPaymentSession", null)
@@ -1195,41 +1119,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("Provider");
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.ProductOptionType", b =>
-                {
-                    b.HasOne("UrbanStep.Domain.Entity.EOptional.OptionType", "OptionType")
-                        .WithMany("ProductOptionTypes")
-                        .HasForeignKey("OptionTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("UrbanStep.Domain.Entity.EProduct.Product", "Product")
-                        .WithMany("ProductOptionTypes")
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("OptionType");
-
-                    b.Navigation("Product");
-                });
-
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.ProductOverview", b =>
                 {
                     b.HasOne("UrbanStep.Domain.Entity.EProduct.Product", "Product")
                         .WithOne("ProductOverviews")
                         .HasForeignKey("UrbanStep.Domain.Entity.EProduct.ProductOverview", "ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Product");
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.ProductProtection", b =>
-                {
-                    b.HasOne("UrbanStep.Domain.Entity.EProduct.Product", "Product")
-                        .WithOne("ProductProtection")
-                        .HasForeignKey("UrbanStep.Domain.Entity.EProduct.ProductProtection", "ProductId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1379,13 +1273,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("Orders");
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionType", b =>
-                {
-                    b.Navigation("OptionalValues");
-
-                    b.Navigation("ProductOptionTypes");
-                });
-
             modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionalValue", b =>
                 {
                     b.Navigation("VariantOptionValues");
@@ -1398,11 +1285,7 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.Product", b =>
                 {
-                    b.Navigation("ProductOptionTypes");
-
                     b.Navigation("ProductOverviews");
-
-                    b.Navigation("ProductProtection");
 
                     b.Navigation("ProductVariants");
                 });

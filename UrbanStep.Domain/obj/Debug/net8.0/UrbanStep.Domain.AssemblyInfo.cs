@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("UrbanStep.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+aa62789b29dabb8ec7664894c5adccf9cd252ef1")]
 [assembly: System.Reflection.AssemblyProductAttribute("UrbanStep.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("UrbanStep.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

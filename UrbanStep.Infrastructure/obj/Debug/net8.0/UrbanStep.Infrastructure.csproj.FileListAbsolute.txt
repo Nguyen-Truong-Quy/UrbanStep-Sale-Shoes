@@ -17,3 +17,4 @@ E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\refint\UrbanStep.Infrastr
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.pdb
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.genruntimeconfig.cache
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\ref\UrbanStep.Infrastructure.dll
+E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.sourcelink.json

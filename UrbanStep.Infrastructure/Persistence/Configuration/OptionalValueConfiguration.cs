@@ -34,11 +34,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             b.HasIndex(x => new { x.OptionTypeId, x.Value })
              .IsUnique();
 
-            // N-1: OptionalValue -> OptionType
-            b.HasOne(x => x.OptionType)
-             .WithMany(t => t.OptionalValues!)
-             .HasForeignKey(x => x.OptionTypeId)
-             .OnDelete(DeleteBehavior.Cascade);
+     
         }
     }
 }

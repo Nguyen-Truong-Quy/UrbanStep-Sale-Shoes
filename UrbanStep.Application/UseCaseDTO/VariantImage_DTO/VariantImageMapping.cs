@@ -9,6 +9,7 @@ namespace UrbanStep.Application.UseCaseDTO.VariantImageDTO
         {
             return Domain.Entity.EVariant.VariantImage.Create(
                 input.VariantId,
+                input?.Path,
                 input.Url,
                 input.SortOrder,
                 input.DescriptionImg

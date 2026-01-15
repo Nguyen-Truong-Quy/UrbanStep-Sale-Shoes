@@ -23,6 +23,7 @@ builder.Services.ConfigureAutoMapper();
 builder.Services.AddApplicationUseCase();
 builder.Services.AddScoped(typeof(IRepository<,>), typeof(Repository<,>));
 
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp",
@@ -37,7 +38,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-
+app.UseStaticFiles();
 
 // MiddleWare
 if (app.Environment.IsDevelopment())

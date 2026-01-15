@@ -40,10 +40,8 @@ namespace UrbanStep.Domain.Entity.EProduct
             public ProductOverview? ProductOverviews { get; set; }
 
 
-            public ProductProtection? ProductProtection { get; set; }       // 1-1
 
             public ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();   // 1-n
-            public ICollection<ProductOptionType> ProductOptionTypes { get; set; } = new List<ProductOptionType>(); // n-n (CPU, RAM, …)
 
             // Factory để giữ bất biến
             public static Product Create(long accessoriesId, long providerId, string shortDescription, string sku, string slug)

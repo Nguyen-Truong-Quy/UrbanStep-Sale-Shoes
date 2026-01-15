@@ -2,6 +2,7 @@
 {
     public sealed record VariantImageInputDTO(
          int VariantId,
+         string? Path,
          string Url,
          int SortOrder,
          string DescriptionImg

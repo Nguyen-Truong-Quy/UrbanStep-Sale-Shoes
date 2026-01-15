@@ -158,4 +158,4 @@ E:\UrbanStep\UrbanStep\obj\Debug\net8.0\refint\UrbanStep.dll
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.pdb
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.genruntimeconfig.cache
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\ref\UrbanStep.dll
-E:\UrbanStep\UrbanStep\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
+E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.sourcelink.json

@@ -1,0 +1,355 @@
+﻿@using ComputerSalesProject_MVC.Areas.Admin.Models.ProductVM
+@model ProductIndexVM
+@{
+    ViewData["Title"] = "Quản lý sản phẩm";
+    Layout = "/Areas/Admin/Pages/Shared/_AdminLayout.cshtml";
+}
+
+<div class="min-h-screen bg-gray-50">
+    <!-- Header Section -->
+    <div class="bg-white shadow-lg border-b border-gray-200">
+        <div class="w-full px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="p-3 rounded-xl shadow-lg" style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                        <i class="fas fa-box text-white text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-900">Quản lý sản phẩm</h1>
+                        <p class="text-gray-600 mt-1">Danh sách sản phẩm trong hệ thống</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="px-4 py-2 rounded-lg border"
+                         style="background-color: rgba(2, 45, 106, 0.1); border-color: rgba(2, 45, 106, 0.2);">
+                        <span class="font-semibold" style="color: #002D6A;">@(Model.Items?.Count() ?? 0) sản phẩm</span>
+                    </div>
+                    <a asp-area="Admin"
+                       asp-page="/Product/Create"
+                       class="inline-flex items-center px-6 py-3 text-white text-sm font-semibold rounded-lg transform hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                       style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                        <i class="fas fa-plus-circle mr-2"></i>Tạo sản phẩm
+                    </a>
+                    <a asp-area="Admin"
+                       asp-controller="Product"
+                       asp-action="DanhSachSanPhamXoa"
+                       class="inline-flex items-center px-6 py-3 text-white text-sm font-semibold rounded-lg transform hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                       style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                        <i class="fas fa-trash-alt mr-2"></i>Danh Sách sản phẩm xóa 
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+  
+
+    <div class="w-full px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Filter Section -->
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 mb-8">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-filter text-xl mr-3" style="color: #002D6A;"></i>
+                <h3 class="text-xl font-semibold text-gray-800">Bộ lọc tìm kiếm</h3>
+            </div>
+            <form method="get" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="md:col-span-2">
+                    <div class="relative">
+                        <input type="text" name="q" value="@Model.Query"
+                               placeholder="🔍 Tìm theo tên hoặc SKU..."
+                               class="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:border-transparent transition-all duration-300 text-gray-700 placeholder-gray-400"
+                               style="focus:ring-color: #002D6A;" />
+                        <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                </div>
+                <div>
+                    <select name="status" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:border-transparent transition-all duration-300 text-gray-700"
+                            style="focus:ring-color: #002D6A;">
+                        <option value="">-- Trạng thái --</option>
+                        <option value="Active" selected="@(Model.Status == "Active")">Active</option>
+                        <option value="Inactive" selected="@(Model.Status == "Inactive")">Inactive</option>
+                    </select>
+                </div>
+                <div class="flex space-x-3">
+                    <button type="submit" class="flex-1 text-white px-6 py-3 rounded-xl font-semibold transform hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl"
+                            style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                        <i class="fas fa-search mr-2"></i>Lọc
+                    </button>
+                    <a asp-action="Index" class="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transform hover:scale-105 transition-all duration-300">
+                        <i class="fas fa-times mr-2"></i>Xóa
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Table Section -->
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4" style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-table mr-3"></i>
+                        Danh sách sản phẩm
+                    </h2>
+                    <div class="text-white text-sm">
+                        <span class="bg-white bg-opacity-20 px-3 py-1 rounded-full">
+                            @(Model.Items?.Count() ?? 0) sản phẩm
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Desktop Table -->
+            <div class="hidden lg:block overflow-x-auto">
+                <table class="w-full min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[80px]">ID</th>
+                            <th class="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]">SKU</th>
+                            <th class="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[150px]">Slug</th>
+                            <th class="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[200px]">Mô tả ngắn</th>
+                            <th class="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]">Provider</th>
+                            <th class="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]">Accessories</th>
+                            <th class="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[100px]">Trạng thái</th>
+                            <th class="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[100px]">Số biến thể</th>
+                            <th class="px-4 py-4 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @if (Model.Items != null && Model.Items.Any())
+                        {
+                            foreach (var item in Model.Items)
+                            {
+                                <tr class="hover:bg-blue-50 transition-all duration-300 group">
+                                    <td class="px-4 py-4">
+                                        <div class="w-10 h-10 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
+                                             style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                                            <span class="text-white font-bold text-sm">@item.ProductID</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div class="max-w-[120px]">
+                                            <span class="text-sm text-gray-900 font-medium block truncate" title="@item.SKU">@item.SKU</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div class="max-w-[150px]">
+                                            <span class="text-sm text-gray-500 block truncate" title="@item.Slug">@item.Slug</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div class="max-w-[200px]">
+                                            <span class="text-sm text-gray-500 block truncate" title="@item.ShortDescription">@item.ShortDescription</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div class="max-w-[120px]">
+                                            <span class="text-sm text-gray-900 block truncate" title="@item.ProviderName">@item.ProviderName</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div class="max-w-[120px]">
+                                            <span class="text-sm text-gray-900 block truncate" title="@item.AccessoriesName">@item.AccessoriesName</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        @if (item.Status == ComputerSales.Domain.Entity.EProduct.ProductStatus.Active)
+                                        {
+                                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 whitespace-nowrap">
+                                                <i class="fas fa-check-circle mr-1"></i>Active
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 whitespace-nowrap">
+                                                <i class="fas fa-times-circle mr-1"></i>Inactive
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <span class="text-sm text-gray-900 font-medium">@item.VariantsCount</span>
+                                    </td>
+                                    <td class="px-4 py-4 text-center">
+                                        <div class="flex items-center justify-center">
+                                            <a asp-area="Admin"
+                                               asp-controller="Product"
+                                               asp-action="ProductDetails"
+                                               asp-route-id="@item.ProductID"
+                                               class="inline-flex items-center px-3 py-2 text-white text-xs font-medium rounded-lg transform hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg whitespace-nowrap"
+                                               style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                                                <i class="fas fa-info-circle mr-1"></i>Chi tiết
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="9" class="px-6 py-12 text-center">
+                                    <div class="flex flex-col items-center">
+                                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                                            <i class="fas fa-box-open text-gray-400 text-2xl"></i>
+                                        </div>
+                                        <h3 class="text-lg font-medium text-gray-900 mb-2">Không có sản phẩm nào</h3>
+                                        <p class="text-gray-500">Hãy thêm sản phẩm đầu tiên để bắt đầu</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div class="lg:hidden">
+                @if (Model.Items != null && Model.Items.Any())
+                {
+                    <div class="space-y-4 p-4">
+                        @foreach (var item in Model.Items)
+                        {
+                            <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow duration-300">
+                                <div class="flex items-start justify-between mb-3">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 rounded-lg flex items-center justify-center"
+                                             style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                                            <span class="text-white font-bold text-sm">@item.ProductID</span>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-semibold text-gray-900 text-sm">@item.SKU</h3>
+                                            <p class="text-xs text-gray-500">@item.Slug</p>
+                                        </div>
+                                    </div>
+                                    @if (item.Status == ComputerSales.Domain.Entity.EProduct.ProductStatus.Active)
+                                    {
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                            <i class="fas fa-check-circle mr-1"></i>Active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                            <i class="fas fa-times-circle mr-1"></i>Inactive
+                                        </span>
+                                    }
+                                </div>
+                                
+                                <div class="space-y-2 mb-4">
+                                    <div>
+                                        <span class="text-xs text-gray-500">Mô tả:</span>
+                                        <p class="text-sm text-gray-700 line-clamp-2">@item.ShortDescription</p>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2 text-xs">
+                                        <div>
+                                            <span class="text-gray-500">Provider:</span>
+                                            <p class="font-medium text-gray-900 truncate">@item.ProviderName</p>
+                                        </div>
+                                        <div>
+                                            <span class="text-gray-500">Accessories:</span>
+                                            <p class="font-medium text-gray-900 truncate">@item.AccessoriesName</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-500">Biến thể: <span class="font-medium text-gray-900">@item.VariantsCount</span></span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex justify-end">
+                                    <a asp-area="Admin"
+                                       asp-controller="Product"
+                                       asp-action="ProductDetails"
+                                       asp-route-id="@item.ProductID"
+                                       class="inline-flex items-center px-3 py-2 text-white text-xs font-medium rounded-lg transform hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                                       style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);">
+                                        <i class="fas fa-info-circle mr-1"></i>Chi tiết
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="p-8 text-center">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-box-open text-gray-400 text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">Không có sản phẩm nào</h3>
+                        <p class="text-gray-500">Hãy thêm sản phẩm đầu tiên để bắt đầu</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        @if (Model.TotalItems > Model.PageSize)
+        {
+            var totalPages = (int)Math.Ceiling(Model.TotalItems / (double)Model.PageSize);
+            <div class="mt-8 flex justify-center">
+                <nav class="flex space-x-2">
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        if (i == Model.Page)
+                        {
+                            <span class="px-4 py-2 text-white rounded-lg font-medium shadow-lg" style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">@i</span>
+                        }
+                        else
+                        {
+                            <a asp-action="Index"
+                               asp-route-page="@i"
+                               asp-route-status="@Model.Status"
+                               asp-route-q="@Model.Query"
+                               class="px-4 py-2 bg-white text-gray-700 rounded-lg font-medium hover:bg-gray-50 transform hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg border border-gray-200">@i</a>
+                        }
+                    }
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Custom JavaScript for enhanced interactions -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add loading state to forms
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function() {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Đang xử lý...';
+                submitBtn.disabled = true;
+            }
+        });
+    });
+
+    // Enhanced tooltip functionality
+    const truncatedElements = document.querySelectorAll('[title]');
+    truncatedElements.forEach(element => {
+        element.addEventListener('mouseenter', function() {
+            if (this.scrollWidth > this.clientWidth) {
+                this.setAttribute('data-tooltip', this.getAttribute('title'));
+                this.style.position = 'relative';
+            }
+        });
+        
+        element.addEventListener('mouseleave', function() {
+            this.removeAttribute('data-tooltip');
+        });
+    });
+
+    // Auto-resize table on window resize
+    let resizeTimeout;
+    window.addEventListener('resize', function() {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(function() {
+            // Force table to recalculate layout
+            const tables = document.querySelectorAll('table');
+            tables.forEach(table => {
+                table.style.width = 'auto';
+                setTimeout(() => {
+                    table.style.width = '100%';
+                }, 10);
+            });
+        }, 250);
+    });
+});
+</script>

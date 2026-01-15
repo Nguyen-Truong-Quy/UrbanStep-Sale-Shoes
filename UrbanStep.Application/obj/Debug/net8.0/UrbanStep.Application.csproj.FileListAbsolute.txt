@@ -13,3 +13,4 @@ E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.dll
 E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\refint\UrbanStep.Application.dll
 E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.pdb
 E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\ref\UrbanStep.Application.dll
+E:\UrbanStep\UrbanStep.Application\obj\Debug\net8.0\UrbanStep.Application.sourcelink.json

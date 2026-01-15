@@ -1,6 +1,4 @@
-﻿using UrbanStep.Application.UseCaseDTO.ProductProtection_DTO;
-using UrbanStep.Domain.Entity.ENews;
-using UrbanStep.Domain.Entity.EProduct;
+﻿using UrbanStep.Domain.Entity.ENews;
 
 
 namespace UrbanStep.Application.UseCaseDTO.ProductNews_DTO

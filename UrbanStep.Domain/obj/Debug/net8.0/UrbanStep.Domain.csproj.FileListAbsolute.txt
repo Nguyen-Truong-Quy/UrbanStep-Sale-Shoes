@@ -9,3 +9,4 @@ E:\UrbanStep\UrbanStep.Domain\obj\Debug\net8.0\UrbanStep.Domain.dll
 E:\UrbanStep\UrbanStep.Domain\obj\Debug\net8.0\refint\UrbanStep.Domain.dll
 E:\UrbanStep\UrbanStep.Domain\obj\Debug\net8.0\UrbanStep.Domain.pdb
 E:\UrbanStep\UrbanStep.Domain\obj\Debug\net8.0\ref\UrbanStep.Domain.dll
+E:\UrbanStep\UrbanStep.Domain\obj\Debug\net8.0\UrbanStep.Domain.sourcelink.json

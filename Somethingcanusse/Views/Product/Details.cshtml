@@ -1,0 +1,985 @@
+﻿@using System.Globalization
+@using System.Text.RegularExpressions
+@using ComputerSalesProject_MVC.Models.Product_ViewModel
+@using Microsoft.AspNetCore.Html
+@model ProductDetailViewModel
+@{
+    
+    var inv = CultureInfo.InvariantCulture;
+    var bullets = (Model.OverviewText ?? "")
+    .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+    .Take(8).ToList();
+}
+
+<style>
+    keyframes pricePulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); color: #10b981; }
+        100% { transform: scale(1); }
+    }
+    keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    keyframes scaleIn {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    keyframes shimmer {
+        0% { background-position: -1000px 0; }
+        100% { background-position: 1000px 0; }
+    }
+    .price-animation {
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .price-change {
+        animation: pricePulse 0.6s ease;
+    }
+    .fade-in {
+        animation: fadeInUp 0.8s ease-out forwards;
+    }
+    .slide-in {
+        animation: slideInRight 0.6s ease-out forwards;
+    }
+    .scale-in {
+        animation: scaleIn 0.5s ease-out forwards;
+    }
+    .product-header {
+        background: white;
+        border: 2px solid #e5e7eb;
+        border-radius: 1rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .product-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899, #f59e0b);
+        background-size: 200% 100%;
+        animation: shimmer 3s infinite;
+    }
+    .product-header:hover {
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        transform: translateY(-2px);
+    }
+    .info-item {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    .info-item::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.1), transparent);
+        transition: left 0.5s ease;
+    }
+    .info-item:hover::before {
+        left: 100%;
+    }
+    .info-item:hover {
+        transform: translateY(-3px);
+        background: white;
+        border-color: #3b82f6;
+        box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2);
+    }
+    .info-item-icon {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+    .info-item:hover .info-item-icon {
+        transform: scale(1.1) rotate(5deg);
+    }
+    .detail-card {
+        background: white;
+        border: 2px solid #e5e7eb;
+        border-left: 4px solid;
+        border-radius: 1rem;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    .detail-card::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: currentColor;
+        transform: scaleY(0);
+        transform-origin: bottom;
+        transition: transform 0.3s ease;
+    }
+    .detail-card:hover::after {
+        transform: scaleY(1);
+    }
+    .detail-card:hover {
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        transform: translateY(-4px);
+        border-color: currentColor;
+    }
+    .detail-card.blue { 
+        border-left-color: #3b82f6; 
+        color: #3b82f6;
+    }
+    .detail-card.green { 
+        border-left-color: #10b981; 
+        color: #10b981;
+    }
+    .detail-card.purple { 
+        border-left-color: #8b5cf6; 
+        color: #8b5cf6;
+    }
+    .detail-card.orange { 
+        border-left-color: #f59e0b; 
+        color: #f59e0b;
+    }
+    .variant-btn {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        min-height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border: 2px solid #e5e7eb;
+    }
+    .variant-btn::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 0.5rem;
+        padding: 2px;
+        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    .variant-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border-color: #3b82f6;
+    }
+    .variant-btn.active {
+        border-color: #3b82f6 !important;
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+        box-shadow: 0 8px 12px -2px rgba(59, 130, 246, 0.3);
+        transform: translateY(-2px);
+    }
+    .variant-btn.active::before {
+        opacity: 1;
+    }
+    .variant-btn.active::after {
+        content: '✓';
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        color: white;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: bold;
+        box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.4);
+        animation: scaleIn 0.3s ease;
+    }
+    .option-btn {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        min-height: 48px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border: 2px solid #e5e7eb;
+        position: relative;
+        overflow: hidden;
+    }
+    .option-btn::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.3s ease;
+    }
+    .option-btn:hover::before {
+        transform: scaleX(1);
+    }
+    .option-btn:hover {
+        border-color: #10b981;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);
+    }
+    .option-btn.active {
+        border-color: #10b981 !important;
+        background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%) !important;
+        box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.3);
+        transform: translateY(-2px);
+    }
+    .option-btn.active::after {
+        content: '✓';
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: #10b981;
+        color: white;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .gallery-main {
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .gallery-main:hover {
+        transform: scale(1.02);
+    }
+    .thumbnail {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 2px solid transparent;
+    }
+    .thumbnail:hover {
+        transform: scale(1.1);
+        border-color: #3b82f6;
+        box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+    }
+    .thumbnail.active {
+        border-color: #3b82f6 !important;
+        border-width: 3px;
+        box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.4);
+        transform: scale(1.05);
+    }
+    .variant-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px;
+    }
+    media (min-width: 1280px) {
+        .variant-grid {
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+        }
+    }
+    .option-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: stretch;
+    }
+    .variant-name {
+        word-break: break-word;
+        line-height: 1.4;
+    }
+    .icon-bounce {
+        animation: bounce 2s infinite;
+    }
+    keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+    }
+    .sticky-panel {
+        transition: all 0.3s ease;
+    }
+    .sticky-panel:hover {
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+</style>
+
+<main class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 bg-white min-h-screen">
+    <!-- Breadcrumb -->
+    <nav class="text-sm text-gray-600 mb-6 flex items-center gap-2 max-w-full">
+        <a href="/" class="hover:text-blue-600 hover:underline transition-colors duration-200 flex items-center gap-1">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M10.707 2.293a1 1 0 0 0-1.414 0L2.586 9H1a1 1 0 1 0 0 2h1v9a2 2 0 0 0 2 2h6v-7h4v7h6a2 2 0 0 0 2-2v-9h1a1 1 0 1 0 0-2h-1.586l-6.707-6.707a1 1 0 0 0-1.414 0L12 3.586l-1.293-1.293Z" />
+            </svg>
+            Trang chủ
+        </a>
+        <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8.59 16.59L13.17 12L8.59 7.41L10 6l6 6-6 6-1.41-1.41z" />
+        </svg>
+      
+    </nav>
+
+    <!-- Main Content Grid - Full Width -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start w-full">
+        
+        <!-- LEFT: Image Gallery -->
+        <div class="lg:col-span-5 xl:col-span-4">
+            <div class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm h-full flex flex-col">
+                <!-- Main Image -->
+                <div class="relative bg-gray-50 aspect-square flex items-center justify-center p-6 group flex-shrink-0">
+                    <img id="mainImg" 
+                         src="@(Model.Images?.FirstOrDefault() ?? "/images/placeholder.svg")"
+                         class="gallery-main max-w-full max-h-full object-contain cursor-zoom-in"
+                          />
+                    
+                    <!-- Zoom Indicator -->
+                    <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg">
+                        <svg class="w-5 h-5 text-gray-700" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                            <path d="M12 10h-2v2H9v-2H7V9h2V7h1v2h2v1z"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <!-- Thumbnails -->
+                <div id="thumbs" class="p-4 bg-gray-50 border-t border-gray-200 flex flex-wrap gap-3 justify-center min-h-[100px]"></div>
+            </div>
+        </div>
+
+        <!-- MIDDLE: Product Info & Configuration -->
+        <div class="lg:col-span-4 xl:col-span-5">
+            <div class="space-y-5">
+                <!-- Product Header với Title và Short Description -->
+                <div class="product-header p-6 fade-in relative">
+                    <div class="relative z-10">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex-1">
+                                @if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
+                                {
+                                    <h1 class="text-2xl font-bold text-gray-900 mb-2 leading-tight">@Model.ShortDescription</h1>
+                                }
+                            </div>
+                            <div class="ml-4 flex flex-col gap-2">
+                                <span class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-100 to-pink-100 rounded-full border-2 border-orange-200">
+                                    <svg class="w-5 h-5 text-orange-600 icon-bounce" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2 15.09 8.26 22 9.27l-5 4.87L18.18 22 12 18.77 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2Z" />
+                                    </svg>
+                                    <span class="font-bold text-orange-700">Mới ra mắt</span>
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Product Info Grid -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                            <div class="info-item">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="info-item-icon bg-blue-100">
+                                        <svg class="w-5 h-5 text-blue-600" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">SKU</span>
+                                </div>
+                                <div class="text-base font-bold text-gray-900">@Model.SKU</div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="info-item-icon bg-green-100">
+                                        <svg class="w-5 h-5 text-green-600" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">Trạng thái</span>
+                                </div>
+                                <div class="text-base font-bold text-gray-900">@Model.Status</div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="info-item-icon @(Model.InStock ? "bg-emerald-100" : "bg-red-100")">
+                                        @if (Model.InStock)
+                                        {
+                                            <svg class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10 2.76 10 3.5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1z"/>
+                                            </svg>
+                                        }
+                                        else
+                                        {
+                                            <svg class="w-5 h-5 text-red-600" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                                            </svg>
+                                        }
+                                    </div>
+                                    <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">Tồn kho</span>
+                                </div>
+                                <div class="text-base font-bold @(Model.InStock ? "text-emerald-600" : "text-red-600")">
+                                    @if (Model.InStock)
+                                    {
+                                        <span class="flex items-center gap-1">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                                            </svg>
+                                            Còn hàng (@Model.Quantity)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="flex items-center gap-1">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                                            </svg>
+                                            Hết hàng
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="info-item-icon bg-purple-100">
+                                        <svg class="w-5 h-5 text-purple-600" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14l-5-4.87 6.91-1.01L12 2z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">ID</span>
+                                </div>
+                                <div class="text-base font-bold text-gray-900">#@Model.ProductId</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Variant Selection -->
+                @if (Model.Variants?.Any() == true)
+                {
+                    <div class="bg-white rounded-xl p-6 border-2 border-gray-200 shadow-sm variant-card slide-in" style="animation-delay: 0.2s">
+                        <div class="flex items-center justify-between mb-5">
+                            <h3 class="text-lg font-bold text-gray-900 flex items-center gap-3">
+                                <div class="p-2 bg-blue-100 rounded-lg">
+                                    <svg class="w-6 h-6 text-blue-600" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                                    </svg>
+                                </div>
+                                <span>Chọn phiên bản</span>
+                            </h3>
+                            <span class="text-xs text-gray-500 flex items-center gap-1">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                                </svg>
+                                Click để xem ảnh
+                            </span>
+                        </div>
+                        <div class="variant-grid">
+                            @foreach (var v in Model.Variants)
+                            {
+                                <button type="button"
+                                        class="variant-btn px-4 py-3 rounded-lg border-2 text-sm font-semibold bg-white text-gray-900
+                                               hover:border-blue-400 hover:bg-blue-50 transition-all duration-200
+                                               @(Model.VariantId == v.VariantId ? "active border-blue-500" : "border-gray-300")"
+                                        data-variant-id="@v.VariantId" 
+                                        data-variant-price="@v.Price"
+                                        data-variant-old-price="@(v.OldPrice?.ToString() ?? "")" 
+                                        onclick="selectVariant(this)">
+                                    <div class="text-center w-full variant-name">
+                                        <div class="font-bold text-sm mb-1">@v.VariantName</div>
+                                        @if (v.OldPrice.HasValue && v.OldPrice.Value > v.Price)
+                                        {
+                                            <div class="text-xs text-gray-500">
+                                                <span class="line-through">@v.OldPrice.Value.ToString("N0")đ</span>
+                                                <div class="text-red-600 font-semibold mt-0.5">@v.Price.ToString("N0")đ</div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="text-xs text-blue-600 font-semibold mt-0.5">@v.Price.ToString("N0")đ</div>
+                                        }
+                                    </div>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <!-- Options Configuration -->
+                <div id="optionsWrap" class="space-y-5">
+                    @if (Model.OptionGroups?.Any() == true)
+                    {
+                        var optionIndex = 0;
+                        @foreach (var group in Model.OptionGroups)
+                        {
+                            var isAddOn = group.Items.Any(x => x.Price > 0) ||
+                                         Regex.IsMatch(group.Name ?? "", "(?i)add[- ]?on|optional");
+                            optionIndex++;
+
+                            <div class="bg-white rounded-xl p-6 border-2 border-gray-200 shadow-sm option-card scale-in" style="animation-delay: @(0.3 + optionIndex * 0.1)s">
+                                <h4 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-3">
+                                    @if (isAddOn)
+                                    {
+                                        <div class="p-2 bg-purple-100 rounded-lg">
+                                            <svg class="w-6 h-6 text-purple-600 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                                            </svg>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="p-2 bg-indigo-100 rounded-lg">
+                                            <svg class="w-6 h-6 text-indigo-600 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                                            </svg>
+                                        </div>
+                                    }
+                                    <span>@group.Name</span>
+                                </h4>
+                                <div class="option-group">
+                                    @foreach (var item in group.Items)
+                                    {
+                                        <button type="button"
+                                                class="option-btn px-4 py-2.5 rounded-lg border-2 text-sm font-medium bg-white text-gray-900
+                                                       hover:border-green-400 hover:bg-green-50 transition-all duration-200 border-gray-300"
+                                                data-option-price="@item.Price"
+                                                @(isAddOn ? new HtmlString($"data-optional-id=\"{item.OptionalValueId}\"") : new HtmlString($"data-option-id=\"{item.OptionalValueId}\""))
+                                                onclick="selectOption(this, '@group.Name', '@item.Label')">
+                                            <span class="flex items-center gap-2 whitespace-nowrap">
+                                                <span>@item.Label</span>
+                                                @if (item.Price > 0)
+                                                {
+                                                    <span class="text-xs font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded">+@item.Price.ToString("N0")đ</span>
+                                                }
+                                            </span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <!-- Product Details với styling đẹp -->
+                @if (!string.IsNullOrWhiteSpace(Model.OverviewText))
+                {
+                    <div class="detail-card blue rounded-xl p-6 shadow-lg fade-in" style="animation-delay: 0.1s">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="p-2 bg-blue-100 rounded-lg">
+                                <svg class="w-6 h-6 text-blue-600" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                                <span>Chi tiết sản phẩm</span>
+                            </h3>
+                        </div>
+                        <div class="prose prose-sm max-w-none text-gray-700 leading-relaxed bg-white rounded-lg p-4 border border-gray-100">
+                            @Html.Raw(Html.Encode(Model.OverviewText).Replace("\r\n", "<br/>").Replace("\n", "<br/>"))
+                        </div>
+                    </div>
+                }
+
+                <!-- Additional Info với màu sắc khác nhau -->
+                @{
+                    var colorIndex = 0;
+                }
+                @foreach (var overviewItems in Model.OverviewBlocks)
+                {
+                    if (!string.IsNullOrWhiteSpace(overviewItems.TextContent))
+                    {
+                        var colorClass = colorIndex % 3 == 0 ? "green" : (colorIndex % 3 == 1 ? "purple" : "orange");
+                        var bgClass = colorIndex % 3 == 0 ? "bg-green-100" : (colorIndex % 3 == 1 ? "bg-purple-100" : "bg-orange-100");
+                        var iconColor = colorIndex % 3 == 0 ? "text-green-600" : (colorIndex % 3 == 1 ? "text-purple-600" : "text-orange-600");
+                        colorIndex++;
+                        <div class="detail-card @colorClass rounded-xl p-6 shadow-lg fade-in" style="animation-delay: @(0.2 + colorIndex * 0.1)s">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="p-2 @bgClass rounded-lg">
+                                    @if (colorClass == "green")
+                                    {
+                                        <svg class="w-6 h-6 @iconColor" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                                        </svg>
+                                    }
+                                    else if (colorClass == "purple")
+                                    {
+                                        <svg class="w-6 h-6 @iconColor" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14l-5-4.87 6.91-1.01L12 2z"/>
+                                        </svg>
+                                    }
+                                    else
+                                    {
+                                        <svg class="w-6 h-6 @iconColor" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14l-5-4.87 6.91-1.01L12 2z"/>
+                                        </svg>
+                                    }
+                                </div>
+                                <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                                    <span>Thông tin mô tả</span>
+                                </h3>
+                            </div>
+                            <div class="prose prose-sm max-w-none text-gray-700 leading-relaxed bg-white rounded-lg p-4 border border-gray-100">
+                                @Html.Raw(overviewItems.TextContent)
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        <!-- RIGHT: Price & Purchase Panel -->
+        <aside class="lg:col-span-3 xl:col-span-3">
+            <div class="bg-white rounded-xl p-6 border-2 border-gray-200 shadow-xl sticky-panel sticky top-6 h-fit scale-in" style="animation-delay: 0.4s">
+                <!-- Price Section -->
+                <div class="mb-6 pb-6 border-b border-gray-200">
+                    <div class="flex items-center gap-2 text-sm text-gray-600 mb-3 font-medium">
+                        <svg class="w-5 h-5 text-gray-500" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 16.09V20h-2.67v-1.93c-1.71-.36-3.16-1.46-3.27-3.4h1.96c.1 1.05.82 1.87 2.65 1.87 1.96 0 2.4-.98 2.4-1.59 0-.83-.44-1.61-2.67-2.14-2.48-.6-4.18-1.62-4.18-3.67 0-1.72 1.39-2.84 3.11-3.21V4h2.67v1.95c1.86.45 2.79 1.86 2.85 3.39H14.3c-.05-1.11-.64-1.87-2.22-1.87-1.5 0-2.4.68-2.4 1.64 0 .84.65 1.39 2.67 1.91s4.18 1.39 4.18 3.91c-.01 1.83-1.38 2.83-3.12 3.16z"/>
+                        </svg>
+                        <span>Giá hiện tại</span>
+                    </div>
+                    <div id="currentPrice" class="price-animation text-4xl font-black text-gray-900 flex items-baseline gap-1 flex-wrap mb-2">
+                        <span class="text-xl font-semibold text-gray-600">@Model.Currency</span>
+                        <span class="break-all">
+                            @Math.Truncate(Model.Price)
+                            <span class="text-xl align-super">
+                                @{
+                                    var cents = (Model.Price - Math.Truncate(Model.Price));
+                                    var tail = (cents == 0 ? "00" : (cents.ToString("0.##").Replace("0.", "")).PadRight(2, '0'));
+                                }
+                                .@tail
+                            </span>
+                        </span>
+                    </div>
+                    @if (Model.OldPrice.HasValue && Model.OldPrice.Value > Model.Price)
+                    {
+                        <div id="oldPrice" class="text-gray-500 line-through text-lg flex items-baseline gap-1">
+                            <span class="text-sm">@Model.Currency</span>
+                            <span>@Model.OldPrice.Value.ToString("N0")</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div id="oldPrice" style="display:none"></div>
+                    }
+                    
+                    <!-- Savings Badge -->
+                    @if (Model.OldPrice.HasValue && Model.OldPrice.Value > Model.Price)
+                    {
+                        var savings = Model.OldPrice.Value - Model.Price;
+                        var percent = Math.Round((savings / Model.OldPrice.Value) * 100);
+                        <div class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-red-100 text-red-700 rounded-full border border-red-200">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                            </svg>
+                            <span class="text-sm font-bold">Tiết kiệm @percent%</span>
+                        </div>
+                    }
+                </div>
+
+                <!-- Financing Info -->
+                <div class="mb-6 pb-6 border-b border-gray-200">
+                    <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-5 border-2 border-green-200">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="p-2 bg-green-100 rounded-lg">
+                                <svg class="w-6 h-6 text-green-600" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                                </svg>
+                            </div>
+                            <span class="font-bold text-gray-900 text-lg">Trả góp 0% lãi suất</span>
+                        </div>
+                        <div class="text-sm text-gray-700">
+                            Chia thành <strong>4 đợt</strong>, mỗi đợt chỉ
+                            <div class="text-lg font-bold text-blue-600 mt-1">
+                                @Model.Currency@(Math.Truncate((Model.Price / 4m))).@{
+                                    var finCents = ((Model.Price / 4m) - Math.Truncate((Model.Price / 4m)));
+                                    var finTail = (finCents == 0 ? "00" : (finCents.ToString("0.##").Replace("0.", "")).PadRight(2, '0'));
+                                }@finTail
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quantity -->
+                <div class="mb-6">
+                    <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
+                        <svg class="w-5 h-5 text-gray-600" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                        <span>Số lượng</span>
+                    </label>
+                    <div class="inline-flex items-center rounded-lg border-2 border-gray-300 overflow-hidden bg-white shadow-sm">
+                        <button class="w-10 h-10 grid place-items-center hover:bg-gray-100 transition-colors duration-200 text-gray-700 font-bold"
+                                onclick="chgQty(-1)" aria-label="Giảm số lượng">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M5 11h14v2H5z" />
+                            </svg>
+                        </button>
+                        <input id="qty" class="w-16 text-center outline-none font-bold text-gray-900 text-lg" 
+                               type="number" value="1" min="1" max="3" onchange="validateQuantity()" />
+                        <button class="w-10 h-10 grid place-items-center hover:bg-gray-100 transition-colors duration-200 text-gray-700 font-bold"
+                                onclick="chgQty(1)" aria-label="Tăng số lượng">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M11 5h2v14h-2z" />
+                                <path d="M5 11h14v2H5z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Add to Cart -->
+                <form id="addForm" asp-controller="Cart" asp-action="Add" method="post">
+                    @Html.AntiForgeryToken()
+                    @* truyền tham số ProductId *@
+                    <input type="hidden" name="productId" value="@Model.ProductId" />
+
+                    @* truyền tham số variantId *@
+                    <input type="hidden" id="hidVariantId" name="productVariantId" value="@Model.VariantId" />
+
+                    @* truyền tham số giá trị mặc định *@
+                    <input type="hidden" id="hidQty" name="qty" value="1" />
+
+                    @* truyền tham số OptionValue(có hoặc không)
+                    không truyền thẳng trực tiếp -> sẽ truyền thông qua js *@
+                    <input type="hidden" id="hidOptionalValueId" name="optionalValueId" value="">
+
+                    <input type="hidden" id="hidVariantName" name="variantName" value="@Model.VariantName" />
+                    <input type="hidden" id="hidVariantPrice" name="variantPrice" value="@Model.Price" />
+                    <input type="hidden" id="hidVariantOldPrice" name="variantOldPrice" value="@Model.OldPrice" />
+
+                    <button type="submit"
+                            class="w-full rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 
+                                   text-white font-bold py-4 inline-flex items-center justify-center gap-3 transition-all duration-200 
+                                   shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-lg">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3 3h2l.4 2M7 13h10l3-8H6.4M7 13L5.4 5M7 13l-2 7h2l2-7m8 0l2 7h2l-2-7" />
+                        </svg>
+                        Thêm vào giỏ hàng
+                    </button>
+                </form>
+
+                <!-- Trust Badges -->
+                <div class="mt-6 pt-6 border-t border-gray-200 space-y-4">
+                    <div class="flex items-center gap-3 p-3 bg-green-50 rounded-lg border border-green-200 transition-all hover:bg-green-100">
+                        <div class="p-1.5 bg-green-100 rounded-lg">
+                            <svg class="w-5 h-5 text-green-600" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/>
+                            </svg>
+                        </div>
+                        <span class="text-sm font-semibold text-gray-700">Miễn phí vận chuyển</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200 transition-all hover:bg-blue-100">
+                        <div class="p-1.5 bg-blue-100 rounded-lg">
+                            <svg class="w-5 h-5 text-blue-600" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                            </svg>
+                        </div>
+                        <span class="text-sm font-semibold text-gray-700">Bảo hành chính hãng</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-3 bg-purple-50 rounded-lg border border-purple-200 transition-all hover:bg-purple-100">
+                        <div class="p-1.5 bg-purple-100 rounded-lg">
+                            <svg class="w-5 h-5 text-purple-600" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                            </svg>
+                        </div>
+                        <span class="text-sm font-semibold text-gray-700">Đổi trả trong 7 ngày</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<script>
+    // ======== SAFE HELPER (Razor → JS) =========
+    const DEFAULT_VARIANT_ID = @(Model.VariantId == null ? "null" : Model.VariantId);
+
+    // Giá mặc định
+    let currentVariantPrice = Number('@(Model.Price.ToString("0"))');
+    let currentOldPrice = Number('@(Model.OldPrice?.ToString("0") ?? "0")');
+
+    let selectedOptions = {};
+    let selectedAddon = { id: null, price: 0 };
+
+
+    // =================== SELECT VARIANT ===================
+    function selectVariant(btn) {
+        const id = btn.dataset.variantId;
+        if (!id) return;
+
+        document.getElementById('hidVariantId').value = id;
+
+        // reset UI
+        document.querySelectorAll('.variant-btn').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+
+        // reset options
+        selectedOptions = {};
+        selectedAddon = { id: null, price: 0 };
+        document.getElementById('hidOptionalValueId').value = "";
+
+        // lấy giá
+        currentVariantPrice = Number(btn.dataset.variantPrice || 0);
+        currentOldPrice = Number(btn.dataset.variantOldPrice || 0);
+
+        loadVariantImages(id);
+        updateFinalPrice();
+    }
+
+
+    // =================== SELECT OPTION ===================
+    function selectOption(btn, groupName, label) {
+        const isAddon = btn.dataset.optionalId;
+        const price = Number(btn.dataset.optionPrice || 0);
+
+        if (isAddon) {
+            // treatment cho optional-value
+            const optId = btn.dataset.optionalId;
+            const same = selectedAddon.id == optId;
+
+            btn.parentElement.querySelectorAll('[data-optional-id]').forEach(x => x.classList.remove('active'));
+
+            if (same) {
+                selectedAddon = { id: null, price: 0 };
+                document.getElementById('hidOptionalValueId').value = "";
+            } else {
+                selectedAddon = { id: optId, price: price };
+                document.getElementById('hidOptionalValueId').value = optId;
+                btn.classList.add('active');
+            }
+
+            updateFinalPrice();
+            return;
+        }
+
+        // option tĩnh (ram/ssd)
+        const selected = selectedOptions[groupName]?.label === label;
+
+        btn.parentElement.querySelectorAll('.option-btn').forEach(x => x.classList.remove('active'));
+
+        if (selected) {
+            delete selectedOptions[groupName];
+        } else {
+            selectedOptions[groupName] = { label, price };
+            btn.classList.add('active');
+        }
+
+        updateFinalPrice();
+    }
+
+
+    // =================== UPDATE PRICE ===================
+    function calculateOptionTotal() {
+        return Object.values(selectedOptions).reduce((sum, o) =>
+            sum + (Number(o.price) || 0), 0);
+    }
+
+    function updateFinalPrice() {
+        const opts = calculateOptionTotal();
+        const add = selectedAddon.price;
+
+        const total = currentVariantPrice + opts + add;
+        const old = currentOldPrice > 0 ? currentOldPrice + opts + add : null;
+
+        renderPrice(total, old, '@Model.Currency');
+    }
+
+
+    function renderPrice(price, old, currency) {
+        const el = document.getElementById('currentPrice');
+        const oldEl = document.getElementById('oldPrice');
+
+        el.innerHTML =
+            `<span class="text-xl text-gray-600">${currency}</span>
+             <span>${price.toLocaleString("vi-VN")}</span>`;
+
+        if (old && old > price) {
+            oldEl.style.display = "";
+            oldEl.innerHTML =
+                `<span class="text-sm">${currency}</span>
+                 <span>${old.toLocaleString("vi-VN")}</span>`;
+        } else {
+            oldEl.style.display = "none";
+        }
+    }
+
+
+    // =================== LOAD IMAGES ===================
+    async function loadVariantImages(id) {
+        const thumbs = document.getElementById('thumbs');
+        const mainImg = document.getElementById('mainImg');
+
+        thumbs.innerHTML = "Đang tải ảnh...";
+        mainImg.style.opacity = "0.4";
+
+        const res = await fetch(`/product/variant-images/${id}`);
+        const data = await res.json();
+
+        thumbs.innerHTML = "";
+
+        data.forEach((img, i) => {
+            const t = document.createElement('img');
+            t.src = img.url;
+            t.className =
+                "thumbnail h-20 w-20 rounded border cursor-pointer " +
+                (i === 0 ? "border-blue-500" : "border-gray-300");
+
+            t.onclick = () => {
+                mainImg.src = img.url;
+                document.querySelectorAll('.thumbnail').forEach(x => x.classList.remove('border-blue-500'));
+                t.classList.add('border-blue-500');
+            };
+
+            thumbs.appendChild(t);
+
+            if (i === 0) mainImg.src = img.url;
+        });
+
+        mainImg.style.opacity = "1";
+    }
+
+
+    // =================== QUANTITY ===================
+    function chgQty(n) {
+        const el = document.getElementById('qty');
+        const v = Math.min(3, Math.max(1, Number(el.value) + n));
+        el.value = v;
+        document.getElementById('hidQty').value = v;
+    }
+
+    // =================== AUTO SELECT INITIAL ===================
+    document.addEventListener("DOMContentLoaded", () => {
+        const first = document.querySelector(`[data-variant-id]`);
+        if (first) selectVariant(first);
+    });
+</script>
+

@@ -390,85 +390,6 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "UrbanStep.Api.Controllers.OptionalTypesController",
-    "Method": "GetAll",
-    "RelativePath": "api/optional-types",
-    "HttpMethod": "GET",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "UrbanStep.Api.Controllers.OptionalTypesController",
-    "Method": "Create",
-    "RelativePath": "api/optional-types",
-    "HttpMethod": "POST",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "input",
-        "Type": "UrbanStep.Application.UseCaseDTO.OptionalType_DTO.OptionalTypeInput",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "UrbanStep.Api.Controllers.OptionalTypesController",
-    "Method": "GetById",
-    "RelativePath": "api/optional-types/{id}",
-    "HttpMethod": "GET",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "id",
-        "Type": "System.Int32",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "UrbanStep.Api.Controllers.OptionalTypesController",
-    "Method": "Update",
-    "RelativePath": "api/optional-types/{id}",
-    "HttpMethod": "PUT",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "id",
-        "Type": "System.Int32",
-        "IsRequired": true
-      },
-      {
-        "Name": "input",
-        "Type": "UrbanStep.Application.UseCaseDTO.OptionalType_DTO.OptionalTypeInput",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "UrbanStep.Api.Controllers.OptionalTypesController",
-    "Method": "Delete",
-    "RelativePath": "api/optional-types/{id}",
-    "HttpMethod": "DELETE",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "id",
-        "Type": "System.Int32",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
     "ContainingType": "UrbanStep.Api.Controllers.OptionalValuesController",
     "Method": "GetAll",
     "RelativePath": "api/optional-values",
@@ -1199,6 +1120,96 @@
     "ContainingType": "UrbanStep.Api.Controllers.VariantImagesController",
     "Method": "GetByVariantId",
     "RelativePath": "api/variant-images/by-variant/{variantId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "variantId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "UrbanStep.Api.Controllers.VariantOptionValuesController",
+    "Method": "Create",
+    "RelativePath": "api/variant-option-values",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "input",
+        "Type": "UrbanStep.Application.UseCaseDTO.VariantOptionValue_DTO.VariantOptionValueInput_DTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "UrbanStep.Api.Controllers.VariantOptionValuesController",
+    "Method": "UpdateVariantId",
+    "RelativePath": "api/variant-option-values/{id}",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "variantId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "UrbanStep.Api.Controllers.VariantOptionValuesController",
+    "Method": "Delete",
+    "RelativePath": "api/variant-option-values/{id}",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "UrbanStep.Api.Controllers.VariantOptionValuesController",
+    "Method": "GetByCompositeKey",
+    "RelativePath": "api/variant-option-values/by-key",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "variantId",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "optionalValueId",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "UrbanStep.Api.Controllers.VariantOptionValuesController",
+    "Method": "GetByVariantId",
+    "RelativePath": "api/variant-option-values/by-variant/{variantId}",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,

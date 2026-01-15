@@ -6,8 +6,6 @@ using UrbanStep.Application.Interface.Account_Interface;
 using UrbanStep.Application.Interface.Cart_Interface;
 using UrbanStep.Application.Interface.Interface_Email_Respository;
 using UrbanStep.Application.Interface.Interface_ForgetPassword;
-using UrbanStep.Application.Interface.Interface_OrderFromCart;
-using UrbanStep.Application.Interface.InterFace_ProductOptionalType_Respository;
 using UrbanStep.Application.Interface.Interface_RefreshTokenRespository;
 using UrbanStep.Application.Interface.Interface_VariantPriceRespo;
 using UrbanStep.Application.Interface.InterfaceCustomerRespo;
@@ -25,7 +23,6 @@ using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.Usecase.AccountBlock_UC;
 using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
-using UrbanStep.Application.Usecase.OptionalType_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Usecase.OrderDetail_UC;
@@ -34,6 +31,7 @@ using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
 using UrbanStep.Application.Usecase.Role_UC;
 using UrbanStep.Application.Usecase.VariantImage_UC;
+using UrbanStep.Application.Usecase.VariantOptionValue_UC;
 using UrbanStep.Application.Usecase.VariantPrice_UC;
 
 
@@ -68,13 +66,11 @@ using UrbanStep.Application.Validator.CustomerValidator;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
 using UrbanStep.Infrastructure.Repositories.Account_Respo;
-using UrbanStep.Infrastructure.Repositories.Cart_Respo.CartRead;
 using UrbanStep.Infrastructure.Repositories.Cart_Respo.CartWrite;
 using UrbanStep.Infrastructure.Repositories.Customer_Respo;
 using UrbanStep.Infrastructure.Repositories.EmailVerifyKeyRepository;
 using UrbanStep.Infrastructure.Repositories.ForgetPassRespo;
 using UrbanStep.Infrastructure.Repositories.Product_Respo;
-using UrbanStep.Infrastructure.Repositories.ProductOptionalType_Respository;
 using UrbanStep.Infrastructure.Repositories.RefreshToken_Respo;
 using UrbanStep.Infrastructure.Repositories.Respository_ImplementationInterface;
 using UrbanStep.Infrastructure.Repositories.Role_Respo;
@@ -103,8 +99,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<IAccountRepository, AccountRespository>();
             services.AddScoped<IValidator<AccountDTOInput>, CreateAccountValidator>();
             services.AddScoped<IValidator<CustomerInputDTO>, CreateCustomerValidator>();
-            services.AddScoped<IProductOptionalTypeRespositorycs, ProdcutOptionalType_Respository>();
-            services.AddScoped<ICartReadRespository, CartReadRespository>();
+            //services.AddScoped<ICartReadRespository, CartReadRespository>();
             //services.AddScoped<IOrderFromCart, OrderFromCartRespository>();
             services.AddScoped<ICartWriteRepository, CartWriteRepository>();
             services.AddScoped<IVariantPriceRespo, VariantPriceRespo>();
@@ -226,13 +221,14 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateOptionalValue_UC>();
             services.AddScoped<DeleteOptionalValue_UC>();
 
-            //Option Type
-            services.AddScoped<CreateOptionalType_UC>();
-            services.AddScoped<GetOptionalTypeById_UC>();
-            services.AddScoped<GetAllOptionalTypes_UC>();
-            services.AddScoped<UpdateOptionalType_UC>();
-            services.AddScoped<DeleteOptionalType_UC>();
+    
 
+            //OptionValue
+            services.AddScoped<CreateVariantOptionValue_UC>();
+            services.AddScoped<GetVariantOptionValueByCompositeKey_UC>();
+            services.AddScoped<GetVariantOptionValuesByVariantId_UC>();
+            services.AddScoped<UpdateVariantOptionValueById_UC>();
+            services.AddScoped<DeleteVariantOptionValueById_UC>();
 
             //Order
             services.AddScoped<CreateOrder_UC>();
@@ -485,7 +481,7 @@ namespace UrbanStep.Infrastructure
  *
  * 
  * 
-dotnet ef migrations add LanDauKhoiTaoDuAn ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+dotnet ef migrations add ChinhSuaLaiCacBangDatabase ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
  * 🟢 (2) APPLY MIGRATION VÀO DATABASE
  *
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
