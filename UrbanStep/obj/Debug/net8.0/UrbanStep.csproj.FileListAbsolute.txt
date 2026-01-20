@@ -142,6 +142,7 @@ E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.MvcApplicationPartsAssemblyInf
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.MvcApplicationPartsAssemblyInfo.cache
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.RazorAssemblyInfo.cache
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.RazorAssemblyInfo.cs
+E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.sourcelink.json
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\rjimswa.dswa.cache.json
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
@@ -152,10 +153,10 @@ E:\UrbanStep\UrbanStep\obj\Debug\net8.0\staticwebassets.build.json
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\staticwebassets.build.json.cache
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\staticwebassets.development.json
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\staticwebassets.build.endpoints.json
+E:\UrbanStep\UrbanStep\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.csproj.Up2Date
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.dll
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\refint\UrbanStep.dll
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.pdb
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.genruntimeconfig.cache
 E:\UrbanStep\UrbanStep\obj\Debug\net8.0\ref\UrbanStep.dll
-E:\UrbanStep\UrbanStep\obj\Debug\net8.0\UrbanStep.sourcelink.json

@@ -11,10 +11,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("730e11bd-f0c0-425d-9d67-5d8285f7aef1")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("UrbanStep")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+aa62789b29dabb8ec7664894c5adccf9cd252ef1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+68fae0ee529ed69298e66e22b5de389ecfcad008")]
 [assembly: System.Reflection.AssemblyProductAttribute("UrbanStep")]
 [assembly: System.Reflection.AssemblyTitleAttribute("UrbanStep")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

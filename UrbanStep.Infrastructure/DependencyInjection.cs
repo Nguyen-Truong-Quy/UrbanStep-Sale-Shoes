@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Account_Interface;
 using UrbanStep.Application.Interface.Cart_Interface;
 using UrbanStep.Application.Interface.Interface_Email_Respository;
@@ -63,6 +64,7 @@ using UrbanStep.Application.UseCaseDTO.Account_DTO;
 using UrbanStep.Application.UseCaseDTO.Customer_DTO;
 using UrbanStep.Application.Validator.AccountValidator;
 using UrbanStep.Application.Validator.CustomerValidator;
+using UrbanStep.Infrastructure.AI;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
 using UrbanStep.Infrastructure.Repositories.Account_Respo;
@@ -83,6 +85,12 @@ namespace UrbanStep.Infrastructure
 {
     public static class DependencyInjection
     {
+        private static IServiceCollection AddGemini(this IServiceCollection services, IConfiguration config)
+        {
+            services.Configure<GeminiOptions>(config.GetSection(GeminiOptions.SectionName));
+            services.AddHttpClient<IAiService, GeminiAiService>();
+            return services;
+        }
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
         {
             services.AddDbContext<AppDbContext>(opt =>
@@ -124,6 +132,7 @@ namespace UrbanStep.Infrastructure
 
             services.AddScoped<IVnPaySessionService, VnPaySessionServiceRespo>();
 
+            services.AddGemini(config);
 
             return services;
         }

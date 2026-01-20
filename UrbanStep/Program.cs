@@ -1,8 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface1.Common;
 using UrbanStep.Extensions;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
+using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -47,6 +49,20 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 
 }
+
+app.MapGet("/api/ai", async (string q, IAiService ai, CancellationToken ct) =>
+{
+    var result = await ai.GenerateAsync(
+           new AiRequest(
+            Prompt: q,
+            Temperature: 0.7f,
+            MaxOutputTokens: 300
+        ),
+           ct
+       );
+    return Results.Ok(new { ans = result.Text });
+});
+
 app.UseHttpsRedirection();
 
 app.UseCors("AllowReactApp");

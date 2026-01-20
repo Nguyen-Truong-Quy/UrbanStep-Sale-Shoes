@@ -1,0 +1,406 @@
+import React, { useState } from "react";
+import Sidebar from "../components/Sidebar";
+
+import CategoryPage from "./CategoryPage";
+import AccountsPage from "./AccountsPage";
+import RolesPage from "./RolesPage";
+
+// --- 1. KHAI BÁO DỮ LIỆU TĨNH TRƯỚC (QUAN TRỌNG: ĐỂ TRÁNH LỖI NOT DEFINED) ---
+
+const stats = [
+  {
+    title: "Total Orders",
+    value: "1,234",
+    change: "+12% from last month",
+    color: "blue",
+    iconPath: "M7 18H5a2 2 0 0 1-2-2V5h2v11h2v2Zm14-9-7-7v4H9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h5v4l7-7Z",
+  },
+  {
+    title: "Total Products",
+    value: "856",
+    change: "+8% from last month",
+    color: "green",
+    iconPath: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+  },
+  {
+    title: "Total Customers",
+    value: "2,456",
+    change: "+15% from last month",
+    color: "purple",
+    iconPath: "M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-5 0-9 2.5-9 5v1h18v-1c0-2.5-4-5-9-5Z",
+  },
+  {
+    title: "Revenue",
+    value: "$45,678",
+    change: "+22% from last month",
+    color: "orange",
+    iconPath:
+      "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+  },
+];
+
+const cardsProduct = [
+  {
+    title: "Sản phẩm",
+    desc: "Quản lý danh mục sản phẩm",
+    href: "/Admin/Product/Index",
+    bg: "bg-blue-100",
+    iconColor: "text-blue-600",
+    iconPath: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+  },
+  {
+    title: "Biến thể sản phẩm",
+    desc: "Quản lý các biến thể sản phẩm",
+    href: "/Admin/ProductVariant/Index",
+    bg: "bg-green-100",
+    iconColor: "text-green-600",
+    iconPath: "M3 5h8v6H3V5Zm10 0h8v6h-8V5ZM3 13h8v6H3v-6Zm10 0h8v6h-8v-6Z",
+  },
+  {
+    title: "Loại tùy chọn",
+    desc: "Quản lý các loại tùy chọn",
+    href: "/Admin/OptionType/Index",
+    bg: "bg-purple-100",
+    iconColor: "text-purple-600",
+    iconPath: "M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z",
+  },
+  {
+    title: "Giá trị tùy chọn",
+    desc: "Quản lý giá trị tùy chọn",
+    href: "/Admin/OptionValue/Index",
+    bg: "bg-red-100",
+    iconColor: "text-red-600",
+    iconPath: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  },
+];
+
+const cardsVariant = [
+  {
+    title: "Hình ảnh biến thể",
+    desc: "Quản lý hình ảnh sản phẩm",
+    href: "/Admin/VariantImage/IndexVariantImage",
+    bg: "bg-blue-100",
+    iconColor: "text-blue-600",
+    iconPath: "M4 4h16v12H4V4zm2 2v8h12V6H6zm2 2h8v4H8V8z",
+  },
+  {
+    title: "Giá biến thể",
+    desc: "Quản lý giá sản phẩm",
+    href: "/Admin/VariantPrice/IndexVariantPrice",
+    bg: "bg-green-100",
+    iconColor: "text-green-600",
+    iconPath:
+      "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 16.09V20h-2.67v-1.93c-1.71-.36-3.16-1.46-3.27-3.4h1.96c.1 1.05.82 1.87 2.65 1.87 1.96 0 2.4-.98 2.4-1.59 0-.83-.44-1.61-2.67-2.14-2.48-.6-4.18-1.62-4.18-3.67 0-1.72 1.39-2.84 3.11-3.21V4h2.67v1.95c1.86.45 2.79 1.86 2.85 3.39H14.3c-.05-1.11-.64-1.87-2.22-1.87-1.5 0-2.4.68-2.4 1.64 0 .84.65 1.39 2.67 1.91s4.18 1.39 4.18 3.91c-.01 1.83-1.38 2.83-3.12 3.16z",
+  },
+];
+
+const cardsCustomers = [
+  {
+    title: "Khách hàng",
+    desc: "Quản lý tài khoản khách hàng",
+    href: "/Admin/Customers/Index",
+    bg: "bg-purple-100",
+    iconColor: "text-purple-600",
+    iconPath: "M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-5 0-9 2.5-9 5v1h18v-1c0-2.5-4-5-9-5Z",
+  },
+  {
+    title: "Tài khoản",
+    desc: "Quản lý tài khoản người dùng",
+    href: "/Admin/Accounts/Index",
+    bg: "bg-blue-100",
+    iconColor: "text-blue-600",
+    iconPath: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+  },
+  {
+    title: "Tùy chọn biến thể",
+    desc: "Quản lý tùy chọn biến thể",
+    href: "/Admin/VariantOption/Index",
+    bg: "bg-green-100",
+    iconColor: "text-green-600",
+    iconPath: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  },
+];
+
+const cardsSystem = [
+  {
+    title: "Danh mục",
+    desc: "Quản lý danh mục sản phẩm",
+    href: "/Admin/Product/Index",
+    bg: "bg-orange-100",
+    iconColor: "text-orange-600",
+    iconPath: "M3 5h8v6H3V5Zm10 0h8v6h-8V5ZM3 13h8v6H3v-6Zm10 0h8v6h-8v-6Z",
+  },
+  {
+    title: "Nhà cung cấp",
+    desc: "Quản lý nhà cung cấp",
+    href: "/Admin/ProductVariant/Index",
+    bg: "bg-purple-100",
+    iconColor: "text-purple-600",
+    iconPath: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+  },
+  {
+    title: "Phương thức thanh toán",
+    desc: "Quản lý phương thức thanh toán",
+    href: "/Admin/OptionType/Index",
+    bg: "bg-green-100",
+    iconColor: "text-green-600",
+    iconPath: "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
+  },
+  {
+    title: "Giao dịch VNPay",
+    desc: "Xem các giao dịch thanh toán",
+    href: "/Admin/VariantPrice/IndexVariantPrice",
+    bg: "bg-blue-100",
+    iconColor: "text-blue-600",
+    iconPath: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+  },
+];
+
+const cardsCart = [
+  {
+    title: "Giỏ hàng",
+    desc: "Quản lý giỏ hàng khách hàng",
+    href: "/Admin/OptionValue/Index",
+    bg: "bg-orange-100",
+    iconColor: "text-orange-600",
+    iconPath: "M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 .001 4.001A2 2 0 0 0 17 18ZM6 6h14l-1.5 8.5H8.3L7 4H3V2h4l.7 4Z",
+  },
+  {
+    title: "Khuyến mãi",
+    desc: "Quản lý chương trình giảm giá",
+    href: "/Admin/Product/Create",
+    bg: "bg-red-100",
+    iconColor: "text-red-600",
+    iconPath: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+  },
+];
+
+// --- 2. KHAI BÁO CÁC COMPONENT CON ---
+
+const MenuIcon = () => (
+  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+);
+
+const StatCard = ({ stat }) => {
+  const colorMap = {
+    blue: {
+      card: "from-blue-50 via-sky-50 to-indigo-50 border-blue-100",
+      icon: "bg-blue-500/10 text-blue-700",
+      change: "text-green-600",
+    },
+    green: {
+      card: "from-emerald-50 via-green-50 to-teal-50 border-emerald-100",
+      icon: "bg-emerald-500/10 text-emerald-700",
+      change: "text-emerald-600",
+    },
+    purple: {
+      card: "from-purple-50 via-fuchsia-50 to-pink-50 border-purple-100",
+      icon: "bg-purple-500/10 text-purple-700",
+      change: "text-purple-600",
+    },
+    orange: {
+      card: "from-amber-50 via-orange-50 to-rose-50 border-amber-100",
+      icon: "bg-orange-500/10 text-orange-700",
+      change: "text-orange-600",
+    },
+  };
+  const tone = colorMap[stat.color] ?? colorMap.blue;
+  return (
+    <div className={`rounded-2xl p-6 shadow-lg border bg-gradient-to-br ${tone.card}`}>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-gray-600">{stat.title}</p>
+          <p className="text-3xl font-bold text-gray-900">{stat.value}</p>
+          <p className={`text-sm ${tone.change}`}>{stat.change}</p>
+        </div>
+        <div className={`w-12 h-12 ${tone.icon} rounded-full flex items-center justify-center`}>
+          <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+            <path d={stat.iconPath} />
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FeatureCard = ({ item }) => {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <a
+      href={item.href}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      onMouseLeave={() => setPressed(false)}
+      className={`p-4 rounded-xl border border-gray-200 hover:border-orange-300 hover:bg-orange-50 transition-all cursor-pointer block ${
+        pressed ? "opacity-70" : ""
+      }`}
+    >
+      <div className="flex items-center gap-3">
+        <div className={`w-10 h-10 ${item.bg} rounded-lg flex items-center justify-center`}>
+          <svg className={`w-5 h-5 ${item.iconColor}`} viewBox="0 0 24 24" fill="currentColor">
+            <path d={item.iconPath} />
+          </svg>
+        </div>
+        <div>
+          <h4 className="font-semibold text-gray-900">{item.title}</h4>
+          <p className="text-sm text-gray-600">{item.desc}</p>
+        </div>
+      </div>
+    </a>
+  );
+};
+
+const Section = ({ title, href, items, twoCols = false }) => (
+  <div className="bg-white/95 backdrop-blur rounded-2xl p-6 shadow-lg border border-orange-50">
+    <div className="flex items-center justify-between mb-6">
+      <h3 className="text-xl font-bold text-gray-900">{title}</h3>
+      {href && (
+        <a href={href} className="text-orange-500 hover:text-orange-600 font-medium">
+          Xem tất cả
+        </a>
+      )}
+    </div>
+    <div className={`grid grid-cols-1 ${twoCols ? "md:grid-cols-2" : ""} gap-4`}>
+      {items.map((item) => (
+        <FeatureCard key={item.title} item={item} />
+      ))}
+    </div>
+  </div>
+);
+
+// --- 3. COMPONENT CHÍNH (ĐẶT Ở CUỐI FILE) ---
+
+export default function AdminDashboard() {
+  const [activeTab, setActiveTab] = useState("overview"); // Tab mặc định
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Hàm render nội dung dựa theo activeTab
+  const renderContent = () => {
+    switch (activeTab) {
+      case "overview":
+        return (
+          <div className="p-6 space-y-8">
+            {/* --- Phần 1: Dashboard Stats --- */}
+            <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+               {stats.map((stat, index) => (
+                 <StatCard key={index} stat={stat} />
+               ))}
+            </section>
+
+            {/* --- Phần 2: Management Sections --- */}
+            <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+               
+               {/* Cột trái (Chiếm 2/3) */}
+               <div className="lg:col-span-2 space-y-6">
+                  {/* Product Management */}
+                  <Section 
+                    title="Quản lý sản phẩm" 
+                    href="/Admin/Product/Index"
+                    items={cardsProduct}
+                    twoCols={true} 
+                  />
+                  
+                  {/* Order/Image Management */}
+                  <Section 
+                    title="Quản lý hình ảnh & giá" 
+                    href="/Admin/VariantImage/IndexVariantImage"
+                    items={cardsVariant}
+                    twoCols={true} 
+                  />
+               </div>
+
+               {/* Cột phải (Chiếm 1/3) */}
+               <div className="space-y-6">
+                  {/* Customer Management */}
+                  <Section 
+                    title="Quản lý khách hàng" 
+                    href="/Admin/Customers/Index"
+                    items={cardsCustomers} 
+                  />
+
+                  {/* System Management */}
+                  <Section 
+                    title="Quản lý hệ thống" 
+                    items={cardsSystem} 
+                  />
+
+                  {/* Cart & Promo */}
+                  <Section 
+                    title="Giỏ hàng & Khuyến mãi" 
+                    items={cardsCart} 
+                  />
+               </div>
+            </section>
+          </div>
+        );
+      case "products":
+        return <CategoryPage />;
+      case "roles":
+        return <RolesPage />;
+      case "orders":
+        return (
+          <div className="p-6">
+            <h2 className="text-2xl font-bold mb-4">Quản lý Đơn hàng</h2>
+            <div className="p-10 bg-white border border-dashed border-slate-300 rounded-xl text-center text-slate-400">
+              Chức năng đang phát triển...
+            </div>
+          </div>
+        );
+      case "customers":
+        return <AccountsPage />;
+      case "settings":
+        return (
+          <div className="p-6">
+            <h2 className="text-2xl font-bold mb-4">Cài đặt hệ thống</h2>
+            <div className="p-10 bg-white border border-dashed border-slate-300 rounded-xl text-center text-slate-400">
+              Chức năng đang phát triển...
+            </div>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex">
+      {/* 1. Gọi Component Sidebar */}
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        isMobileOpen={isMobileMenuOpen}
+        setIsMobileOpen={setIsMobileMenuOpen}
+      />
+
+      {/* 2. Main Content Area */}
+      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen transition-all duration-300">
+        {/* Header */}
+        <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-10">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="lg:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+            >
+              <MenuIcon />
+            </button>
+            <h1 className="text-lg font-bold text-slate-700 capitalize">
+              {activeTab === 'overview' ? 'Tổng quan' :
+               activeTab === 'products' ? 'Quản lý Sản phẩm' :
+               activeTab === 'customers' ? 'Quản lý Khách hàng' : activeTab}
+            </h1>
+          </div>
+          <div className="flex items-center gap-4">
+             <div className="text-sm text-slate-500 hidden md:block">Xin chào, Admin</div>
+          </div>
+        </header>
+
+        {/* Nội dung chính */}
+        <main className="flex-1 overflow-auto bg-slate-50">
+          {renderContent()}
+        </main>
+      </div>
+    </div>
+  );
+}

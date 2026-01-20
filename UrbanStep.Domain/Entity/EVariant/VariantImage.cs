@@ -15,7 +15,8 @@ namespace UrbanStep.Domain.Entity.EVariant
         public string DescriptionImg { get; set; }
 
         public ProductVariant Variant { get; set; }
-        public static VariantImage Create(int variantId, string path, string url, int sortOrder, string descriptionImg)
+        public static VariantImage Create(int variantId, string path,
+                            string url, int sortOrder, string descriptionImg)
         {
             return new VariantImage
             {

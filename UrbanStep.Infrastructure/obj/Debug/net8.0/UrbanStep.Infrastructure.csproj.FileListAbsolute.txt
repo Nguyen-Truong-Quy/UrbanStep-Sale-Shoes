@@ -11,10 +11,10 @@ E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.AssemblyInfoInputs.cache
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.AssemblyInfo.cs
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.csproj.CoreCompileInputs.cache
+E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.sourcelink.json
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanSte.BC368D80.Up2Date
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.dll
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\refint\UrbanStep.Infrastructure.dll
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.pdb
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.genruntimeconfig.cache
 E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\ref\UrbanStep.Infrastructure.dll
-E:\UrbanStep\UrbanStep.Infrastructure\obj\Debug\net8.0\UrbanStep.Infrastructure.sourcelink.json
