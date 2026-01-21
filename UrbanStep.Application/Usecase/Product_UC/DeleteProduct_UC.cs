@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UrbanStep.Application.Interface.UnitOfWork;
+﻿using UrbanStep.Application.Interface.UnitOfWork;
 using UrbanStep.Application.Interface1.Common;
 using UrbanStep.Application.UseCaseDTO.Product_DTO.DeleteProduct;
 using UrbanStep.Domain.Entity.EProduct;

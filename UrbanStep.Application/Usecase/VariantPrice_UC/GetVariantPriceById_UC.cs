@@ -1,7 +1,6 @@
 ﻿using UrbanStep.Application.Interface1.Common;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.getVariantPriceById;
-using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.VariantPriceInput_Output;
 using UrbanStep.Domain.Entity.EVariant;
 
 namespace UrbanStep.Application.Usecase.VariantPrice_UC

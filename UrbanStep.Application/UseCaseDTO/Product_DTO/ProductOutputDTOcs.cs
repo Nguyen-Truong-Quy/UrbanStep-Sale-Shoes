@@ -2,6 +2,7 @@
 {
     public sealed record ProductOutputDTOcs(
         long ProductID,
+        string ProductName,
         string ShortDescription,
         int Status,
         long AccessoriesID,

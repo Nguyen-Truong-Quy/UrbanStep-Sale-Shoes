@@ -10,6 +10,7 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
             return Product.Create(
                 input.AccessoriesID,
                 input.ProviderID,
+                input.ProductName,
                 input.ShortDescription,
                 input.SKU,
                 input.Slug
@@ -20,9 +21,11 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
 
         public static ProductOutputDTOcs ToResult(this Product e)
         {
-            return new ProductOutputDTOcs(e.ProductID,
+            return new ProductOutputDTOcs(
+            e.ProductID,
+            e.ProductName,
             e.ShortDescription,
-            (int)e.Status,
+            (int)e.Status,         
             e.AccessoriesID,
             e.ProviderID,
             e.Slug,

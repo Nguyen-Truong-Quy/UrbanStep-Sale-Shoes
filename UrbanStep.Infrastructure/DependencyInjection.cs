@@ -15,6 +15,7 @@ using UrbanStep.Application.Interface.InterfaceVNPAYMENT;
 using UrbanStep.Application.Interface.Product_Interface;
 using UrbanStep.Application.Interface.Role_Interface;
 using UrbanStep.Application.Interface.UnitOfWork;
+using UrbanStep.Application.Pattern.Strategies.VariantPricePattern;
 using UrbanStep.Application.Payment.Interface;
 using UrbanStep.Application.Payment.VNPAY.Respository;
 using UrbanStep.Application.Sercurity.JWT.Enity;
@@ -212,15 +213,19 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateVariantImage_UC>();
             services.AddScoped<DeleteVariantImage_UC>();
 
-        
 
-            //Variant Price
+
+            // VariantPrice UseCases
             services.AddScoped<CreateVariantPrice_UC>();
             services.AddScoped<DeleteVariantPriceById_UC>();
             services.AddScoped<GetPriceByVariantId_UC>();
             services.AddScoped<GetVariantPriceById_UC>();
             services.AddScoped<UpdateVariantPrice_UC>();
 
+            // VariantPrice Strategies
+            services.AddScoped<IVariantPriceValidationStrategy, DefaultVariantPriceValidationStrategy>();
+            services.AddScoped<IVariantPriceUpdateTargetStrategy, UpdateLatestByValidFromStrategy>();
+            services.AddScoped<IVariantPriceSelectionStrategy, LatestByValidFromSelectionStrategy>(); // đúng tên class
 
             //Option Value`
             services.AddScoped<CreateOptionalValue_UC>();
@@ -479,17 +484,9 @@ namespace UrbanStep.Infrastructure
  * - Thay đổi quan hệ Entity
  *
  * LỆNH CHUẨN:
- *
- * dotnet ef migrations add <TenMigration>
- *     -p Infrastructure/UrbanStep.Infrastructure
- *     -s API/UrbanStep
- *     -c AppDbContext
- *     -o Persistence/Migrations
- *
- * 📌 Ví dụ:
- *
- * 
- * 
+ 
+   dotnet ef migrations add ThemThuocTinhProductName -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+
 dotnet ef migrations add ChinhSuaLaiCacBangDatabase ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
  * 🟢 (2) APPLY MIGRATION VÀO DATABASE
  *

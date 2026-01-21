@@ -1,6 +1,6 @@
 ﻿using UrbanStep.Domain.Entity.EVariant;
 
-namespace UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.VariantPriceInput_Output
+namespace UrbanStep.Application.UseCaseDTO.VariantPrice_DTO
 {
     public sealed record VariantPriceInputDTO(
          int VariantId,

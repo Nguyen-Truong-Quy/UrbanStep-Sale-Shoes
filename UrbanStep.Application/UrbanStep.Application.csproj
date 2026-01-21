@@ -27,6 +27,7 @@
   <ItemGroup>
     <Folder Include="UseCaseDTO\Category_DTO\Delete\" />
     <Folder Include="UseCaseDTO\Category_DTO\getById\" />
+    <Folder Include="UseCaseDTO\VariantPrice_DTO\VariantPriceInput_Output\" />
   </ItemGroup>
 
 </Project>

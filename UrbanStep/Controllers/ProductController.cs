@@ -75,10 +75,13 @@ namespace UrbanStep.API.Controllers
             [FromBody] DeleteProductInput input,
             CancellationToken ct)
         {
-            if (id != input.ProductID) return BadRequest("ProductID mismatch.");
+            if (id != input.ProductID) 
+                return BadRequest("ProductID mismatch.");
 
             var ok = await uc.HandleAsync(input, ct);
-            if (!ok) return NotFound();
+
+            if (!ok)
+                return NotFound();
 
             return NoContent();
         }

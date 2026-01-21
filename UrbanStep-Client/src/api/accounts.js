@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 // Đổi port 7000 thành port thực tế của Backend C# bạn đang chạy (xem trong launchSettings.json)
-const BASE_URL = 'https://localhost:7000/api/accounts'; 
+const BASE_URL = 'http://localhost:5000/api/accounts'; 
 
 // 1. Lấy danh sách (Controller: [HttpGet])
 export const getAllAccounts = async () => {

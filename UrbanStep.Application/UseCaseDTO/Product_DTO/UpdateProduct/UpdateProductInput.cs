@@ -7,6 +7,7 @@
     /// </summary>
     public sealed record UpdateProductInput(
             long ProductID,
+            string ProductName,
             string ShortDescription,
             int Status,
             long AccessoriesID,

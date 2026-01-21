@@ -1,8 +1,4 @@
-﻿using UrbanStep.Application.UseCaseDTO.Role_DTO;
-using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.VariantPriceInput_Output;
-using UrbanStep.Domain.Entity.EAccount;
-using UrbanStep.Domain.Entity.EVariant;
-using System.ComponentModel.DataAnnotations;
+﻿using UrbanStep.Domain.Entity.EVariant;
 
 namespace UrbanStep.Application.UseCaseDTO.VariantPrice_DTO
 {

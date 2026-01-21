@@ -18,6 +18,8 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             b.Property(x => x.SKU)
              .HasMaxLength(64).IsRequired();
 
+            b.Property(x => x.ProductName).HasMaxLength(500).IsRequired();
+
             b.Property(x => x.Slug)
              .HasMaxLength(180).IsRequired();
 

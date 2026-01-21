@@ -19,6 +19,7 @@ namespace UrbanStep.Domain.Entity.EProduct
             public string SKU { get; set; } = null!;
             public string Slug { get; set; } = null!;     // ví dụ: mloong-ryzen-5-5500-rx6600
 
+            public string ProductName { get; set; }
             public string ShortDescription { get; set; } = null!;
             public ProductStatus Status { get; set; } = ProductStatus.Active;
 
@@ -44,11 +45,12 @@ namespace UrbanStep.Domain.Entity.EProduct
             public ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();   // 1-n
 
             // Factory để giữ bất biến
-            public static Product Create(long accessoriesId, long providerId, string shortDescription, string sku, string slug)
+            public static Product Create(long accessoriesId, long providerId,string productName, string shortDescription, string sku, string slug)
                 => new Product
                 {
                     AccessoriesID = accessoriesId,
                     ProviderID = providerId,
+                    ProductName = productName,
                     ShortDescription = shortDescription,
                     SKU = sku,
                     Slug = slug,

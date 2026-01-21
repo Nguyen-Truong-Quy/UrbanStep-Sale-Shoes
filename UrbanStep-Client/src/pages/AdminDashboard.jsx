@@ -4,9 +4,10 @@ import Sidebar from "../components/Sidebar";
 import CategoryPage from "./CategoryPage";
 import AccountsPage from "./AccountsPage";
 import RolesPage from "./RolesPage";
+import ProductPage from "./ProductPage";
 
-// --- 1. KHAI BÁO DỮ LIỆU TĨNH TRƯỚC (QUAN TRỌNG: ĐỂ TRÁNH LỖI NOT DEFINED) ---
-
+// --- 1. KHAI BÁO DỮ LIỆU TĨNH ---
+// (Giữ nguyên phần khai báo dữ liệu của bạn ở đây để code gọn)
 const stats = [
   {
     title: "Total Orders",
@@ -270,39 +271,31 @@ const Section = ({ title, href, items, twoCols = false }) => (
   </div>
 );
 
-// --- 3. COMPONENT CHÍNH (ĐẶT Ở CUỐI FILE) ---
+// --- 3. COMPONENT CHÍNH ---
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState("overview"); // Tab mặc định
+  const [activeTab, setActiveTab] = useState("overview");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Hàm render nội dung dựa theo activeTab
   const renderContent = () => {
     switch (activeTab) {
       case "overview":
         return (
           <div className="p-6 space-y-8">
-            {/* --- Phần 1: Dashboard Stats --- */}
             <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                {stats.map((stat, index) => (
                  <StatCard key={index} stat={stat} />
                ))}
             </section>
 
-            {/* --- Phần 2: Management Sections --- */}
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-               
-               {/* Cột trái (Chiếm 2/3) */}
                <div className="lg:col-span-2 space-y-6">
-                  {/* Product Management */}
                   <Section 
                     title="Quản lý sản phẩm" 
                     href="/Admin/Product/Index"
                     items={cardsProduct}
                     twoCols={true} 
                   />
-                  
-                  {/* Order/Image Management */}
                   <Section 
                     title="Quản lý hình ảnh & giá" 
                     href="/Admin/VariantImage/IndexVariantImage"
@@ -310,23 +303,16 @@ export default function AdminDashboard() {
                     twoCols={true} 
                   />
                </div>
-
-               {/* Cột phải (Chiếm 1/3) */}
                <div className="space-y-6">
-                  {/* Customer Management */}
                   <Section 
                     title="Quản lý khách hàng" 
                     href="/Admin/Customers/Index"
                     items={cardsCustomers} 
                   />
-
-                  {/* System Management */}
                   <Section 
                     title="Quản lý hệ thống" 
                     items={cardsSystem} 
                   />
-
-                  {/* Cart & Promo */}
                   <Section 
                     title="Giỏ hàng & Khuyến mãi" 
                     items={cardsCart} 
@@ -335,8 +321,10 @@ export default function AdminDashboard() {
             </section>
           </div>
         );
-      case "products":
+      case "categories":
         return <CategoryPage />;
+      case "products":
+        return <ProductPage />;
       case "roles":
         return <RolesPage />;
       case "orders":
@@ -367,6 +355,7 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex">
       {/* 1. Gọi Component Sidebar */}
+      {/* Sidebar này đã có Box width=280px ở bên trong, nó hoạt động như 1 cột trong Flexbox */}
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -375,7 +364,9 @@ export default function AdminDashboard() {
       />
 
       {/* 2. Main Content Area */}
-      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen transition-all duration-300">
+      {/* ĐÃ SỬA: Xóa bỏ 'lg:ml-64' để tránh bị double margin */}
+      <div className="flex-1 flex flex-col min-h-screen transition-all duration-300">
+        
         {/* Header */}
         <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-4">
@@ -392,7 +383,7 @@ export default function AdminDashboard() {
             </h1>
           </div>
           <div className="flex items-center gap-4">
-             <div className="text-sm text-slate-500 hidden md:block">Xin chào, Admin</div>
+              <div className="text-sm text-slate-500 hidden md:block">Xin chào, Admin</div>
           </div>
         </header>
 

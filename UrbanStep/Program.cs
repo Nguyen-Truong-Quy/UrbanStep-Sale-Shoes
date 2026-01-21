@@ -16,7 +16,13 @@ builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c => 
+    c.AddServer(new Microsoft.OpenApi.Models.OpenApiServer
+    {
+        Url = "http://localhost:5000",
+        Description = "Local Development Server"
+    })
+);
 
 builder.Services.AddInfrastructure(builder.Configuration);
 

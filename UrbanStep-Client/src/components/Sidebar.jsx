@@ -1,93 +1,282 @@
-// src/components/Sidebar.jsx
-import React from "react";
+import React, { useState } from 'react';
+import {
+  Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText,
+  Typography, Avatar, Divider, IconButton, useTheme, useMediaQuery, Tooltip
+} from '@mui/material';
 
-// Định nghĩa các Icon (SVG)
-const Icons = {
-  Home: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>,
-  Box: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>,
-  Users: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>,
-  ShoppingCart: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>,
-  // Thêm Icon Shield cho Roles
-  Shield: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>,
-  Settings: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
-  LogOut: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-};
+// Import Icons từ MUI
+import DashboardIcon from '@mui/icons-material/Dashboard'; 
+import CategoryIcon from '@mui/icons-material/Category';     
+import Inventory2Icon from '@mui/icons-material/Inventory2'; 
+import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
+import PeopleIcon from '@mui/icons-material/People';       
+import SecurityIcon from '@mui/icons-material/Security';   
+import SettingsIcon from '@mui/icons-material/Settings';   
+import LogoutIcon from '@mui/icons-material/Logout';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+
+// Định nghĩa độ rộng
+const DRAWER_WIDTH_EXPANDED = 280;
+const DRAWER_WIDTH_COLLAPSED = 88;
 
 const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
-  // Danh sách các menu item
+  const theme = useTheme();
+  // Kiểm tra màn hình Desktop (lg trở lên)
+  const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
+  
+  // State quản lý việc thu gọn sidebar (chỉ dùng cho desktop)
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Tính toán độ rộng hiện tại
+  const currentWidth = (isDesktop && isCollapsed) ? DRAWER_WIDTH_COLLAPSED : DRAWER_WIDTH_EXPANDED;
+
+  // Định nghĩa danh sách menu
   const menuItems = [
-    { id: "overview", label: "Tổng quan", icon: Icons.Home },
-    { id: "products", label: "Sản phẩm", icon: Icons.Box },
-    { id: "orders", label: "Đơn hàng", icon: Icons.ShoppingCart },
-    { id: "customers", label: "Khách hàng", icon: Icons.Users },
-    // Đã cập nhật mục Roles
-    { id: "roles", label: "Phân quyền", icon: Icons.Shield }, 
-    { id: "settings", label: "Cài đặt", icon: Icons.Settings },
+    { id: "overview", label: "Tổng quan", icon: <DashboardIcon /> },
+    { id: "categories", label: "Danh mục (Loại)", icon: <CategoryIcon /> },
+    { id: "products", label: "Sản phẩm", icon: <Inventory2Icon /> },
+    { id: "orders", label: "Đơn hàng", icon: <ShoppingCartIcon /> },
+    { id: "customers", label: "Khách hàng", icon: <PeopleIcon /> },
+    { id: "roles", label: "Phân quyền", icon: <SecurityIcon /> },
+    { id: "settings", label: "Cài đặt", icon: <SettingsIcon /> },
   ];
 
-  return (
-    <>
-      {/* Mobile Overlay */}
-      {isMobileOpen && (
-        <div 
-          className="fixed inset-0 bg-slate-900/50 z-20 lg:hidden"
-          onClick={() => setIsMobileOpen(false)}
-        />
+  // Nội dung bên trong Sidebar
+  const drawerContent = (
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflowX: 'hidden' }}>
+      
+      {/* 1. LOGO SECTION & TOGGLE BUTTON */}
+      <Box sx={{ 
+          p: 2, 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: (isDesktop && isCollapsed) ? 'center' : 'space-between',
+          minHeight: 64
+      }}>
+        {/* Logo Text - Ẩn khi collapsed */}
+        {(!isDesktop || !isCollapsed) && (
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontWeight: 800,
+                background: 'linear-gradient(to right, #2563eb, #4f46e5)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                mr: 1,
+                fontSize: '1.25rem'
+              }}
+            >
+              UrbanStep.
+            </Typography>
+            <Box 
+                sx={{ 
+                    bgcolor: '#f1f5f9', 
+                    color: '#475569', 
+                    px: 0.8, py: 0.2, 
+                    borderRadius: 1, 
+                    fontSize: '0.7rem', 
+                    fontWeight: 'bold' 
+                }}
+            >
+                Admin
+            </Box>
+          </Box>
+        )}
+
+        {/* Logo Icon rút gọn - Chỉ hiện khi collapsed */}
+        {(isDesktop && isCollapsed) && (
+             <Box 
+             sx={{ 
+               width: 40, height: 40, 
+               bgcolor: '#2563eb', 
+               color: '#fff',
+               borderRadius: 2,
+               display: 'flex', alignItems: 'center', justifyContent: 'center',
+               fontWeight: 'bold', fontSize: '1.2rem'
+             }}
+           >
+             U.
+           </Box>
+        )}
+
+        {/* Nút Toggle (Chỉ hiện trên Desktop) */}
+        {isDesktop && !isCollapsed && (
+          <IconButton onClick={() => setIsCollapsed(true)} size="small">
+            <ChevronLeftIcon />
+          </IconButton>
+        )}
+      </Box>
+
+      {/* Nút mở rộng lại khi đang collapsed (Nằm dưới logo rút gọn) */}
+      {(isDesktop && isCollapsed) && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1 }}>
+            <IconButton onClick={() => setIsCollapsed(false)} size="small">
+                <ChevronRightIcon />
+            </IconButton>
+          </Box>
       )}
 
-      {/* Sidebar Container */}
-      <aside className={`fixed top-0 left-0 z-30 h-screen w-64 bg-white border-r border-slate-200 transition-transform duration-300 lg:translate-x-0 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="h-full flex flex-col">
-          
-          {/* 1. Logo */}
-          <div className="h-16 flex items-center px-6 border-b border-slate-100">
-            <span className="text-2xl font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">UrbanStep.</span>
-            <span className="ml-2 text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded">Admin</span>
-          </div>
+      <Divider sx={{ mb: 2, mx: 2 }} />
 
-          {/* 2. Menu Links */}
-          <nav className="flex-1 overflow-y-auto p-4 space-y-1">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              
-              return (
-                <button
-                  key={item.id}
+      {/* 2. MENU LINKS */}
+      <List sx={{ flexGrow: 1, px: (isDesktop && isCollapsed) ? 1 : 2 }}>
+        {menuItems.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <ListItem key={item.id} disablePadding sx={{ mb: 1, display: 'block' }}>
+              <Tooltip title={(isDesktop && isCollapsed) ? item.label : ""} placement="right" arrow>
+                <ListItemButton
+                  selected={isActive}
                   onClick={() => {
                     onSelectTab(item.id);
-                    setIsMobileOpen(false); // Đóng menu nếu đang ở mobile
+                    if (!isDesktop) setIsMobileOpen(false); 
                   }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 
-                    ${isActive 
-                      ? "bg-blue-50 text-blue-700 shadow-sm" 
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                    }`}
+                  sx={{
+                    borderRadius: 3,
+                    minHeight: 48,
+                    justifyContent: (isDesktop && isCollapsed) ? 'center' : 'initial',
+                    px: 2.5,
+                    // Style khi Active
+                    '&.Mui-selected': {
+                      bgcolor: '#eff6ff', 
+                      color: '#1d4ed8',
+                      '&:hover': { bgcolor: '#dbeafe' },
+                      '& .MuiListItemIcon-root': { color: '#1d4ed8' },
+                    },
+                    // Style khi bình thường
+                    '&:not(.Mui-selected)': {
+                      color: '#475569',
+                      '&:hover': { bgcolor: '#f8fafc', color: '#0f172a' },
+                    }
+                  }}
                 >
-                  <Icon />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
+                  <ListItemIcon 
+                    sx={{ 
+                      minWidth: 0,
+                      mr: (isDesktop && isCollapsed) ? 0 : 2,
+                      justifyContent: 'center',
+                      color: 'inherit' 
+                    }}
+                  >
+                    {item.icon}
+                  </ListItemIcon>
+                  
+                  {/* Ẩn text khi collapsed */}
+                  <ListItemText 
+                    primary={item.label} 
+                    primaryTypographyProps={{ fontWeight: isActive ? 600 : 500, fontSize: '0.95rem' }} 
+                    sx={{ 
+                        opacity: (isDesktop && isCollapsed) ? 0 : 1, 
+                        display: (isDesktop && isCollapsed) ? 'none' : 'block' 
+                    }}
+                  />
+                </ListItemButton>
+              </Tooltip>
+            </ListItem>
+          );
+        })}
+      </List>
 
-          {/* 3. Footer / User Profile */}
-          <div className="p-4 border-t border-slate-100">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-slate-200 border-2 border-white shadow-sm flex items-center justify-center text-slate-600 font-bold">A</div>
-              <div>
-                <p className="text-sm font-bold text-slate-800">Admin User</p>
-                <p className="text-xs text-slate-500">admin@urbanstep.com</p>
-              </div>
-            </div>
-            <button className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors">
-              <Icons.LogOut /> Đăng xuất
-            </button>
-          </div>
+      {/* 3. FOOTER / USER PROFILE */}
+      <Box sx={{ p: (isDesktop && isCollapsed) ? 1 : 3, borderTop: '1px solid #f1f5f9' }}>
+        <Box sx={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            flexDirection: (isDesktop && isCollapsed) ? 'column' : 'row',
+            mb: (isDesktop && isCollapsed) ? 2 : 3,
+            gap: 2
+        }}>
+          <Avatar 
+            sx={{ 
+                bgcolor: '#e2e8f0', 
+                color: '#475569', 
+                fontWeight: 'bold',
+                width: 40, height: 40,
+                border: '2px solid white',
+                boxShadow: 1
+            }}
+          >
+            A
+          </Avatar>
           
-        </div>
-      </aside>
-    </>
+          {(!isDesktop || !isCollapsed) && (
+            <Box sx={{ overflow: 'hidden' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 'bold', color: '#1e293b', whiteSpace: 'nowrap' }}>
+                  Admin User
+              </Typography>
+              <Typography variant="caption" sx={{ color: '#64748b', whiteSpace: 'nowrap' }}>
+                  admin@urban.com
+              </Typography>
+            </Box>
+          )}
+        </Box>
+
+        <Tooltip title={(isDesktop && isCollapsed) ? "Đăng xuất" : ""} placement="right">
+            <IconButton 
+                color="error" 
+                sx={{ 
+                    width: '100%',
+                    borderRadius: 2,
+                    bgcolor: (isDesktop && isCollapsed) ? 'transparent' : '#fff1f2',
+                    '&:hover': { bgcolor: '#ffe4e6' },
+                    justifyContent: (isDesktop && isCollapsed) ? 'center' : 'flex-start',
+                    gap: 2,
+                    px: 2
+                }}
+            >
+                <LogoutIcon sx={{ fontSize: 20 }}/>
+                {(!isDesktop || !isCollapsed) && (
+                    <Typography variant="body2" fontWeight={600} sx={{ color: '#e11d48' }}>Đăng xuất</Typography>
+                )}
+            </IconButton>
+        </Tooltip>
+      </Box>
+    </Box>
+  );
+
+  return (
+    <Box 
+        component="nav" 
+        sx={{ 
+            width: { lg: currentWidth }, 
+            flexShrink: { lg: 0 },
+            transition: 'width 0.3s ease' // Hiệu ứng mượt khi co giãn
+        }}
+    >
+      {/* MOBILE DRAWER: Giữ nguyên như cũ */}
+      <Drawer
+        variant="temporary"
+        open={isMobileOpen}
+        onClose={() => setIsMobileOpen(false)}
+        ModalProps={{ keepMounted: true }} 
+        sx={{
+          display: { xs: 'block', lg: 'none' },
+          '& .MuiDrawer-paper': { boxSizing: 'border-box', width: DRAWER_WIDTH_EXPANDED },
+        }}
+      >
+        {drawerContent}
+      </Drawer>
+
+      {/* DESKTOP DRAWER: Cập nhật width động */}
+      <Drawer
+        variant="permanent"
+        sx={{
+          display: { xs: 'none', lg: 'block' },
+          '& .MuiDrawer-paper': { 
+            boxSizing: 'border-box', 
+            width: currentWidth, // Width thay đổi theo state
+            borderRight: '1px solid #e2e8f0',
+            transition: 'width 0.3s ease', // Hiệu ứng mượt
+            overflowX: 'hidden'
+          },
+        }}
+        open
+      >
+        {drawerContent}
+      </Drawer>
+    </Box>
   );
 };
 
