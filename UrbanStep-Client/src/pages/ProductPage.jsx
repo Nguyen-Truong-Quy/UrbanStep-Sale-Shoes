@@ -22,9 +22,7 @@ import {
   Delete as DeleteIcon,
   Close as CloseIcon,
   Save as SaveIcon,
-  Warning as WarningIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
-  KeyboardArrowUp as KeyboardArrowUpIcon,
   Inventory as InventoryIcon,
   Store as StoreIcon,
   Description as DescriptionIcon,
@@ -75,14 +73,12 @@ export default function ProductManagement() {
 
   // ---------------- HANDLERS ----------------
 
-  // Xử lý Expand/Collapse Row
   const handleToggleRow = (productId) => {
     setExpandedRow(expandedRow === productId ? null : productId);
   };
 
-  // Xử lý Menu Action
   const handleMenuClick = (event, product) => {
-    event.stopPropagation(); // Ngăn chặn sự kiện click lan ra row (để không bị toggle row khi bấm menu)
+    event.stopPropagation(); 
     setAnchorEl(event.currentTarget);
     setSelectedProductForMenu(product);
   };
@@ -104,7 +100,6 @@ export default function ProductManagement() {
     handleMenuClose();
   };
 
-  // Xử lý Modal & Form
   const handleOpenCreate = () => {
     setFormData(initialFormState);
     setIsEditMode(false);
@@ -149,7 +144,6 @@ export default function ProductManagement() {
     }
   };
 
-  // Filter
   const filteredProducts = products.filter(p => 
     p.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.sku?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -185,12 +179,13 @@ export default function ProductManagement() {
         />
       </div>
 
-      {/* TABLE */}
+      {/* TABLE START - Đã xóa thẻ div bao dư thừa ở đây */}
       <div className="bg-white rounded shadow border border-gray-200 overflow-hidden">
         <table className="w-full text-left border-collapse">
+          {/* THEAD: Đã chuẩn, không có khoảng trắng thừa */}
           <thead className="bg-gray-100 text-gray-600 uppercase text-xs font-bold">
             <tr>
-              <th className="p-4 w-10"></th> {/* Cột mũi tên */}
+              <th className="p-4 w-10"></th>
               <th className="p-4 border-b">ID</th>
               <th className="p-4 border-b">Tên Sản Phẩm</th>
               <th className="p-4 border-b">SKU</th>
@@ -198,95 +193,99 @@ export default function ProductManagement() {
               <th className="p-4 border-b text-center">Tác vụ</th>
             </tr>
           </thead>
+          
           <tbody className="divide-y divide-gray-100">
             {loading ? (
               <tr><td colSpan="6" className="p-6 text-center text-gray-500">Đang tải dữ liệu...</td></tr>
             ) : filteredProducts.length === 0 ? (
               <tr><td colSpan="6" className="p-6 text-center text-gray-500">Không có dữ liệu.</td></tr>
             ) : (
-              filteredProducts.map((item) => (
-                <React.Fragment key={item.productID}>
-                  {/* --- ROW CHÍNH --- */}
-                  <tr 
-                    onClick={() => handleToggleRow(item.productID)}
-                    className="hover:bg-blue-50 transition cursor-pointer"
-                  >
-                    <td className="p-4">
-                      <IconButton size="small">
-                        {expandedRow === item.productID ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-                      </IconButton>
-                    </td>
-                    <td className="p-4 text-gray-500 font-mono text-sm">#{item.productID}</td>
-                    <td className="p-4 font-semibold text-gray-800">{item.productName}</td>
-                    <td className="p-4 text-sm font-mono">{item.sku || '---'}</td>
-                    <td className="p-4">
-                      <Chip 
-                        label={item.status === PRODUCT_STATUS.ACTIVE ? 'Active' : 'Inactive'}
-                        color={item.status === PRODUCT_STATUS.ACTIVE ? 'success' : 'error'}
-                        size="small"
-                        variant="outlined"
-                      />
-                    </td>
-                    <td className="p-4 text-center">
-                      <IconButton onClick={(e) => handleMenuClick(e, item)} size="small">
-                        <MoreVertIcon />
-                      </IconButton>
-                    </td>
-                  </tr>
+              filteredProducts.map((item) => {
+                const isOpen = expandedRow === item.productID;
+                
+                return (
+                  <React.Fragment key={item.productID}>
+                    {/* --- ROW CHÍNH --- */}
+                    <tr 
+                      onClick={() => handleToggleRow(item.productID)}
+                      className={`transition cursor-pointer ${isOpen ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                    >
+                      <td className="p-4">
+                        <IconButton size="small" onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleRow(item.productID);
+                        }}>
+                          <KeyboardArrowDownIcon 
+                            className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+                          />
+                        </IconButton>
+                      </td>
+                      <td className="p-4 text-gray-500 font-mono text-sm">#{item.productID}</td>
+                      <td className="p-4 font-semibold text-gray-800">{item.productName}</td>
+                      <td className="p-4 text-sm font-mono">{item.sku || '---'}</td>
+                      <td className="p-4">
+                        <Chip 
+                          label={item.status === PRODUCT_STATUS.ACTIVE ? 'Active' : 'Inactive'}
+                          color={item.status === PRODUCT_STATUS.ACTIVE ? 'success' : 'error'}
+                          size="small"
+                          variant="outlined"
+                        />
+                      </td>
+                      <td className="p-4 text-center">
+                        <IconButton onClick={(e) => handleMenuClick(e, item)} size="small">
+                          <MoreVertIcon />
+                        </IconButton>
+                      </td>
+                    </tr>
 
-                  {/* --- ROW CHI TIẾT (COLLAPSE) --- */}
-                  <tr>
-                    <td colSpan={6} className="p-0 border-none">
-                      <Collapse in={expandedRow === item.productID} timeout="auto" unmountOnExit>
-                        <Box sx={{ margin: 2, padding: 3, backgroundColor: '#f8fafc', borderRadius: 2, border: '1px dashed #cbd5e1' }}>
-                          <Typography variant="subtitle2" gutterBottom component="div" className="text-blue-600 uppercase font-bold mb-3">
-                            Chi tiết sản phẩm
-                          </Typography>
-                          
-                          <Grid container spacing={3}>
-                            {/* Cột 1: Thông tin kỹ thuật */}
-                            <Grid item xs={12} md={6}>
-                              <div className="space-y-3 text-sm text-gray-600">
-                                <div className="flex items-center gap-2">
-                                  <KeyIcon fontSize="small" className="text-gray-400"/>
-                                  <span className="font-semibold">Slug:</span> {item.slug}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <InventoryIcon fontSize="small" className="text-gray-400"/>
-                                  <span className="font-semibold">Accessories ID:</span> {item.accessoriesID}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <StoreIcon fontSize="small" className="text-gray-400"/>
-                                  <span className="font-semibold">Provider ID:</span> {item.providerID}
-                                </div>
-                              </div>
-                            </Grid>
-
-                            {/* Cột 2: Mô tả */}
-                            <Grid item xs={12} md={6}>
-                              <div className="flex gap-2">
-                                <DescriptionIcon fontSize="small" className="text-gray-400 mt-1"/>
-                                <div>
-                                  <span className="font-semibold text-sm text-gray-600 block mb-1">Mô tả ngắn:</span>
-                                  <p className="text-gray-500 italic text-sm leading-relaxed bg-white p-2 rounded border border-gray-100">
-                                    {item.shortDescription || "Chưa có mô tả"}
-                                  </p>
-                                </div>
-                              </div>
-                            </Grid>
-                          </Grid>
-                        </Box>
-                      </Collapse>
-                    </td>
-                  </tr>
-                </React.Fragment>
-              ))
+                    {/* --- ROW CHI TIẾT (DROPDOWN) --- */}
+                    <tr>
+                      <td colSpan={6} style={{ paddingBottom: 0, paddingTop: 0 }} className="border-none">
+                        <Collapse in={isOpen} timeout="auto" unmountOnExit>
+                          <Box sx={{ margin: 2, marginLeft: 8 }}> 
+                             <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 shadow-inner">
+                                <Typography variant="subtitle2" gutterBottom className="text-blue-600 uppercase font-bold flex items-center gap-2">
+                                  <DescriptionIcon fontSize="small"/> Thông tin chi tiết
+                                </Typography>
+                                
+                                <Grid container spacing={2} className="mt-2">
+                                  <Grid item xs={12} md={6}>
+                                    <div className="space-y-2 text-sm">
+                                       <div className="flex justify-between border-b border-gray-200 pb-1">
+                                          <span className="text-gray-500">Slug (URL):</span>
+                                          <span className="font-medium text-gray-700">{item.slug}</span>
+                                       </div>
+                                       <div className="flex justify-between border-b border-gray-200 pb-1">
+                                          <span className="text-gray-500">Accessories ID:</span>
+                                          <span className="font-medium text-gray-700">{item.accessoriesID}</span>
+                                       </div>
+                                       <div className="flex justify-between border-b border-gray-200 pb-1">
+                                          <span className="text-gray-500">Provider ID:</span>
+                                          <span className="font-medium text-gray-700">{item.providerID}</span>
+                                       </div>
+                                    </div>
+                                  </Grid>
+                                  <Grid item xs={12} md={6}>
+                                    <span className="text-gray-500 text-sm block mb-1">Mô tả ngắn:</span>
+                                    <p className="text-sm text-gray-600 bg-white p-3 rounded border border-gray-200 italic">
+                                      {item.shortDescription || "Không có mô tả"}
+                                    </p>
+                                  </Grid>
+                                </Grid>
+                             </div>
+                          </Box>
+                        </Collapse>
+                      </td>
+                    </tr>
+                  </React.Fragment>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
 
-      {/* --- MENU ACTION (EDIT/DELETE) --- */}
+      {/* --- MENU ACTION --- */}
       <Menu
         anchorEl={anchorEl}
         open={isMenuOpen}
@@ -316,7 +315,7 @@ export default function ProductManagement() {
             </div>
             
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
-               {/* FORM INPUTS (GIỮ NGUYÊN NHƯ CŨ) */}
+               {/* Grid Inputs */}
                <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
                      <label className="block text-sm font-medium mb-1">Tên sản phẩm *</label>

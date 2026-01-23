@@ -6,6 +6,7 @@ import AccountsPage from "./AccountsPage";
 import RolesPage from "./RolesPage";
 import ProductPage from "./ProductPage";
 import ProductManagement from "./ProductPage";
+import ProviderManagement from "./ProviderManagement";
 
 // --- 1. KHAI BÁO DỮ LIỆU TĨNH ---
 // (Giữ nguyên phần khai báo dữ liệu của bạn ở đây để code gọn)
@@ -325,7 +326,7 @@ export default function AdminDashboard() {
       case "categories":
         return <CategoryPage />;
       case "providers":
-        return <ProductManagement />;
+        return <ProviderManagement />;
       case "products":
         return <ProductPage />;
       case "roles":
