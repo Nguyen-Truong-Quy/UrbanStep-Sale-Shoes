@@ -8,6 +8,7 @@
      string? sdt,
     string address,
      DateTime Date,
-     int IDAccount
+     int IDAccount,
+     string Rank
     );
 }

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
-using UrbanStep.Application.Interface1.Common;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Infrastructure.Persistence;
 
 namespace UrbanStep.Infrastructure.Repositories

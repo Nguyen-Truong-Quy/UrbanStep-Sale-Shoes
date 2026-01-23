@@ -1,17 +1,21 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.UseCaseDTO.Account_DTO;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.DeleteAccount;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.GetAccountByID;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.GetAccountByRole;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.UpdateAccount;
-using UrbanStep.Application.Usecase.Account_UC;
 
 namespace UrbanStep.Api.Controllers
 {
     [ApiController]
     [Route("api/accounts")]
+    [Authorize(Roles = "Admin")]
     public sealed class AccountsController : ControllerBase
     {
+     
         [HttpGet]
         public async Task<IActionResult> GetAll(
             [FromServices] GetAllAccounts_UC uc,

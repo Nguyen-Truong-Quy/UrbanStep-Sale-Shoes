@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using UrbanStep.Application.Interface1.Common;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.Customer_DTO;
 using UrbanStep.Application.UseCaseDTO.Customer_DTO.getCustomerByUserID;
 using UrbanStep.Domain.Entity.ECustomer;
@@ -17,16 +17,15 @@ namespace UrbanStep.Application.Usecase.Customer_UC
 
         public async Task<IReadOnlyList<CustomerOutputDTO>> HandleAsync(CustomerGetCustomerByUserID_Request input, CancellationToken ct = default)
         {
-            if (input.userid <= 0)
-                throw new ArgumentException("userid không hợp lệ.");
+            if (input.userid <= 0) throw new ArgumentException("userid không hợp lệ.");
 
             var list = await _repo.Query(asNoTracking: true)
+                .Include(x => x.CustomerProperty)
                 .Where(x => x.IDAccount == input.userid)
                 .OrderByDescending(x => x.CustomerID)
-                .Select(x => x.ToResult())
                 .ToListAsync(ct);
 
-            return list;
+            return list.Select(x => x.ToResult()).ToList();
         }
     }
 }

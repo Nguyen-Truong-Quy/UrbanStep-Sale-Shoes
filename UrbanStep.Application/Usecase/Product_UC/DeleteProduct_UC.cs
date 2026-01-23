@@ -1,5 +1,5 @@
-﻿using UrbanStep.Application.Interface.UnitOfWork;
-using UrbanStep.Application.Interface1.Common;
+﻿using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.UseCaseDTO.Product_DTO.DeleteProduct;
 using UrbanStep.Domain.Entity.EProduct;
 
@@ -21,10 +21,13 @@ namespace UrbanStep.Application.Usecase.Product_UC
             var entity = await _repo.GetByIdAsync(input.ProductID, ct);
             if (entity is null) return false;
 
-            if (!string.IsNullOrWhiteSpace(input.RowVersionBase64))
+            if (string.IsNullOrWhiteSpace(input.RowVersionBase64))
+                throw new InvalidOperationException("Thiếu RowVersionBase64");
+            else if (!string.IsNullOrWhiteSpace(input.RowVersionBase64))
             {
                 var expected = Convert.FromBase64String(input.RowVersionBase64);
                 var current = entity.RowVersion ?? Array.Empty<byte>();
+
                 if (!current.SequenceEqual(expected))
                     throw new InvalidOperationException("Dữ liệu đã bị thay đổi (RowVersion mismatch).");
             }

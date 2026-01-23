@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using UrbanStep.Application.Interface1.Common;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.OptionalValue_DTO;
 using UrbanStep.Domain.Entity.EOptional;
 

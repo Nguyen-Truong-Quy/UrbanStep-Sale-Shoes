@@ -1,4 +1,5 @@
-﻿using UrbanStep.Application.Interface1.Common;
+﻿using Microsoft.EntityFrameworkCore;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.Customer_DTO;
 using UrbanStep.Application.UseCaseDTO.Customer_DTO.getCustomerByID;
 using UrbanStep.Domain.Entity.ECustomer;
@@ -16,12 +17,15 @@ namespace UrbanStep.Application.Usecase.Customer_UC
 
         public async Task<CustomerOutputDTO> HandleAsync(InputGetCustomerByID input, CancellationToken ct = default)
         {
-            if (input.IDCustomer <= 0)
-                throw new ArgumentException("IDCustomer không hợp lệ.");
+            if (input.IDCustomer <= 0) throw new ArgumentException("ID không hợp lệ.");
 
-            var entity = await _repo.GetByIdAsync(input.IDCustomer, ct);
+            // Thay vì _repo.GetByIdAsync, hãy dùng Query để Include được
+            var entity = await _repo.Query(asNoTracking: true)
+                .Include(x => x.CustomerProperty) // <--- QUAN TRỌNG
+                .FirstOrDefaultAsync(x => x.CustomerID == input.IDCustomer, ct);
+
             if (entity is null)
-                throw new KeyNotFoundException($"Không tìm thấy Customer với ID = {input.IDCustomer}");
+                throw new KeyNotFoundException($"Không tìm thấy Customer ID = {input.IDCustomer}");
 
             return entity.ToResult();
         }

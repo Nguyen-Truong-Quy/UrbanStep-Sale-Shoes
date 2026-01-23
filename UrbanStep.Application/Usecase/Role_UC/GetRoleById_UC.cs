@@ -1,4 +1,4 @@
-﻿using UrbanStep.Application.Interface1.Common;
+﻿using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.Role_DTO;
 using UrbanStep.Application.UseCaseDTO.Role_DTO.GetRoleByID;
 using UrbanStep.Domain.Entity.EAccount;

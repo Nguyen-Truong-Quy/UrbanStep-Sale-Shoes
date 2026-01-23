@@ -37,6 +37,7 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
         public static void ApplyUpdate(this Product e, UpdateProductInput dto)
         {
             e.ShortDescription = dto.ShortDescription;
+            e.ProductName = dto.ProductName;
             e.Status = (ProductStatus)dto.Status;
             e.AccessoriesID = dto.AccessoriesID;
             e.ProviderID = dto.ProviderID;

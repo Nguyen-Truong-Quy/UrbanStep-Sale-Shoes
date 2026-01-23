@@ -1,36 +1,49 @@
-﻿using Microsoft.EntityFrameworkCore;
-using UrbanStep.Application.Interface1.Common;
-using UrbanStep.Application.Pattern.Strategies.VariantPricePattern;
-using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO;
+﻿using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Price;
+using UrbanStep.Application.Interface.Price.Caculate;
+using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.EVariant;
 
 namespace UrbanStep.Application.Usecase.VariantPrice_UC
 {
+    // Class này dùng để TÍNH TIỀN (Calculate)
     public sealed class GetPriceByVariantId_UC
     {
         private readonly IRepository<VariantPrice, int> _repo;
-        private readonly IVariantPriceSelectionStrategy  _selector;
 
-        public GetPriceByVariantId_UC(
-            IRepository<VariantPrice, int> repo,
-            IVariantPriceSelectionStrategy selector)
+        public GetPriceByVariantId_UC(IRepository<VariantPrice, int> repo)
         {
             _repo = repo;
-            _selector = selector;
         }
 
-        public async Task<variantGetPriceByVariantID_Output?> HandleAsync(int variantId, CancellationToken ct = default)
+        // Hàm này MỚI nhận CustomerRank
+        public async Task<decimal> HandleAsync(int id, CustomerRank rank, CancellationToken ct)
         {
-            if (variantId <= 0) throw new ArgumentException("variantID không hợp lệ.");
+            var variantPriceEntity = await _repo.GetByIdAsync(id, ct);
+            if (variantPriceEntity == null)
+                throw new KeyNotFoundException($"Không tìm thấy bảng giá với Id = {id}");
 
-            var list = await _repo.Query(asNoTracking: true)
-                .Where(x => x.VariantId == variantId)
-                .ToListAsync(ct);
+            IPriceCalculator calculator = new BaseVariantPriceCalculator(variantPriceEntity);
 
-            var entity = _selector.SelectBest(list, DateTime.UtcNow);
-            if (entity is null) return null;
+            // Logic giảm giá theo Rank
+            decimal discountRate = GetDiscountRate(rank);
+            if (discountRate > 0)
+            {
+                calculator = new MemberRankDecorator(calculator, discountRate);
+            }
 
-            return new variantGetPriceByVariantID_Output(entity.Price, entity.DiscountPrice);
+            return calculator.CalculatePrice();
+        }
+
+        private decimal GetDiscountRate(CustomerRank rank)
+        {
+            return rank switch
+            {
+                CustomerRank.Silver => 0.03m,
+                CustomerRank.Gold => 0.07m,
+                CustomerRank.Diamond => 0.10m,
+                _ => 0m
+            };
         }
     }
 }

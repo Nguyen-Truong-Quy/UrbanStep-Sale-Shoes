@@ -28,7 +28,10 @@ namespace UrbanStep.Application.UseCaseDTO.Customer_DTO
                 e.sdt,
                 e.address,
                 e.Date,
-                e.IDAccount
+                e.IDAccount,
+                e.CustomerProperty != null
+                    ? e.CustomerProperty.Rank.ToString()
+                    : "Standard"
             );
         }
     }

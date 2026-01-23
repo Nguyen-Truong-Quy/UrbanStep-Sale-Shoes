@@ -1,12 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.UseCaseDTO.Category_DTO;
 using UrbanStep.Application.UseCaseDTO.Category_DTO.Update;
-using UrbanStep.Application.Usecase.Category_UC;
 
 namespace UrbanStep.API.Controllers
 {
     [ApiController]
     [Route("api/categories")]
+    [Authorize(Roles = "Admin")]
     public class CategoryController : ControllerBase
     {
         [HttpPost]

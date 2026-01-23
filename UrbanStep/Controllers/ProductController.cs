@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel.DataAnnotations;
-using UrbanStep.Application.Interface1.Common;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.UseCaseDTO.Product_DTO;
 using UrbanStep.Application.UseCaseDTO.Product_DTO.DeleteProduct;

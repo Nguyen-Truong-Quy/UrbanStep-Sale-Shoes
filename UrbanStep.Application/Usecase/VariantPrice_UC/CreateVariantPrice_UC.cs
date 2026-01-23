@@ -1,5 +1,5 @@
-﻿using UrbanStep.Application.Interface.UnitOfWork;
-using UrbanStep.Application.Interface1.Common;
+﻿using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.EVariant;

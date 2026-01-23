@@ -1,26 +1,14 @@
-﻿using FluentValidation;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using UrbanStep.Application.Abstractions.AI;
-using UrbanStep.Application.Interface.Account_Interface;
-using UrbanStep.Application.Interface.Cart_Interface;
-using UrbanStep.Application.Interface.Interface_Email_Respository;
-using UrbanStep.Application.Interface.Interface_ForgetPassword;
-using UrbanStep.Application.Interface.Interface_RefreshTokenRespository;
-using UrbanStep.Application.Interface.Interface_VariantPriceRespo;
-using UrbanStep.Application.Interface.InterfaceCustomerRespo;
-using UrbanStep.Application.Interface.InterfaceRespository;
-using UrbanStep.Application.Interface.InterfaceVNPAYMENT;
-using UrbanStep.Application.Interface.Product_Interface;
-using UrbanStep.Application.Interface.Role_Interface;
-using UrbanStep.Application.Interface.UnitOfWork;
-using UrbanStep.Application.Pattern.Strategies.VariantPricePattern;
+using UrbanStep.Application.Interface.Authentication;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Payment.Interface;
 using UrbanStep.Application.Payment.VNPAY.Respository;
-using UrbanStep.Application.Sercurity.JWT.Enity;
-using UrbanStep.Application.Sercurity.JWT.Interface;
-using UrbanStep.Application.Sercurity.JWT.Respository;
 using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.Usecase.AccountBlock_UC;
 using UrbanStep.Application.Usecase.Category_UC;
@@ -35,52 +23,10 @@ using UrbanStep.Application.Usecase.Role_UC;
 using UrbanStep.Application.Usecase.VariantImage_UC;
 using UrbanStep.Application.Usecase.VariantOptionValue_UC;
 using UrbanStep.Application.Usecase.VariantPrice_UC;
-
-
-
-//using UrbanStep.Application.UseCase.Account_UC;
-//using UrbanStep.Application.UseCase.AccountBlock_UC;
-//using UrbanStep.Application.UseCase.Cart_UC.Commands.AddCart;
-//using UrbanStep.Application.UseCase.Cart_UC.Commands.RemoveItem;
-//using UrbanStep.Application.UseCase.Cart_UC.Commands.UpdateQuantity;
-//using UrbanStep.Application.UseCase.Cart_UC.Queries.GetCartPage;
-//using UrbanStep.Application.UseCase.Category_UC;
-//using UrbanStep.Application.UseCase.Customer_UC;
-//using UrbanStep.Application.UseCase.ForgetPass_UC;
-//using UrbanStep.Application.UseCase.OptionalType_UC;
-//using UrbanStep.Application.UseCase.OptionalValue_UC;
-//using UrbanStep.Application.UseCase.Order_UC;
-//using UrbanStep.Application.UseCase.Product_UC;
-//using UrbanStep.Application.UseCase.ProductOptionalType_UC;
-//using UrbanStep.Application.UseCase.ProductOvetView_UC;
-//using UrbanStep.Application.UseCase.ProductProtection_UC;
-//using UrbanStep.Application.UseCase.ProductVariant_UC;
-//using UrbanStep.Application.UseCase.Provider_UC;
-//using UrbanStep.Application.UseCase.Role_UC;
-//using UrbanStep.Application.UseCase.VariantImage_UC;
-//using UrbanStep.Application.UseCase.VariantOptionValue_UC;
-//using UrbanStep.Application.UseCase.VariantPrice_UC;
-//using UrbanStep.Application.UseCase.VariantPrice_UC.variantGetPriceByVariantID;
-using UrbanStep.Application.UseCaseDTO.Account_DTO;
-using UrbanStep.Application.UseCaseDTO.Customer_DTO;
-using UrbanStep.Application.Validator.AccountValidator;
-using UrbanStep.Application.Validator.CustomerValidator;
 using UrbanStep.Infrastructure.AI;
+using UrbanStep.Infrastructure.Authentication;
 using UrbanStep.Infrastructure.Persistence;
-using UrbanStep.Infrastructure.Repositories;
-using UrbanStep.Infrastructure.Repositories.Account_Respo;
-using UrbanStep.Infrastructure.Repositories.Cart_Respo.CartWrite;
-using UrbanStep.Infrastructure.Repositories.Customer_Respo;
-using UrbanStep.Infrastructure.Repositories.EmailVerifyKeyRepository;
-using UrbanStep.Infrastructure.Repositories.ForgetPassRespo;
-using UrbanStep.Infrastructure.Repositories.Product_Respo;
-using UrbanStep.Infrastructure.Repositories.RefreshToken_Respo;
-using UrbanStep.Infrastructure.Repositories.Respository_ImplementationInterface;
-using UrbanStep.Infrastructure.Repositories.Role_Respo;
-using UrbanStep.Infrastructure.Repositories.SmtpEmailSender_Respository;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
-using UrbanStep.Infrastructure.Repositories.VariantPrice_Respo;
-using UrbanStep.Infrastructure.Repositories.VNPAYMENTRespo;
 
 namespace UrbanStep.Infrastructure
 {
@@ -102,36 +48,44 @@ namespace UrbanStep.Infrastructure
 
             services.AddMemoryCache();
 
-            services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
-            services.AddScoped<IProductRespository, ProductRespository>();
-            services.AddScoped<IRoleRepository, RoleRepository>();
-            services.AddScoped<IAccountRepository, AccountRespository>();
-            services.AddScoped<IValidator<AccountDTOInput>, CreateAccountValidator>();
-            services.AddScoped<IValidator<CustomerInputDTO>, CreateCustomerValidator>();
-            //services.AddScoped<ICartReadRespository, CartReadRespository>();
-            //services.AddScoped<IOrderFromCart, OrderFromCartRespository>();
-            services.AddScoped<ICartWriteRepository, CartWriteRepository>();
-            services.AddScoped<IVariantPriceRespo, VariantPriceRespo>();
-            services.AddScoped<ICustomerRespo, CustomerRespo>();
-            services.AddScoped<IEmailVerifyKeyRepository, EmailVerifyKeyRepository>();
-            services.AddScoped<IEmailSender, SmtpEmailSenderRespo>();
-            services.AddScoped(typeof(IRespository<>), typeof(EfRepository<>)); //Depedency Injection cho các class sử dụng 
-            services.AddScoped<ProviderRepository>();
-
-            //ForgetPass
-            services.AddScoped<IForgotPasswordRespo, ForgotPasswordStoreMemoryRespo>();
-
-
             // JWT generator
-            services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
             services.Configure<JwtOptions>(config.GetSection("Jwt"));
-            services.AddScoped<IResfreshTokenRespo, RefreshTokenRespo>();
+            services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
+
+            var jwtSection = config.GetSection("Jwt");
+            var secretKey = jwtSection["SecretKey"];
+            var issuer = jwtSection["Issuer"];
+            var audience = jwtSection["Audience"];
+
+            // Cấu hình Authentication
+            services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            })
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+
+                    ValidIssuer = issuer,
+                    ValidAudience = audience,
+
+                    // Key dùng để xác thực chữ ký (Token nhận vào)
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
+
+                    ClockSkew = TimeSpan.Zero // Bỏ qua độ lệch thời gian
+                };
+            });
 
             //VNPAY
             services.AddScoped<IVnPayService, VnPayService>();
 
-            services.AddScoped<IVnPaySessionService, VnPaySessionServiceRespo>();
 
             services.AddGemini(config);
 
@@ -142,6 +96,7 @@ namespace UrbanStep.Infrastructure
         {
 
             //=======================================================================================================================
+            services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
 
             //Account 
             services.AddScoped<CreateAccount_UC>();
@@ -150,6 +105,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetAllAccounts_UC>();
             services.AddScoped<UpdateAccount_UC>();
             services.AddScoped<DeleteAccount_UC>();
+            services.AddScoped<Login_UC>();
+
 
             //Role
             services.AddScoped<CreateRole_UC>();
@@ -223,9 +180,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateVariantPrice_UC>();
 
             // VariantPrice Strategies
-            services.AddScoped<IVariantPriceValidationStrategy, DefaultVariantPriceValidationStrategy>();
-            services.AddScoped<IVariantPriceUpdateTargetStrategy, UpdateLatestByValidFromStrategy>();
-            services.AddScoped<IVariantPriceSelectionStrategy, LatestByValidFromSelectionStrategy>(); // đúng tên class
+
 
             //Option Value`
             services.AddScoped<CreateOptionalValue_UC>();
@@ -284,212 +239,23 @@ namespace UrbanStep.Infrastructure
 
 
 
-            ///********************Product OverView **************************/
-            //services.AddScoped<CreateProductOverView_UC>();
-            //services.AddScoped<DeleteProductOverView_UC>();
-            //services.AddScoped<GetByIdProductOverView_UC>();
-            //services.AddScoped<UpdateProductOverView_UC>();
-            ///*****************************************************/
-
-            ////================= Product Varient    ===============//
-            //services.AddScoped<CreateProductVariant_UC>();
-            //services.AddScoped<DeleteProductVariant_UC>();
-            //services.AddScoped<GetByIdProductVariant_UC>();
-            //services.AddScoped<UpdateProductVariant_UC>();
-
-            ////==================    VariantImage   ==================//
-            //services.AddScoped<CreateVariantImage_UC>();
-            //services.AddScoped<DeleteVariantImage_UC>();
-            //services.AddScoped<getVariantImageById_UC>();
-            //services.AddScoped<UpdateVariantImage_UC>();
-
-            ////================ Category ==================//
-            //services.AddScoped<CreateCategory_UC>();
-            //services.AddScoped<DeleteCategory_UC>();
-            //services.AddScoped<UpdateCategory_UC>();
-            //services.AddScoped<GetByIdCategory_UC>();
-            //services.AddScoped<GetAllCategories_UC>();
-
-            ////========================      OptionType      =====================//
-            //services.AddScoped<CreateOptionalType_UC>();
-            //services.AddScoped<DeleteOptionalType_UC>();
-            //services.AddScoped<GetByIdOptionalType_UC>();
-            //services.AddScoped<UpdateOptionalType_UC>();
-
-            ////========================      OptionValue      =====================//
-            //services.AddScoped<CreateOptionalValue_UC>();
-            //services.AddScoped<DeleteOptionalValue_UC>();
-            //services.AddScoped<GetByIdOptionalValue_UC>();
-            //services.AddScoped<UpdateOptionalValue_UC>();
-
-
-            ////
-
-            ////=====================================================================================================
-
-
-
-
-            ////==============    Role    ================//
-            //services.AddScoped<CreateRole_UC>();
-            //services.AddScoped<GetRole_UC>();
-            //services.AddScoped<UpdateRole_UC>();
-            //services.AddScoped<DeleteRole_UC>();
-
-            ////==============    Accounts    ===============//
-            //services.AddScoped<CreateAccount_UC>();
-            //services.AddScoped<UpdateAccount_UC>();
-            //services.AddScoped<GetAccount_UC>();
-            //services.AddScoped<GetAccountByEmail_UC>();
-            //services.AddScoped<DeleteAccount_UC>();
-
-            ////==============    Accounts Blocks   ===============//
-            //services.AddScoped<GetAllAccountBlock_UC>();
-            //services.AddScoped<GetAccountBlockById_UC>();   // <-- thiếu cái này
-            //services.AddScoped<CreateAccountBlock_UC>();
-            //services.AddScoped<DeleteAccountBlock_UC>();
-            //services.AddScoped<CheckAccountBlock_UC>();
-
-
-
-
-            ///********************Product Protection**************************/
-            //services.AddScoped<CreateProductProtection_UC>();
-            //services.AddScoped<DeleteProductProtection_UC>();
-            //services.AddScoped<GetByIdProductProtection_UC>();
-            //services.AddScoped<UpdateProductProtection_UC>();
-            ///*****************************************************/
-
-            ////============  Order   ================//
-            //services.AddScoped<CreateOrder_UC>();
-            //services.AddScoped<DeleteOrder_UC>();
-            //services.AddScoped<GetOrderByID_UC>();
-            //services.AddScoped<UpdateOrder_UC>();
-            //services.AddScoped<CancelOrder_UC>();
-            //services.AddScoped<GetOrdersList_UC>();
-            ////==========================================
-
-
-            ////================= Account ==============//
-            //services.AddScoped<CreateCustomer_UC>();
-            //services.AddScoped<DeleteCustomer_UC>();
-            //services.AddScoped<getCustomerByID>();
-            //services.AddScoped<RegisterAccount_UC>();
-            //services.AddScoped<VerifyEmail_UC>();
-            //services.AddScoped<ResendVerifyEmail_UC>();
-
-
-            ////================= Cart ==============//
-            //services.AddScoped<GetCartPageQueryHandler>();
-            //services.AddScoped<UpdateQuantityCommandHandler>();
-            //services.AddScoped<RemoveItemCommandHandler>();
-            //services.AddScoped<AddItemCommandHandler>();
-
-
-            ////================= Customer ==============//
-            //services.AddScoped<getCustomerByUserID>();
-
-            //services.AddScoped<getCustomerByID>();
-
-            //services.AddScoped<DeleteCustomer_UC>();
-
-            //services.AddScoped<CreateCustomer_UC>();
-
-            //services.AddScoped<UpdateCustomer_UC>();
-
-            ////================= Variant Price ==============//
-            //services.AddScoped<variantGetPriceByVariantID_UC>();
-
-            //services.AddScoped<CreateVariantPrice_UC>();
-            //services.AddScoped<UpdateVariantPrice_UC>();
-            //services.AddScoped<DeleteVariantPrice_UC>();
-            //services.AddScoped<GetByIdVariantPrice_UC>();
-
-
-            ////================= Variant Option Value =================//
-            //services.AddScoped<CreateVariantOptionValue_UC>();
-            //services.AddScoped<UpdateVariantOptionValue_UC>();
-            //services.AddScoped<GetByIdVariantOptionValue_UC>();
-            //services.AddScoped<DeleteVariantOptionValue_UC>();
-
-            ////============== ProductOptionType  ==============
-            //services.AddScoped<CreateProductOptionalType_UC>();
-            //services.AddScoped<DeleteProductOptionalType_UC>();
-            //services.AddScoped<GetByIdProductOptionalType_UC>();
-            //services.AddScoped<UpdateProductOptionalType_UC>();
-
-
-            ////================= Forget Pass ==============//
-            //services.AddScoped<ForgotResetPassword_UC>();
-            //services.AddScoped<ForgotVerifyOtp_UC>();
-            //services.AddScoped<ForgotRequestOtp_UC>();
-
-
-
-            ////================= Provider ==============//
-            //services.AddScoped<GetAllProviders_UC>();
-            //services.AddScoped<CreateProvider_UC>();
-            //services.AddScoped<DeleteProvider_UC>();
-            //services.AddScoped<GetByIdProvider_UC>();
-            //services.AddScoped<UpdateProvider_UC>();
-
-            //================= Account Block ==============//
+         
 
             return services;
         }
     }
 }
 /* =================================================================================================
- * ======================= EF CORE MIGRATION – URBANSTEP (QUẢN LÝ BÁN GIÀY) =========================
- * =================================================================================================
- *
- * 📌 CẤU TRÚC DỰ ÁN (CLEAN ARCHITECTURE)
- *
- * QuanLyBanGiay
- * ├── API
- * │   └── UrbanStep
- * │       → Startup Project (Program.cs, appsettings.json)
- * │
- * ├── Application
- * │   └── UrbanStep.Application
- * │
- * ├── Domain
- * │   └── UrbanStep.Domain
- * │
- * └── Infrastructure
- *     └── UrbanStep.Infrastructure
- *         → Chứa AppDbContext
- *         → Chứa Entity Configuration
- *         → Chứa thư mục Migrations
- *
- * 👉 NGUYÊN TẮC:
- * - Migration LUÔN tạo ở: UrbanStep.Infrastructure
- * - Migration LUÔN chạy bằng startup: API/UrbanStep
- *
- * -------------------------------------------------------------------------------------------------
  * ⚠️ TRƯỚC KHI CHẠY MIGRATION (BẮT BUỘC)
  *
- * 1️⃣ Đứng tại thư mục chứa file QuanLyBanGiay.sln
- * 2️⃣ Pull code mới nhất từ Git:
  *      git fetch
  *      git pull
- * 3️⃣ Build solution không lỗi
  *
- * -------------------------------------------------------------------------------------------------
- * 🟢 (1) TẠO MIGRATION MỚI (KHÔNG GHI ĐÈ MIGRATION CŨ)
- *
- * Dùng khi:
- * - Thêm bảng
- * - Thêm / sửa cột
- * - Thay đổi quan hệ Entity
- *
- * LỆNH CHUẨN:
- 
-   dotnet ef migrations add ThemThuocTinhProductName -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+   dotnet ef migrations add TaoThemBangMoiCusProp -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
 
-dotnet ef migrations add ChinhSuaLaiCacBangDatabase ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
- * 🟢 (2) APPLY MIGRATION VÀO DATABASE
- *
+dotnet ef migrations add ThemJWTvaCacTableLienQuan ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+
+
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
  *
  * -------------------------------------------------------------------------------------------------

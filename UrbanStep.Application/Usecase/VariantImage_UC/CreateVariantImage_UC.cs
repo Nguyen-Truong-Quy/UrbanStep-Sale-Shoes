@@ -1,4 +1,4 @@
-﻿using UrbanStep.Application.Interface1.Common;
+﻿using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.NewFolder;
 using UrbanStep.Application.UseCaseDTO.VariantImage;
 using UrbanStep.Application.UseCaseDTO.VariantImageDTO;

@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using UrbanStep.Application.Interface1.Common;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.VariantOptionValue_DTO;
 using UrbanStep.Application.UseCaseDTO.VariantOptionValue_DTO.getVariantOptionValue;
 using UrbanStep.Domain.Entity.EVariant;

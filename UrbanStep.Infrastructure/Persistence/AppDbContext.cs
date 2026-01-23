@@ -5,29 +5,18 @@ using UrbanStep.Domain.Entity.ECart;
 using UrbanStep.Domain.Entity.ECategory;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.EOptional;
-using UrbanStep.Domain.Entity.EPayment;
-using UrbanStep.Domain.Entity.EPaymentVNPAYTransaction;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.EProvider;
-using UrbanStep.Domain.Entity.ERefreshToken;
 using UrbanStep.Domain.Entity.EVariant;
+using UrbanStep.Domain.Entity.Token;
 
 namespace UrbanStep.Infrastructure.Persistence
 {
     public class AppDbContext : DbContext
     {
         public DbSet<Account> Accounts { get; set; }
-
         public DbSet<AccountBlock> AccountBlocks { get; set; }
-
-        public DbSet<VNPAYPaymentSession> vNPAYPaymentSessions { get; set; }
-
-        public DbSet<VNPAYPaymentTransaction> vNPAYPaymentTransactions { get; set; }
-
-        public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
-        public DbSet<Promotion> Promotions { get; set; }
-        public DbSet<CartPromotion> CartPromotions { get; set; }
-        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<CustomerProperty> CustomerProperties { get; set; }
         public DbSet<Role> Roles { get; set; }
         public DbSet<Customer> Customers { get; set; }
         public DbSet<Product> Products { get; set; }
@@ -44,7 +33,8 @@ namespace UrbanStep.Infrastructure.Persistence
         public DbSet<VariantPrice> variantPrices => Set<VariantPrice>();
         public DbSet<Accessories> accessories => Set<Accessories>();
 
-        public DbSet<EmailVerifyKey> EmailVerifyKeys => Set<EmailVerifyKey>();
+        public DbSet<RefreshToken> refreshTokens => Set<RefreshToken>();
+
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
         protected override void OnModelCreating(ModelBuilder b)

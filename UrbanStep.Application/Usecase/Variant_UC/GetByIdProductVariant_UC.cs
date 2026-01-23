@@ -1,4 +1,4 @@
-﻿using UrbanStep.Application.Interface1.Common;
+﻿using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.ProductVariant_DTO;
 using UrbanStep.Application.UseCaseDTO.ProductVariant_DTO.GetByIdDTO;
 using UrbanStep.Domain.Entity.EProduct;

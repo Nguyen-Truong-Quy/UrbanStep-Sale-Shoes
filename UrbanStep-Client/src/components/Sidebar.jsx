@@ -28,6 +28,8 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
   // State quản lý việc thu gọn sidebar (chỉ dùng cho desktop)
   const [isCollapsed, setIsCollapsed] = useState(false);
 
+  
+
   // Tính toán độ rộng hiện tại
   const currentWidth = (isDesktop && isCollapsed) ? DRAWER_WIDTH_COLLAPSED : DRAWER_WIDTH_EXPANDED;
 

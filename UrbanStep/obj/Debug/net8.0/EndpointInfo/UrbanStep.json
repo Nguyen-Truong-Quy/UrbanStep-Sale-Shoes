@@ -1,15 +1,9 @@
 {
   "openapi": "3.0.4",
   "info": {
-    "title": "UrbanStep",
-    "version": "1.0"
+    "title": "UrbanStep API",
+    "version": "v1"
   },
-  "servers": [
-    {
-      "url": "http://localhost:5000",
-      "description": "Local Development Server"
-    }
-  ],
   "paths": {
     "/api/account-blocks": {
       "get": {
@@ -641,6 +635,37 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/login/login": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInputDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInputDTO"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInputDTO"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -2101,24 +2126,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/VariantPriceOutputDTO"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VariantPriceOutputDTO"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VariantPriceOutputDTO"
-                }
-              }
-            }
+            "description": "OK"
           }
         }
       }
@@ -2141,44 +2149,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/VariantPriceOutputDTO"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VariantPriceOutputDTO"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VariantPriceOutputDTO"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
+            "description": "OK"
           }
         }
       },
@@ -2198,20 +2169,20 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK"
           }
         }
       }
     },
-    "/api/variant-prices/by-variant/{variantId}/latest": {
+    "/api/variant-prices/{id}/calculate": {
       "get": {
         "tags": [
           "VariantPrices"
         ],
         "parameters": [
           {
-            "name": "variantId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -2222,44 +2193,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/variantGetPriceByVariantID_Output"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/variantGetPriceByVariantID_Output"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/variantGetPriceByVariantID_Output"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
+            "description": "OK"
           }
         }
       }
@@ -2382,9 +2316,22 @@
           "idAccount": {
             "type": "integer",
             "format": "int32"
+          },
+          "rank": {
+            "$ref": "#/components/schemas/CustomerRank"
           }
         },
         "additionalProperties": false
+      },
+      "CustomerRank": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "DeleteProductInput": {
         "type": "object",
@@ -2440,6 +2387,9 @@
           "date": {
             "type": "string",
             "format": "date-time"
+          },
+          "rank": {
+            "$ref": "#/components/schemas/CustomerRank"
           }
         },
         "additionalProperties": false
@@ -2483,6 +2433,20 @@
           "discount": {
             "type": "number",
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginInputDTO": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "password": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2615,33 +2579,6 @@
         ],
         "type": "integer",
         "format": "int32"
-      },
-      "ProblemDetails": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "nullable": true
-          },
-          "title": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "detail": {
-            "type": "string",
-            "nullable": true
-          },
-          "instance": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": { }
       },
       "ProductDTOInput": {
         "type": "object",
@@ -3022,21 +2959,20 @@
         ],
         "type": "integer",
         "format": "int32"
-      },
-      "variantGetPriceByVariantID_Output": {
-        "type": "object",
-        "properties": {
-          "unitPrice": {
-            "type": "number",
-            "format": "double"
-          },
-          "discountPrice": {
-            "type": "number",
-            "format": "double"
-          }
-        },
-        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Vui lòng nhập Token vào ô bên dưới. Ví dụ: 'Bearer eyJhbGci...'",
+        "scheme": "Bearer",
+        "bearerFormat": "JWT"
       }
     }
-  }
+  },
+  "security": [
+    {
+      "Bearer": [ ]
+    }
+  ]
 }

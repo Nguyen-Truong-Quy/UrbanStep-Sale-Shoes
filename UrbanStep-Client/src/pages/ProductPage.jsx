@@ -4,6 +4,7 @@ import {
   Typography, Avatar, Divider, IconButton, useTheme, useMediaQuery, Tooltip
 } from '@mui/material';
 
+import Sidebar from '../components/Sidebar';
 // Import Icons từ MUI
 import DashboardIcon from '@mui/icons-material/Dashboard'; 
 import CategoryIcon from '@mui/icons-material/Category';     
@@ -27,6 +28,10 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
   
   // State quản lý việc thu gọn sidebar (chỉ dùng cho desktop)
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+   const [activeTab, setActiveTab] = useState("overview");
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+
 
   // Tính toán độ rộng hiện tại
   const currentWidth = (isDesktop && isCollapsed) ? DRAWER_WIDTH_COLLAPSED : DRAWER_WIDTH_EXPANDED;

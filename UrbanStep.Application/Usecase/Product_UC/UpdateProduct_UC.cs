@@ -1,5 +1,5 @@
-﻿using UrbanStep.Application.Interface.UnitOfWork;
-using UrbanStep.Application.Interface1.Common;
+﻿using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.UseCaseDTO.Product_DTO;
 using UrbanStep.Application.UseCaseDTO.Product_DTO.UpdateProduct;
 using UrbanStep.Domain.Entity.EProduct;
@@ -23,6 +23,9 @@ namespace UrbanStep.Application.Usecase.Product_UC
 
             if (entity is null)
                 return null;
+
+            if (string.IsNullOrWhiteSpace(input.RowVersionBase64))
+                throw new InvalidOperationException("Thiếu RowVersionBase64");
 
             var expected = Convert.FromBase64String(input.RowVersionBase64);
             var current = entity.RowVersion ?? Array.Empty<byte>();

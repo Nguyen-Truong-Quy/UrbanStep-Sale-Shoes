@@ -1,44 +1,63 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using UrbanStep.Application.Abstractions.AI;
-using UrbanStep.Application.Interface1.Common;
-using UrbanStep.Extensions;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
-using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
-//DependencyInjection
-
 builder.Services.AddControllers();
-
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen(c => 
-    c.AddServer(new Microsoft.OpenApi.Models.OpenApiServer
-    {
-        Url = "http://localhost:5000",
-        Description = "Local Development Server"
-    })
-);
+// 1. Config Swagger
+builder.Services.AddSwaggerGen(option =>
+{
+    option.SwaggerDoc("v1", new OpenApiInfo { Title = "UrbanStep API", Version = "v1" });
 
+    option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        In = ParameterLocation.Header,
+        Description = "Vui lòng nhập Token vào ô bên dưới. Ví dụ: 'Bearer eyJhbGci...'",
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        BearerFormat = "JWT",
+        Scheme = "Bearer"
+    });
+
+    option.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type=ReferenceType.SecurityScheme, Id="Bearer" }
+            },
+            new string[]{}
+        }
+    });
+});
+
+// 2. Đăng ký Infrastructure 
+// (Hàm này giờ đã bao gồm cả DB, JWT Authentication, VNPAY, AI...)
 builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.ConfigureAutoMapper();
+// --- XÓA TOÀN BỘ ĐOẠN CODE JWT THỪA Ở ĐÂY ĐỂ TRÁNH LỖI ---
+// (JwtSection, SecretKey, AddAuthentication... đã nằm trong AddInfrastructure)
 
+// 3. Đăng ký UseCases
 builder.Services.AddApplicationUseCase();
+
+// 4. Đăng ký Repository Generic
 builder.Services.AddScoped(typeof(IRepository<,>), typeof(Repository<,>));
 
-
+// 5. Config CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp",
         policy =>
         {
-            // Thay đổi cổng 5173 nếu Vite của bạn chạy cổng khác
-            policy.WithOrigins("http://localhost:5173") 
+            policy.WithOrigins("http://localhost:5173")
                   .AllowAnyHeader()
                   .AllowAnyMethod();
         });
@@ -46,43 +65,48 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// --- Middleware Pipeline ---
+
 app.UseStaticFiles();
 
-// MiddleWare
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
-
 }
-
-app.MapGet("/api/ai", async (string q, IAiService ai, CancellationToken ct) =>
-{
-    var result = await ai.GenerateAsync(
-           new AiRequest(
-            Prompt: q,
-            Temperature: 0.7f,
-            MaxOutputTokens: 300
-        ),
-           ct
-       );
-    return Results.Ok(new { ans = result.Text });
-});
 
 app.UseHttpsRedirection();
 
 app.UseCors("AllowReactApp");
 
+// Kích hoạt Authentication & Authorization
+app.UseAuthentication();
 app.UseAuthorization();
-// Tự apply migration khi khởi động (tiện dev)
-using (var scope = app.Services.CreateScope())
+
+// Test AI API
+app.MapGet("/api/ai", async (string q, IAiService ai, CancellationToken ct) =>
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync();
-}
+    var result = await ai.GenerateAsync(
+            new AiRequest(Prompt: q, Temperature: 0.7f, MaxOutputTokens: 300),
+            ct
+        );
+    return Results.Ok(new { ans = result.Text });
+});
 
 app.MapControllers();
 
-
+// Auto Migration
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    try
+    {
+        await db.Database.MigrateAsync();
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Lỗi migration: {ex.Message}");
+    }
+}
 
 app.Run();

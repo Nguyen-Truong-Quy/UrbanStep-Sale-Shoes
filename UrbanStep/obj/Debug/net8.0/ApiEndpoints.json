@@ -428,6 +428,22 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "UrbanStep.Controllers.LoginController",
+    "Method": "Login",
+    "RelativePath": "api/login/login",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "input",
+        "Type": "UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO.LoginInputDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "UrbanStep.Api.Controllers.OptionalValuesController",
     "Method": "GetAll",
     "RelativePath": "api/optional-values",
@@ -1300,17 +1316,7 @@
         "IsRequired": true
       }
     ],
-    "ReturnTypes": [
-      {
-        "Type": "UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.VariantPriceOutputDTO",
-        "MediaTypes": [
-          "text/plain",
-          "application/json",
-          "text/json"
-        ],
-        "StatusCode": 200
-      }
-    ]
+    "ReturnTypes": []
   },
   {
     "ContainingType": "UrbanStep.API.Controllers.VariantPricesController",
@@ -1326,26 +1332,7 @@
         "IsRequired": true
       }
     ],
-    "ReturnTypes": [
-      {
-        "Type": "UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.VariantPriceOutputDTO",
-        "MediaTypes": [
-          "text/plain",
-          "application/json",
-          "text/json"
-        ],
-        "StatusCode": 200
-      },
-      {
-        "Type": "Microsoft.AspNetCore.Mvc.ProblemDetails",
-        "MediaTypes": [
-          "text/plain",
-          "application/json",
-          "text/json"
-        ],
-        "StatusCode": 404
-      }
-    ]
+    "ReturnTypes": []
   },
   {
     "ContainingType": "UrbanStep.API.Controllers.VariantPricesController",
@@ -1361,47 +1348,22 @@
         "IsRequired": true
       }
     ],
-    "ReturnTypes": [
-      {
-        "Type": "System.Void",
-        "MediaTypes": [],
-        "StatusCode": 204
-      }
-    ]
+    "ReturnTypes": []
   },
   {
     "ContainingType": "UrbanStep.API.Controllers.VariantPricesController",
-    "Method": "GetLatestByVariantId",
-    "RelativePath": "api/variant-prices/by-variant/{variantId}/latest",
+    "Method": "GetCalculatedPrice",
+    "RelativePath": "api/variant-prices/{id}/calculate",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
     "Parameters": [
       {
-        "Name": "variantId",
+        "Name": "id",
         "Type": "System.Int32",
         "IsRequired": true
       }
     ],
-    "ReturnTypes": [
-      {
-        "Type": "UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.variantGetPriceByVariantID_Output",
-        "MediaTypes": [
-          "text/plain",
-          "application/json",
-          "text/json"
-        ],
-        "StatusCode": 200
-      },
-      {
-        "Type": "Microsoft.AspNetCore.Mvc.ProblemDetails",
-        "MediaTypes": [
-          "text/plain",
-          "application/json",
-          "text/json"
-        ],
-        "StatusCode": 404
-      }
-    ]
+    "ReturnTypes": []
   }
 ]

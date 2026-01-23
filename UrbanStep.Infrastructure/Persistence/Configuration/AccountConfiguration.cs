@@ -24,21 +24,21 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                     .IsRequired()
                     .HasMaxLength(100);
 
-                e.Property(x=> x.EmailConfirmed)
-                    .HasColumnType("bit")
-                    .HasDefaultValue(false);
-                e.Property(x => x.VerifyKeyExpiresAt)
-                    .HasColumnType("datetime2");
+                //e.Property(x=> x.EmailConfirmed)
+                //    .HasColumnType("bit")
+                //    .HasDefaultValue(false);
+                //e.Property(x => x.VerifyKeyExpiresAt)
+                //    .HasColumnType("datetime2");
 
-                e.Property(x => x.LockoutUntil)
-                    .HasColumnType("datetime2");
+                //e.Property(x => x.LockoutUntil)
+                //    .HasColumnType("datetime2");
 
-                e.Property(x => x.VerifySendCountToday)
-                    .HasColumnType("int")
-                    .HasDefaultValue(0);
+                //e.Property(x => x.VerifySendCountToday)
+                //    .HasColumnType("int")
+                //    .HasDefaultValue(0);
 
-                e.Property(x => x.VerifySendCountDate)
-                    .HasColumnType("date");
+                //e.Property(x => x.VerifySendCountDate)
+                //    .HasColumnType("date");
 
                 e.Property(x => x.CreatedAt)
                     .HasColumnType("datetime2");

@@ -38,32 +38,13 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
-                    b.Property<bool>("EmailConfirmed")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
                     b.Property<int>("IDRole")
                         .HasColumnType("int");
-
-                    b.Property<DateTime?>("LockoutUntil")
-                        .HasColumnType("datetime2");
 
                     b.Property<string>("Pass")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime?>("VerifyKeyExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateOnly?>("VerifySendCountDate")
-                        .HasColumnType("date");
-
-                    b.Property<int>("VerifySendCountToday")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
 
                     b.HasKey("IDAccount");
 
@@ -109,41 +90,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_AccountBlock_FromTo", "[BlockToUtc] IS NULL OR [BlockToUtc] > [BlockFromUtc]");
                         });
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EAccount.EmailVerifyKey", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("AccountId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETUTCDATE()");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("KeyHash")
-                        .IsRequired()
-                        .HasMaxLength(88)
-                        .HasColumnType("nvarchar(88)");
-
-                    b.Property<bool>("Used")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AccountId", "KeyHash")
-                        .IsUnique();
-
-                    b.ToTable("EmailVerifyKeys");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EAccount.Role", b =>
@@ -316,72 +262,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.CartPromotion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("AppliedAmount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("CartID")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PromotionId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CartID");
-
-                    b.HasIndex("PromotionId");
-
-                    b.ToTable("CartPromotions");
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.Promotion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsPercentage")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("ValidFrom")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("ValidTo")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("Value")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.ToTable("Promotions");
-                });
-
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECategory.Accessories", b =>
                 {
                     b.Property<long>("AccessoriesID")
@@ -443,6 +323,21 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Customer", (string)null);
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ECustomer.CustomerProperty", b =>
+                {
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rank")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("CustomerId");
+
+                    b.ToTable("CustomerProperties", (string)null);
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionalValue", b =>
@@ -521,115 +416,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                             IsActive = true,
                             Name = "ZaloPay"
                         });
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EPaymentVNPAYTransaction.VNPAYPaymentSession", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasMaxLength(32)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(32)");
-
-                    b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETUTCDATE()");
-
-                    b.Property<int?>("OrderId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("SeqId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SeqId"));
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)")
-                        .HasDefaultValue("Pending");
-
-                    b.Property<string>("TxnRef")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TxnRef")
-                        .IsUnique()
-                        .HasDatabaseName("UX_VNPAYSession_TxnRef")
-                        .HasFilter("[TxnRef] IS NOT NULL");
-
-                    b.HasIndex("UserId", "CreatedAt")
-                        .HasDatabaseName("IX_VNPAYSession_UserId_CreatedAt");
-
-                    b.ToTable("VNPAYPaymentSessions", (string)null);
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EPaymentVNPAYTransaction.VNPAYPaymentTransaction", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETUTCDATE()");
-
-                    b.Property<string>("Gateway")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(32)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(32)")
-                        .HasDefaultValue("VNPAY");
-
-                    b.Property<int?>("OrderId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ResponseCode")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(8)");
-
-                    b.Property<string>("SessionId")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(32)");
-
-                    b.Property<string>("TransactionId")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OrderId")
-                        .HasDatabaseName("IX_VNPAYTrans_OrderId");
-
-                    b.HasIndex("SessionId")
-                        .HasDatabaseName("IX_VNPAYTrans_SessionId");
-
-                    b.ToTable("VNPAYPaymentTransactions", (string)null);
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.Product", b =>
@@ -774,38 +560,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasKey("ProviderID");
 
                     b.ToTable("Provider", (string)null);
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.ERefreshToken.RefreshToken", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("AccountId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("Expires")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("RevokedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Token")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AccountId");
-
-                    b.HasIndex("Token")
-                        .IsUnique();
-
-                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EVariant.VariantImage", b =>
@@ -1018,6 +772,48 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("OrderDetails", (string)null);
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.Token.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("AccountIDAccount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreationDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Invalidated")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JwtId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountIDAccount");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("RefreshToken", (string)null);
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.EAccount.Account", b =>
                 {
                     b.HasOne("UrbanStep.Domain.Entity.EAccount.Role", "Role")
@@ -1040,15 +836,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("Account");
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EAccount.EmailVerifyKey", b =>
-                {
-                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", null)
-                        .WithMany()
-                        .HasForeignKey("AccountId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.CartItem", b =>
                 {
                     b.HasOne("UrbanStep.Domain.Entity.ECart.Cart", "Cart")
@@ -1066,25 +853,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("ParentItem");
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.CartPromotion", b =>
-                {
-                    b.HasOne("UrbanStep.Domain.Entity.ECart.Cart", "Cart")
-                        .WithMany("Promotions")
-                        .HasForeignKey("CartID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("UrbanStep.Domain.Entity.ECart.Promotion", "Promotion")
-                        .WithMany()
-                        .HasForeignKey("PromotionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Cart");
-
-                    b.Navigation("Promotion");
-                });
-
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECustomer.Customer", b =>
                 {
                     b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", "Account")
@@ -1096,13 +864,15 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("Account");
                 });
 
-            modelBuilder.Entity("UrbanStep.Domain.Entity.EPaymentVNPAYTransaction.VNPAYPaymentTransaction", b =>
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ECustomer.CustomerProperty", b =>
                 {
-                    b.HasOne("UrbanStep.Domain.Entity.EPaymentVNPAYTransaction.VNPAYPaymentSession", null)
-                        .WithMany()
-                        .HasForeignKey("SessionId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                    b.HasOne("UrbanStep.Domain.Entity.ECustomer.Customer", "Customer")
+                        .WithOne("CustomerProperty")
+                        .HasForeignKey("UrbanStep.Domain.Entity.ECustomer.CustomerProperty", "CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.Product", b =>
@@ -1144,17 +914,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.ERefreshToken.RefreshToken", b =>
-                {
-                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", "Account")
-                        .WithMany()
-                        .HasForeignKey("AccountId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Account");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EVariant.VariantImage", b =>
@@ -1244,11 +1003,28 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("ProductVariant");
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.Token.RefreshToken", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", null)
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("AccountIDAccount");
+
+                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.EAccount.Account", b =>
                 {
                     b.Navigation("AccountBlocks");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("RefreshTokens");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EAccount.Role", b =>
@@ -1259,8 +1035,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.Cart", b =>
                 {
                     b.Navigation("Items");
-
-                    b.Navigation("Promotions");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.CartItem", b =>
@@ -1275,6 +1049,8 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECustomer.Customer", b =>
                 {
+                    b.Navigation("CustomerProperty");
+
                     b.Navigation("Orders");
                 });
 

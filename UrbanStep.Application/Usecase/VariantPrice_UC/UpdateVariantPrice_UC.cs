@@ -1,64 +1,42 @@
-﻿using UrbanStep.Application.Interface.UnitOfWork;
-using UrbanStep.Application.Interface1.Common;
-using UrbanStep.Application.Pattern.Strategies.VariantPricePattern;
-using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO;
+﻿using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO; // Giả sử DTO nằm đây
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.UpdateVariantPrice;
-using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.EVariant;
 
 namespace UrbanStep.Application.Usecase.VariantPrice_UC
 {
     public sealed class UpdateVariantPrice_UC
     {
-        private readonly IRepository<VariantPrice, int> _priceRepo;
-        private readonly IRepository<ProductVariant, int> _variantRepo;
+        private readonly IRepository<VariantPrice, int> _repo;
         private readonly IUnitOfWorkApplication _uow;
 
-        private readonly IVariantPriceValidationStrategy _validator;
-        private readonly IVariantPriceUpdateTargetStrategy _targetFinder;
-
-        public UpdateVariantPrice_UC(
-            IRepository<VariantPrice, int> priceRepo,
-            IRepository<ProductVariant, int> variantRepo,
-            IUnitOfWorkApplication uow,
-            IVariantPriceValidationStrategy validator,
-            IVariantPriceUpdateTargetStrategy targetFinder)
+        public UpdateVariantPrice_UC(IRepository<VariantPrice, int> repo, IUnitOfWorkApplication uow)
         {
-            _priceRepo = priceRepo;
-            _variantRepo = variantRepo;
+            _repo = repo;
             _uow = uow;
-            _validator = validator;
-            _targetFinder = targetFinder;
         }
 
-        public async Task<VariantPriceOutputDTO> HandleAsync(UpdateVariantPriceInput input, CancellationToken ct = default)
+        public async Task HandleAsync(UpdateVariantPriceInput input, CancellationToken ct)
         {
-            if (input.VariantId <= 0) throw new ArgumentException("VariantId không hợp lệ.");
+            // 1. Validate input (dùng Guard hoặc check if tay)
+            if (input.Price < 0) throw new ArgumentException("Price không được âm");
 
-            _validator.ValidateCurrency(input.Currency);
-            _validator.ValidateMoney(input.Price, input.DiscountPrice);
-            _validator.ValidateRange(input.ValidFrom, input.ValidTo);
+            // 2. Lấy data lên (Query trực tiếp, không cần Strategy tìm kiếm)
+            var entity = await _repo.GetByIdAsync(input.VariantId, ct);
 
-            var currency = input.Currency.Trim();
+            if (entity is null) throw new KeyNotFoundException("Không tìm thấy giá để sửa.");
 
-            var variantExists = await _variantRepo.AnyAsync(v => v.Id == input.VariantId, ct);
-            if (!variantExists) throw new KeyNotFoundException($"VariantId={input.VariantId} không tồn tại.");
-
-            var entity = await _targetFinder.FindTargetAsync(_priceRepo, input.VariantId, currency, ct);
-            if (entity is null)
-                throw new KeyNotFoundException($"Không tìm thấy VariantPrice cho VariantId={input.VariantId}, Currency={currency} để update.");
-
-            entity.Currency = currency;
+            // 3. Update
             entity.Price = input.Price;
             entity.DiscountPrice = input.DiscountPrice;
-            entity.Status = input.Status;
+            entity.Currency = input.Currency;
             entity.ValidFrom = input.ValidFrom;
             entity.ValidTo = input.ValidTo;
+            entity.Status = input.Status;
 
-            _priceRepo.Update(entity);
+            // 4. Save
             await _uow.SaveChangesAsync(ct);
-
-            return entity.ToResult();
         }
     }
 }

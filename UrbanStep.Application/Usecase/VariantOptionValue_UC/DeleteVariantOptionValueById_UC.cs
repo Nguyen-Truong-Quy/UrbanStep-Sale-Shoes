@@ -1,4 +1,4 @@
-﻿using UrbanStep.Application.Interface1.Common;
+﻿using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.VariantOptionValue_DTO.DeleteVariantOptionValue;
 using UrbanStep.Domain.Entity.EVariant;
 

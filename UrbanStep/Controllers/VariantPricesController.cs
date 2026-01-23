@@ -1,9 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore; // Cần cái này để dùng .Include()
+using System.Security.Claims; // Cần cái này để lấy User ID từ Token
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.getVariantPriceById;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.UpdateVariantPrice;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.DeleteVariantPrice;
 using UrbanStep.Application.Usecase.VariantPrice_UC;
+using UrbanStep.Domain.Entity.ECustomer; // Cần Enum CustomerRank
 
 namespace UrbanStep.API.Controllers
 {
@@ -12,7 +16,6 @@ namespace UrbanStep.API.Controllers
     public sealed class VariantPricesController : ControllerBase
     {
         // 1) CREATE
-        // POST: /api/variant-prices
         [HttpPost]
         [ProducesResponseType(typeof(VariantPriceOutputDTO), StatusCodes.Status201Created)]
         public async Task<IActionResult> Create(
@@ -21,57 +24,86 @@ namespace UrbanStep.API.Controllers
             CancellationToken ct)
         {
             var result = await uc.HandleAsync(input, ct);
-            // Location header trỏ về GET by id
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
 
         // 2) READ BY ID
-        // GET: /api/variant-prices/{id}
         [HttpGet("{id:int}")]
-        [ProducesResponseType(typeof(VariantPriceOutputDTO), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetById(
             [FromServices] GetVariantPriceById_UC uc,
             int id,
             CancellationToken ct)
         {
             var result = await uc.HandleAsync(new getVariantPriceById_Input(id), ct);
-            return result is null ? NotFound(new { message = $"VariantPrice id={id} không tồn tại." }) : Ok(result);
-        }
-
-        // 3) READ “LATEST PRICE” BY VARIANT ID
-        // GET: /api/variant-prices/by-variant/{variantId}/latest
-        [HttpGet("by-variant/{variantId:int}/latest")]
-        [ProducesResponseType(typeof(variantGetPriceByVariantID_Output), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetLatestByVariantId(
-            [FromServices] GetPriceByVariantId_UC uc,
-            int variantId,
-            CancellationToken ct)
-        {
-            var result = await uc.HandleAsync(variantId, ct);
             return result is null
-                ? NotFound(new { message = $"Không tìm thấy giá cho VariantId={variantId}." })
+                ? NotFound(new { message = $"VariantPrice id={id} không tồn tại." })
                 : Ok(result);
         }
 
-        // 4) UPDATE (theo UC của bạn: update “bản ghi mới nhất” theo VariantId + Currency)
-        // PUT: /api/variant-prices
+        // 3) GET CALCULATED PRICE (ĐÃ SỬA ĐỔI LOGIC THEO RANK)
+        [HttpGet("{id:int}/calculate")]
+        public async Task<IActionResult> GetCalculatedPrice(
+            [FromServices] GetPriceByVariantId_UC uc,
+            [FromServices] IRepository<Customer, int> customerRepo, // Inject thêm Repo Customer
+            int id,
+            CancellationToken ct = default)
+        {
+            try
+            {
+                // Mặc định là Standard (0% giảm giá)
+                CustomerRank currentRank = CustomerRank.Standard;
+
+                // Kiểm tra xem user có đang đăng nhập không
+                if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    // Lấy IDAccount từ Token (Claim "Sub" hoặc "NameIdentifier")
+                    var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                    if (int.TryParse(userIdString, out int userId))
+                    {
+                        // Tìm Customer dựa theo IDAccount
+                        // QUAN TRỌNG: Phải Include CustomerProperty vì Rank nằm trong đó
+                        var customer = await customerRepo.Query(asNoTracking: true)
+                            .Include(x => x.CustomerProperty)
+                            .FirstOrDefaultAsync(x => x.IDAccount == userId, ct);
+
+                        // Nếu tìm thấy Customer và họ đã có Rank
+                        if (customer?.CustomerProperty != null)
+                        {
+                            currentRank = customer.CustomerProperty.Rank;
+                        }
+                    }
+                }
+
+                // Gọi UseCase với Rank tìm được (hoặc Standard nếu chưa login)
+                var finalPrice = await uc.HandleAsync(id, currentRank, ct);
+
+                return Ok(new
+                {
+                    variantId = id,
+                    price = finalPrice,
+                    appliedRank = currentRank.ToString() // Trả về tên hạng (Gold, Silver...) cho Frontend hiển thị
+                });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
+
+        // 4) UPDATE
         [HttpPut]
-        [ProducesResponseType(typeof(VariantPriceOutputDTO), StatusCodes.Status200OK)]
         public async Task<IActionResult> Update(
             [FromServices] UpdateVariantPrice_UC uc,
             [FromBody] UpdateVariantPriceInput input,
             CancellationToken ct)
         {
-            var result = await uc.HandleAsync(input, ct);
-            return Ok(result);
+            await uc.HandleAsync(input, ct);
+            return Ok(new { message = "Cập nhật thành công" });
         }
 
-        // 5) DELETE BY ID
-        // DELETE: /api/variant-prices/{id}
+        // 5) DELETE
         [HttpDelete("{id:int}")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> Delete(
             [FromServices] DeleteVariantPriceById_UC uc,
             int id,
@@ -80,11 +112,5 @@ namespace UrbanStep.API.Controllers
             await uc.HandleAsync(new DeleteVariantPricebyID_Input(id), ct);
             return NoContent();
         }
-
-        // (OPTION) LIST
-        // Hiện bạn CHƯA có UseCase GetAll/List, nên endpoint này để placeholder.
-        // GET: /api/variant-prices
-        //[HttpGet]
-        //public async Task<IActionResult> GetAll(...) => ...
     }
 }

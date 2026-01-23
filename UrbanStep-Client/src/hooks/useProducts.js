@@ -52,24 +52,27 @@ export default function useProducts() {
     };
 
     // Xử lý Cập nhật
-    const handleUpdate = async (id, updateData) => {
-        setLoading(true);
-        try {
-            const updated = await updateProduct(id, updateData);
-            
-            // Cập nhật item trong list
-            setProducts((prev) => 
-                prev.map(p => p.productID === id ? updated : p)
-            );
-            return true;
-        } catch (err) {
-            const msg = err.response?.data?.message || err.response?.data || err.message;
-            setError(msg); // Ví dụ: RowVersion mismatch
-            return false;
-        } finally {
-            setLoading(false);
-        }
-    };
+const handleUpdate = async (product) => {
+    setLoading(true);
+    try {
+        const updated = await updateProduct(product.productID, {
+            ...product,
+            rowVersionBase64: product.rowVersionBase64
+        });
+
+        setProducts((prev) =>
+            prev.map(p => p.productID === product.productID ? updated : p)
+        );
+        return true;
+    } catch (err) {
+        const msg = err.response?.data?.message || err.message;
+        setError(msg);
+        return false;
+    } finally {
+        setLoading(false);
+    }
+};
+
 
     // Xử lý Xóa
     const handleDelete = async (id, rowVersionBase64) => {

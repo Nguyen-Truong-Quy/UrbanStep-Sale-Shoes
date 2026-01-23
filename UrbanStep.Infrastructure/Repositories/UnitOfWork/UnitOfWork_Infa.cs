@@ -1,6 +1,6 @@
-﻿using UrbanStep.Application.Interface.UnitOfWork;
-using UrbanStep.Infrastructure.Persistence;
+﻿using UrbanStep.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore.Storage;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
 
 namespace UrbanStep.Infrastructure.Repositories.UnitOfWork
 {
@@ -9,7 +9,6 @@ namespace UrbanStep.Infrastructure.Repositories.UnitOfWork
         private readonly AppDbContext _db;
 
         private IDbContextTransaction? _tx;
-
         public UnitOfWork_Infa(AppDbContext db) => _db = db;
 
         public async Task BeginTransactionAsync(CancellationToken ct = default)

@@ -23,6 +23,8 @@ namespace UrbanStep.Domain.Entity.ECustomer
         public int IDAccount { get; set; }
         public Account Account { get; set; } = default!;
 
+        public virtual CustomerProperty? CustomerProperty { get; set; }
+
         //1 customer có N order : 1-N
         public ICollection<Order> Orders { get; set; } = new List<Order>();
         public static Customer create(string? img, string name, string? description, string address, string? sdt, DateTime date, int idAccount)
@@ -34,7 +36,8 @@ namespace UrbanStep.Domain.Entity.ECustomer
                 sdt = sdt,
                 Description = description,
                 Date = date,
-                IDAccount = idAccount
+                IDAccount = idAccount,
+                CustomerProperty = new CustomerProperty()
             };
     }
 }

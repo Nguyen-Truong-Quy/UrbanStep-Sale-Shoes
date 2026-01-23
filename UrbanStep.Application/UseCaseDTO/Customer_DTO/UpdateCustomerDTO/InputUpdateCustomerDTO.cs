@@ -1,4 +1,6 @@
-﻿namespace UrbanStep.Application.UseCaseDTO.Customer_DTO.UpdateCustomerDTO
+﻿using UrbanStep.Domain.Entity.ECustomer;
+
+namespace UrbanStep.Application.UseCaseDTO.Customer_DTO.UpdateCustomerDTO
 {
     public sealed record  InputUpdateCustomerDTO
     (
@@ -7,6 +9,7 @@
       string? Description ,
       string? sdt,
       string address,
-      DateTime Date 
+      DateTime Date ,
+      CustomerRank? Rank
     );
 }

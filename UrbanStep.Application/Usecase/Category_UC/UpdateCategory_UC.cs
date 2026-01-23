@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using UrbanStep.Application.Interface.UnitOfWork;
-using UrbanStep.Application.Interface1.Common;
+using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.UseCaseDTO.Category_DTO;
 using UrbanStep.Application.UseCaseDTO.Category_DTO.Update;
 using UrbanStep.Domain.Entity.ECategory;
