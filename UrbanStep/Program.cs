@@ -2,6 +2,7 @@
 using Microsoft.OpenApi.Models;
 using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Sercurity.JWT.Extensions;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
@@ -42,8 +43,6 @@ builder.Services.AddSwaggerGen(option =>
 // (Hàm này giờ đã bao gồm cả DB, JWT Authentication, VNPAY, AI...)
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// --- XÓA TOÀN BỘ ĐOẠN CODE JWT THỪA Ở ĐÂY ĐỂ TRÁNH LỖI ---
-// (JwtSection, SecretKey, AddAuthentication... đã nằm trong AddInfrastructure)
 
 // 3. Đăng ký UseCases
 builder.Services.AddApplicationUseCase();
@@ -62,6 +61,7 @@ builder.Services.AddCors(options =>
                   .AllowAnyMethod();
         });
 });
+
 
 var app = builder.Build();
 

@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
-using UrbanStep.Application.Interface.Authentication;
 using UrbanStep.Application.Interface.Common; // Chứa IRepository
+using UrbanStep.Application.Sercurity.JWT.Interface;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO;
 using UrbanStep.Domain.Entity.EAccount;
 using UrbanStep.Domain.Entity.Token; // Chứa Entity RefreshToken
@@ -30,26 +30,30 @@ namespace UrbanStep.Application.Usecase.Account_UC
 
         public async Task<LoginOutputDTO> HandleAsync(LoginInputDTO input, CancellationToken ct)
         {
-            // --- Logic kiểm tra đăng nhập (Giữ nguyên) ---
             var account = await _repoAccount.Query(asNoTracking: true)
-                                     .Include(x => x.Role)
-                                     .FirstOrDefaultAsync(x => x.Email == input.Email, ct);
+                .Include(x => x.Role)
+                .FirstOrDefaultAsync(x => x.Email == input.Email, ct);
 
             if (account == null || account.Pass != input.Password)
-            {
                 throw new KeyNotFoundException("Tài khoản hoặc mật khẩu không chính xác.");
-            }
 
-            // --- Logic tạo Access Token (Giữ nguyên) ---
-            string accessToken = _jwtGenerator.GenerateToken(account);
 
-            // --- Logic tạo và lưu Refresh Token (ĐÃ SỬA) ---
+            //Create Access Token
+            var accessToken = _jwtGenerator.Generate(account);
 
-            var refreshTokenEntity = new RefreshToken
+
+            //Hash TOken
+            var rawRefresh = GenerateRefreshTokenString();
+
+            var refreshHash = Sha256(rawRefresh);
+
+
+            //Create Refresh Token
+            var refreshEntity = new RefreshToken
             {
                 Id = Guid.NewGuid(),
-                JwtId = Guid.NewGuid().ToString(),
-                Token = GenerateRefreshTokenString(),
+                JwtId = "TODO_bind_jti",
+                Token = refreshHash,          // lưu hash
                 CreationDate = DateTime.UtcNow,
                 ExpiryDate = DateTime.UtcNow.AddDays(7),
                 Used = false,
@@ -57,20 +61,23 @@ namespace UrbanStep.Application.Usecase.Account_UC
                 AccountId = account.IDAccount
             };
 
-            // 2. Sử dụng Repository để thêm và lưu
-            await _repoRefreshToken.AddAsync(refreshTokenEntity, ct);
 
-            // 3. Quan trọng: Gọi SaveChangesAsync từ Repository để đẩy dữ liệu xuống DB
+            //Add Refresh Token to DB
+            await _repoRefreshToken.AddAsync(refreshEntity, ct);
             await _repoRefreshToken.SaveChangesAsync(ct);
 
+
+            //Return result
             return new LoginOutputDTO(
                 accessToken,
-                refreshTokenEntity.Token,
+                rawRefresh,
+                refreshEntity.ExpiryDate,
                 account.IDAccount,
                 account.Email,
                 account.Role?.TenRole ?? "Customer"
             );
         }
+
 
         private string GenerateRefreshTokenString()
         {
@@ -78,6 +85,14 @@ namespace UrbanStep.Application.Usecase.Account_UC
             using var rng = RandomNumberGenerator.Create();
             rng.GetBytes(randomNumber);
             return Convert.ToBase64String(randomNumber);
+        }
+
+
+        private static string Sha256(string input)
+        {
+            using var sha = SHA256.Create();
+            var bytes = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(input));
+            return Convert.ToHexString(bytes);
         }
     }
 }
