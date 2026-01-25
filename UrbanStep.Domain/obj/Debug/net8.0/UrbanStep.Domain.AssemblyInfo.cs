@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("UrbanStep.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+727bb7733884727dda21a4c56f7c7b4c2f5e3065")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+84d43c835be8cfec2a8aedfc0bb1f0ad309e2ec4")]
 [assembly: System.Reflection.AssemblyProductAttribute("UrbanStep.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("UrbanStep.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
