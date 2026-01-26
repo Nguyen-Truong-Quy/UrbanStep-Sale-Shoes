@@ -1,7 +1,31 @@
-import AdminDashboard from "./pages/AdminDashboard";
-import CategoryPage from "./pages/CategoryPage";
+import React from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './Context/AuthProvider'; 
+import LoginPage from './pages/LoginPage'; // 1. IMPORT CÁC TRANG VÀO ĐÂY
+import AdminDashboard from './pages/AdminDashboard';      
+import PersistLogin from './components/PersistLogin';    
 
 export default function App() {
-  // Hiển thị CRUD Category để xem nhanh layout mới; đổi lại AdminDashboard nếu cần.
-  return <AdminDashboard />;
+  return (
+    // 1. Phải có Router bọc ngoài cùng để dùng useNavigate
+    <BrowserRouter>
+      {/* 2. Phải có AuthProvider để dùng context lưu token */}
+        <AuthProvider>
+          
+          <Routes>
+            {/* Default = LoginPage */}
+            <Route path="/" element={<LoginPage />} />
+            
+            <Route element = {<PersistLogin/>}>
+
+                {/* Admin Route Path*/}
+               <Route path="/admin-dashboard" element={<AdminDashboard />} />  
+               
+            </Route>
+
+          </Routes>
+
+        </AuthProvider>
+    </BrowserRouter>
+  );
 }

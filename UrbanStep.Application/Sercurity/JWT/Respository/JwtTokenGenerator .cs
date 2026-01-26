@@ -52,5 +52,37 @@ namespace UrbanStep.Application.Sercurity.JWT.Respository
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
+        public JwtGenResult GenerateWithJti(Account account)
+        {
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_opt.Key));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var roleName = account.Role?.TenRole ?? "Customer";
+
+            var jti = Guid.NewGuid().ToString("N"); // hoặc "D" đều ok
+
+            var claims = new List<Claim>
+            {
+                new Claim(JwtRegisteredClaimNames.Sub, account.IDAccount.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, account.IDAccount.ToString()),
+                new Claim(ClaimTypes.Email, account.Email),
+                new Claim(ClaimTypes.Role, roleName),
+                new Claim("rid", account.IDRole.ToString()),
+
+                // ✅ thêm jti
+                new Claim(JwtRegisteredClaimNames.Jti, jti)
+            };
+
+            var token = new JwtSecurityToken(
+                issuer: _opt.Issuer,
+                audience: _opt.Audience,
+                claims: claims,
+                expires: DateTime.UtcNow.AddMinutes(_opt.ExpireMinutes),
+                signingCredentials: creds
+            );
+
+            var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+            return new JwtGenResult(accessToken, jti);
+        }
     }
 }

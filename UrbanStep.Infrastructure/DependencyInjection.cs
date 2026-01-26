@@ -28,6 +28,7 @@ using UrbanStep.Application.Usecase.VariantOptionValue_UC;
 using UrbanStep.Application.Usecase.VariantPrice_UC;
 using UrbanStep.Infrastructure.AI;
 using UrbanStep.Infrastructure.Persistence;
+using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
 
 namespace UrbanStep.Infrastructure
@@ -56,6 +57,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
             services.AddJwtAuth(config);
+
+            services.AddScoped<CleanupRefreshToken>();
 
             //VNPAY
             services.AddScoped<IVnPayService, VnPayService>();

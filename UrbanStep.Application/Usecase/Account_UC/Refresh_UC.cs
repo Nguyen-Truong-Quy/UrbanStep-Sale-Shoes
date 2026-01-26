@@ -34,6 +34,7 @@ namespace UrbanStep.Application.Usecase.Account_UC
             if (string.IsNullOrWhiteSpace(refreshTokenRaw)) return null;
 
             var now = DateTime.UtcNow;
+
             var hash = RefreshTokenHash.Sha256Hex(refreshTokenRaw);
 
             var tokenRow = await _repoRefreshToken.Query(asNoTracking: false)
@@ -56,17 +57,20 @@ namespace UrbanStep.Application.Usecase.Account_UC
             tokenRow.Used = true;
 
             // 2) cấp access token mới + jti mới
-            var jwt = _jwtGenerator.Generate(account);
+            var jwt = _jwtGenerator.GenerateWithJti(account);
 
             // 3) tạo refresh token mới
             var newRefreshRaw = RefreshTokenHash.GenerateRaw();
+
             var newRefreshHash = RefreshTokenHash.Sha256Hex(newRefreshRaw);
+
             var exp = now.AddDays(7);
 
             var newEntity = new RefreshToken
             {
                 Id = Guid.NewGuid(),
                 Token = newRefreshHash,
+                JwtId = jwt.Jti,
                 CreationDate = now,
                 ExpiryDate = exp,
                 Used = false,
@@ -79,7 +83,7 @@ namespace UrbanStep.Application.Usecase.Account_UC
             // Lưu cả 2 thay đổi 1 lần
             await _repoRefreshToken.SaveChangesAsync(ct);
 
-            return new RefreshTokenResult(jwt, newRefreshRaw, exp);
+            return new RefreshTokenResult(jwt.AccessToken, newRefreshRaw, account.Role?.TenRole ?? "Customer", exp);
         }
     }
 }

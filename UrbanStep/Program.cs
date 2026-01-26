@@ -58,7 +58,8 @@ builder.Services.AddCors(options =>
         {
             policy.WithOrigins("http://localhost:5173")
                   .AllowAnyHeader()
-                  .AllowAnyMethod();
+                  .AllowAnyMethod()
+                  .AllowCredentials();
         });
 });
 
@@ -81,6 +82,7 @@ app.UseCors("AllowReactApp");
 
 // Kích hoạt Authentication & Authorization
 app.UseAuthentication();
+
 app.UseAuthorization();
 
 // Test AI API

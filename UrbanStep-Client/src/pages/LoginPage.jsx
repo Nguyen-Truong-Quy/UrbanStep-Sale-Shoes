@@ -1,53 +1,82 @@
-import React from 'react';
+import React, { useState } from 'react';
+
+import useLogin from '../hooks/useLogin';
+
+import useAutoLogin from '../hooks/useAutoLogin';
 
 const LoginPage = () => {
+
+// 1. Gọi Hook Auto Login
+  const isChecking = useAutoLogin(); 
+  
+  // Các hook khác
+  const { login, isLoading, error } = useLogin();
+  
+  const [email, setEmail] = useState('');
+
+  const [password, setPassword] = useState('');
+
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // Chỉ cần gọi 1 dòng này là xong
+    login(email, password); 
+  };
+
+// 2. Nếu đang kiểm tra (isChecking = true) -> Hiện màn hình chờ
+  if (isChecking) {
+      return (
+          <div className="flex items-center justify-center min-h-screen bg-gray-100">
+             {/* Bạn có thể thay bằng Spinner đẹp đẹp */}
+             <p className="font-bold text-gray-500 animate-pulse">Checking authentication...</p>
+          </div>
+      );
+  }
+
+  // 3. Nếu kiểm tra xong mà chưa login -> Hiện Form như bình thường
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="max-w-md w-full bg-white p-8 rounded-lg shadow-md">
-        <h2 className="text-3xl font-bold text-center text-gray-900 mb-6">Login</h2>
-        <form>
-          <div className="mb-4">
-            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="email">
-              Email
-            </label>
+    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-fuchsia-600 to-blue-600">
+      <div className="w-full max-w-sm p-10 bg-white shadow-2xl rounded-xl">
+        <h2 className="mb-10 text-3xl font-bold tracking-widest text-center text-gray-700">LOGIN</h2>
+
+        {/* Hiển thị lỗi nếu có */}
+        {error && <div className="mb-4 font-bold text-center text-red-500">{error}</div>}
+
+        <form onSubmit={handleSubmit}>
+          {/* Email Input */}
+          <div className="relative mb-4">
             <input
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-              id="email"
+              className="w-full py-3 pl-4 pr-4 text-gray-700 placeholder-gray-400 bg-gray-100 border-none rounded focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
               type="email"
-              placeholder="Enter your email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
             />
           </div>
-          <div className="mb-6">
-            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="password">
-              Password
-            </label>
+
+          {/* Password Input */}
+          <div className="relative mb-6">
             <input
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 mb-3 leading-tight focus:outline-none focus:shadow-outline"
-              id="password"
+              className="w-full py-3 pl-4 pr-4 text-gray-700 placeholder-gray-400 bg-gray-100 border-none rounded focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
               type="password"
-              placeholder="Enter your password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
             />
           </div>
-          <div className="flex items-center justify-between">
-            <button
-              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
-              type="button"
-            >
-              Sign In
-            </button>
-            <a className="inline-block align-baseline font-bold text-sm text-blue-500 hover:text-blue-800" href="#">
-              Forgot Password?
-            </a>
-          </div>
-          <div className="text-center mt-4">
-            <p className="text-gray-600">
-              Don't have an account?{' '}
-              <a className="font-bold text-blue-500 hover:text-blue-800" href="/register">
-                Sign Up
-              </a>
-            </p>
-          </div>
+
+          {/* Button Login */}
+          <button
+            className="w-full px-4 py-3 mb-6 font-bold tracking-wide text-white uppercase transition duration-300 bg-pink-600 rounded shadow-md hover:bg-pink-700"
+            type="submit"
+          >
+            {isLoading ? 'Loading...' : 'Login'}
+          </button>
         </form>
+
+
       </div>
     </div>
   );

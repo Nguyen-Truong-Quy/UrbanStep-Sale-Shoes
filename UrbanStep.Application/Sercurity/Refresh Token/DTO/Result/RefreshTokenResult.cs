@@ -9,6 +9,7 @@ namespace UrbanStep.Application.Sercurity.Refresh_Token.DTO.Result
     public sealed record class RefreshTokenResult(
         string AccessToken,
         string RefreshTokenRaw,
+        string roleName,
         DateTime RefreshExpiresAt  
     );
 }

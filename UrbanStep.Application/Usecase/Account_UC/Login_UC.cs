@@ -39,11 +39,12 @@ namespace UrbanStep.Application.Usecase.Account_UC
 
 
             //Create Access Token
-            var accessToken = _jwtGenerator.Generate(account);
+            var jwt = _jwtGenerator.GenerateWithJti(account);
 
 
             //Hash TOken
             var rawRefresh = GenerateRefreshTokenString();
+
 
             var refreshHash = Sha256(rawRefresh);
 
@@ -52,7 +53,7 @@ namespace UrbanStep.Application.Usecase.Account_UC
             var refreshEntity = new RefreshToken
             {
                 Id = Guid.NewGuid(),
-                JwtId = "TODO_bind_jti",
+                JwtId = jwt.Jti ,
                 Token = refreshHash,          // lưu hash
                 CreationDate = DateTime.UtcNow,
                 ExpiryDate = DateTime.UtcNow.AddDays(7),
@@ -69,7 +70,7 @@ namespace UrbanStep.Application.Usecase.Account_UC
 
             //Return result
             return new LoginOutputDTO(
-                accessToken,
+                jwt.AccessToken,
                 rawRefresh,
                 refreshEntity.ExpiryDate,
                 account.IDAccount,
