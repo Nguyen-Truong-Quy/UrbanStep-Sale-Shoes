@@ -1,12 +1,12 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using UrbanStep.Application.Common.Excecption;
 using UrbanStep.Application.Usecase.Account_UC;
-using UrbanStep.Application.UseCaseDTO.Account_DTO;
-using UrbanStep.Application.UseCaseDTO.Account_DTO.DeleteAccount;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.GetAccountByID;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.GetAccountByRole;
-using UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO;
-using UrbanStep.Application.UseCaseDTO.Account_DTO.UpdateAccount;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.LockAccountDTO;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.LockAccountDTO.LockAccountRequest;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.LockAccountDTO.UnclockAccountRequest;
 
 namespace UrbanStep.Api.Controllers
 {
@@ -45,35 +45,30 @@ namespace UrbanStep.Api.Controllers
             return Ok(result);
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(
-            [FromBody] AccountDTOInput input,
-            [FromServices] CreateAccount_UC uc,
-            CancellationToken ct)
+        [HttpPost("{id:int}/lock")]
+        public async Task<IActionResult> Lock([FromRoute]int id, [FromServices] LockAccountUseCase _lockUc, [FromBody] LockAccountRequest req, CancellationToken ct)
         {
-            var result = await uc.HandleAsync(input, ct);
-            return CreatedAtAction(nameof(GetById), new { id = result.IDAccount }, result);
+            try
+            {
+                var actorId = int.TryParse(User.FindFirst("id")?.Value, out var x) ? x : (int?)null;
+                var res = await _lockUc.ExecuteAsync(new AccountLockInput(id,req, actorId), ct);
+                return Ok(res);
+            }
+            catch (ValidationException ex) { return BadRequest(new { message = ex.Message }); }
+            catch (NotFoundException ex) { return NotFound(new { message = ex.Message }); }
         }
 
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(
-            [FromRoute] int id,
-            [FromBody] UpdateAccountDTO input,
-            [FromServices] UpdateAccount_UC uc,
-            CancellationToken ct)
+        [HttpPost("{id:int}/unlock")]
+        public async Task<IActionResult> Unlock([FromRoute]int id,[FromServices]UnlockAccountUseCase _unlockUc, [FromBody] UnlockAccountRequest req, CancellationToken ct)
         {
-            var result = await uc.HandleAsync(id, input, ct);
-            return Ok(result);
-        }
-
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(
-            [FromRoute] int id,
-            [FromServices] DeleteAccount_UC uc,
-            CancellationToken ct)
-        {
-            var ok = await uc.HandleAsync(new DeleteAccountOutputDTO(id), ct);
-            return ok ? NoContent() : NotFound();
+            try
+            {
+                var actorId = int.TryParse(User.FindFirst("id")?.Value, out var x) ? x : (int?)null;
+                var res = await _unlockUc.ExecuteAsync(new AccontUnclockInput(id,req,actorId),ct);
+                return Ok(res);
+            }
+            catch (ValidationException ex) { return BadRequest(new { message = ex.Message }); }
+            catch (NotFoundException ex) { return NotFound(new { message = ex.Message }); }
         }
     }
 }

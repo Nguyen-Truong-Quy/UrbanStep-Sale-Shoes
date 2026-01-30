@@ -19,6 +19,5 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO.RegisterDTO
         public string? phone { get; set; } = "";
         public string? Description_User { get; set; }
         public DateTime? Date { get; set; }
-        public int? RoleId { get; set; } = 1;
     }
 }

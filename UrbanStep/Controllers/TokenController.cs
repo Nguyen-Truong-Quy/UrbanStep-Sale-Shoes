@@ -33,7 +33,7 @@ namespace UrbanStep.Controllers
 
             SetRefreshCookie(r.RefreshTokenRaw, r.RefreshExpiresAt);
 
-            return Ok(new
+            return Ok(new   
             {
                 accessToken = r.AccessToken,
                 role = r.roleName,

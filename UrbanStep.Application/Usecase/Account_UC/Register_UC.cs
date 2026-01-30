@@ -16,15 +16,17 @@ namespace UrbanStep.Application.Usecase.Account_UC
 
         private readonly IRepository<Customer, int> _repoCustomer;
 
+        private readonly IRepository<Role, int> _repoRole;
+
         private readonly IUnitOfWorkApplication _unitOfWorkApplication;
 
-        public Register_UC(IRepository<Account, int> repoAccount, IRepository<Customer, int> repoCustomer, 
+        public Register_UC(IRepository<Account, int> repoAccount, 
+            IRepository<Customer, int> repoCustomer, IRepository<Role, int> repoRole, 
             IUnitOfWorkApplication unitOfWorkApplication)
         {
             _repoAccount = repoAccount;
-
             _repoCustomer = repoCustomer;
-
+            _repoRole = repoRole;
             _unitOfWorkApplication = unitOfWorkApplication;
         }
 
@@ -49,7 +51,7 @@ namespace UrbanStep.Application.Usecase.Account_UC
 
 
             //4) Mapper 
-            var account = Account.Create(email, PasswordHash, 1, now);
+            var account = Account.Create(email, PasswordHash,2, now);
 
             var customer = Customer.create(
              img: null,

@@ -1,9 +1,6 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Payment.Interface;
@@ -13,7 +10,6 @@ using UrbanStep.Application.Sercurity.JWT.Extensions;
 using UrbanStep.Application.Sercurity.JWT.Interface;
 using UrbanStep.Application.Sercurity.JWT.Respository;
 using UrbanStep.Application.Usecase.Account_UC;
-using UrbanStep.Application.Usecase.AccountBlock_UC;
 using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
@@ -78,15 +74,14 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
 
             //Account 
-            services.AddScoped<CreateAccount_UC>();
             services.AddScoped<GetAccountById_UC>();
             services.AddScoped<GetAccountsByRole_UC>();
             services.AddScoped<GetAllAccounts_UC>();
-            services.AddScoped<UpdateAccount_UC>();
-            services.AddScoped<DeleteAccount_UC>();
             services.AddScoped<Login_UC>();
             services.AddScoped<Refresh_UC>();
             services.AddScoped<Register_UC>();
+            services.AddScoped<LockAccountUseCase>();
+            services.AddScoped<UnlockAccountUseCase>();
 
 
             //Role
@@ -97,23 +92,10 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteRole_UC>();
 
             //Customer
-            services.AddScoped<CreateCustomer_UC>();
-            services.AddScoped<UpdateCustomer_UC>();
-            services.AddScoped<DeleteCustomer_UC>();
             services.AddScoped<GetAllCustomers_UC>();
             services.AddScoped<GetCustomerById_UC>();
             services.AddScoped<GetCustomerByUserId_UC>();
-                
-
-            //Account Block
-            services.AddScoped<CreateAccountBlock_UC>();
-            services.AddScoped<GetAccountBlockById_UC>();
-            services.AddScoped<GetAccountBlocksByAccountId_UC>();
-            services.AddScoped<GetAllAccountBlocks_UC>();
-            services.AddScoped<UpdateAccountBlock_UC>();
-            services.AddScoped<DeleteAccountBlock_UC>();
-
-
+               
 
             /********************Product**************************/
             services.AddScoped<CreateProduct_UC>();
@@ -205,9 +187,9 @@ namespace UrbanStep.Infrastructure
  *      git fetch
  *      git pull
  *
-   dotnet ef migrations add TaoThemBangMoiCusProp -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
-
 dotnet ef migrations add ThemJWTvaCacTableLienQuan ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+
+
 
 
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
