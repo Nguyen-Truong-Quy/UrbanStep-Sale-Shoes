@@ -5,11 +5,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using UrbanStep.Application.Abstractions.AI;
-using UrbanStep.Application.Interface.Authentication;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Interface.Upload_File;
 using UrbanStep.Application.Payment.Interface;
 using UrbanStep.Application.Payment.VNPAY.Respository;
+using UrbanStep.Application.Sercurity.JWT.Enity;
+using UrbanStep.Application.Sercurity.JWT.Extensions;
+using UrbanStep.Application.Sercurity.JWT.Interface;
+using UrbanStep.Application.Sercurity.JWT.Respository;
 using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.Usecase.AccountBlock_UC;
 using UrbanStep.Application.Usecase.Category_UC;
@@ -25,8 +28,8 @@ using UrbanStep.Application.Usecase.VariantImage_UC;
 using UrbanStep.Application.Usecase.VariantOptionValue_UC;
 using UrbanStep.Application.Usecase.VariantPrice_UC;
 using UrbanStep.Infrastructure.AI;
-using UrbanStep.Infrastructure.Authentication;
 using UrbanStep.Infrastructure.Persistence;
+using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
 
 namespace UrbanStep.Infrastructure
@@ -51,38 +54,12 @@ namespace UrbanStep.Infrastructure
 
             // JWT generator
             services.Configure<JwtOptions>(config.GetSection("Jwt"));
+
             services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
+            services.AddJwtAuth(config);
 
-            var jwtSection = config.GetSection("Jwt");
-            var secretKey = jwtSection["SecretKey"];
-            var issuer = jwtSection["Issuer"];
-            var audience = jwtSection["Audience"];
-
-            // Cấu hình Authentication
-            services.AddAuthentication(options =>
-            {
-                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-            })
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-
-                    ValidIssuer = issuer,
-                    ValidAudience = audience,
-
-                    // Key dùng để xác thực chữ ký (Token nhận vào)
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
-
-                    ClockSkew = TimeSpan.Zero // Bỏ qua độ lệch thời gian
-                };
-            });
+            services.AddScoped<CleanupRefreshToken>();
 
             //VNPAY
             services.AddScoped<IVnPayService, VnPayService>();
@@ -90,6 +67,8 @@ namespace UrbanStep.Infrastructure
 
             services.AddGemini(config);
 
+
+            services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
             return services;
         }
 
@@ -107,6 +86,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateAccount_UC>();
             services.AddScoped<DeleteAccount_UC>();
             services.AddScoped<Login_UC>();
+            services.AddScoped<Refresh_UC>();
+            services.AddScoped<Register_UC>();
 
 
             //Role
@@ -214,33 +195,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetOrderDetailsByOrderId_UC>();
             services.AddScoped<UpdateOrderDetail_UC>();
             services.AddScoped<DeleteOrderDetail_UC>();
-
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>(); 
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-
-
-
-         
 
             return services;
         }

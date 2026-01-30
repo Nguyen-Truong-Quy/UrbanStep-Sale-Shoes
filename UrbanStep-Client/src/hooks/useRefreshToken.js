@@ -1,0 +1,26 @@
+import axios from '../config/axios';
+import { useAuth } from '../Context/AuthProvider';
+
+const useRefreshToken = () => {
+    const { setAuth } = useAuth();
+
+    const refresh = async () => {
+        // Gọi API Refresh (trình duyệt tự gửi kèm Cookie)
+        const response = await axios.post('/Token/refresh');
+
+        // Lấy được token mới thì lưu lại vào Context
+        setAuth(prev => {
+            return { 
+                ...prev, 
+                accessToken: response.data.accessToken, 
+                role: response.data.role
+            }
+        });
+        
+        return response.data
+    };
+
+    return refresh;
+};
+
+export default useRefreshToken;

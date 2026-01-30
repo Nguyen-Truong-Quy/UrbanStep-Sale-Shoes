@@ -5,15 +5,16 @@ export default function AccountsPage() {
   const { accounts, loading, error } = useAccounts();
 
   if (loading) return <div className="p-10 text-center">Đang tải danh sách tài khoản...</div>;
+  
   if (error) return <div className="p-10 text-center text-red-500">Lỗi: {error}</div>;
 
   return (
     <div className="p-6">
-      <h2 className="text-2xl font-bold mb-4 text-slate-800">Quản lý Tài khoản</h2>
+      <h2 className="mb-4 text-2xl font-bold text-slate-800">Quản lý Tài khoản</h2>
       
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <table className="w-full text-left text-sm text-slate-600">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-semibold uppercase tracking-wider">
+      <div className="overflow-hidden bg-white border shadow-sm rounded-xl border-slate-200">
+        <table className="w-full text-sm text-left text-slate-600">
+          <thead className="font-semibold tracking-wider uppercase border-b bg-slate-50 border-slate-200 text-slate-900">
             <tr>
               <th className="px-6 py-4">ID</th>
               <th className="px-6 py-4">Username</th>
@@ -24,7 +25,7 @@ export default function AccountsPage() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {accounts.map((acc) => (
-              <tr key={acc.id} className="hover:bg-slate-50 transition-colors">
+              <tr key={acc.id} className="transition-colors hover:bg-slate-50">
                 <td className="px-6 py-4 font-medium text-slate-900">#{acc.id}</td>
                 <td className="px-6 py-4">{acc.username}</td>
                 <td className="px-6 py-4">{acc.email}</td>

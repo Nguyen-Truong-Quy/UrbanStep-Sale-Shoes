@@ -5,8 +5,6 @@ import { useState, useEffect } from 'react';
 import { 
     getAllAccounts, 
     createAccount, 
-    updateAccount, 
-    deleteAccount 
 } from '../api/accounts';
 
 export default function useAccounts() {
