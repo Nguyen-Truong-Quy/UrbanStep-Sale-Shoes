@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UrbanStep.Domain.Entity.EVariant;
+﻿using UrbanStep.Domain.Entity.EVariant;
 
 namespace UrbanStep.Application.Interface.Price.Strategy
 {

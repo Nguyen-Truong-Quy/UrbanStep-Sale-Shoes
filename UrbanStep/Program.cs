@@ -2,7 +2,7 @@
 using Microsoft.OpenApi.Models;
 using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Common;
-using UrbanStep.Application.Sercurity.JWT.Extensions;
+using UrbanStep.Application.Interface.Upload_File;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
@@ -62,7 +62,8 @@ builder.Services.AddCors(options =>
                   .AllowCredentials();
         });
 });
-
+// Ví dụ trong Program.cs (.NET 6/7/8)
+builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection("UploadOptions"));
 
 var app = builder.Build();
 

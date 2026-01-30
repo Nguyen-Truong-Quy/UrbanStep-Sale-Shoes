@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import useCategories from '../hooks/useCategories';
 import useProducts from '../hooks/useProducts';
 import useProviders from '../hooks/useProvider';
+import { useNavigate } from 'react-router-dom';
 
 // --- MUI Components & Icons ---
 import { 
@@ -25,10 +26,8 @@ import {
   Close as CloseIcon,
   Save as SaveIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
-  Inventory as InventoryIcon,
-  Store as StoreIcon,
   Description as DescriptionIcon,
-  VpnKey as KeyIcon
+  Style as StyleIcond
 } from '@mui/icons-material';
 
 const PRODUCT_STATUS = {
@@ -38,6 +37,7 @@ const PRODUCT_STATUS = {
 
 export default function ProductManagement() {
   const { 
+    
     products, 
     loading, 
     error, 
@@ -45,6 +45,7 @@ export default function ProductManagement() {
     updateProduct, 
     deleteProduct 
   } = useProducts();
+  const navigate = useNavigate();
   const { categories, refresh: refreshCategories } = useCategories();
   const { providers, refresh: refreshProviders } = useProviders();
 
@@ -88,20 +89,18 @@ export default function ProductManagement() {
     const cat = categories.find(c => c.id === id); // Lưu ý: check kỹ xem bên category trả về là .id hay .categoryID
     return cat ? cat.name : `ID: ${id}`;
   };
-const getProviderName = (id) => {
+
+  const getProviderName = (id) => {
   if (!providers || providers.length === 0) return `Loading... (${id})`;
 
-  // 1. Dùng == để so sánh lỏng (tránh lỗi string/number)
-  // 2. Kiểm tra cả 'id' và 'providerID' (hoặc 'ProviderID') tùy vào dữ liệu thực tế
   const prov = providers.find(p => (p.id == id) || (p.providerID == id) || (p.ProviderID == id));
   
   if (prov) {
-    // 3. Trả về tên provider, ưu tiên các cách viết tên phổ biến
     return prov.providerName || prov.ProviderName || prov.name || `Unnamed Provider`;
   }
 
   return `Unknown ID: ${id}`;
-};
+  };
 
   const handleToggleRow = (productId) => {
     setExpandedRow(expandedRow === productId ? null : productId);
@@ -278,6 +277,8 @@ const getProviderName = (id) => {
                                   <DescriptionIcon fontSize="small"/> Thông tin chi tiết
                                 </Typography>
                                 
+
+                                {/* Khối div hiển thị thông tin chi tiết Product sau khi Dropdown */}
                                 <Grid container spacing={2} className="mt-2">
                                   <Grid item xs={12} md={6}>
                                     <div className="space-y-2 text-sm">
@@ -307,6 +308,18 @@ const getProviderName = (id) => {
                                     </p>
                                   </Grid>
                                 </Grid>
+
+
+                                {/* button link tới trang ProductVariant */}
+                                <div className="mt-4 pt-3 border-t border-gray-200 flex justify-end">
+                                      <button
+                                          onClick={() => navigate(`/product-variants?productId=${item.productID}`)}
+                                          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded shadow transition font-medium text-sm"
+                                      >
+                                          <StyleIcond fontSize="small" />
+                                          Xem các biến thể (Variants)
+                                      </button>
+                                </div>
                              </div>
                           </Box>
                         </Collapse>
@@ -367,16 +380,22 @@ const getProviderName = (id) => {
                      <input required className="w-full border rounded p-2 outline-blue-500"
                         value={formData.slug} onChange={e => setFormData({...formData, slug: e.target.value})} />
                   </div>
+
+                  {/* Accessories */}
                   <div>
                      <label className="block text-sm font-medium mb-1">Accessories ID *</label>
                      <input required type="number" className="w-full border rounded p-2 outline-blue-500"
                         value={formData.accessoriesID} onChange={e => setFormData({...formData, accessoriesID: e.target.value})} />
                   </div>
+
+                  {/* Provider  */}
                   <div>
                      <label className="block text-sm font-medium mb-1">Provider ID *</label>
                      <input required type="number" className="w-full border rounded p-2 outline-blue-500"
                         value={formData.providerID} onChange={e => setFormData({...formData, providerID: e.target.value})} />
                   </div>
+                  
+                  {/* Status */}
                   <div className="col-span-2">
                      <label className="block text-sm font-medium mb-1">Trạng thái</label>
                      <select className="w-full border rounded p-2 outline-blue-500 bg-white"
@@ -385,11 +404,14 @@ const getProviderName = (id) => {
                         <option value={PRODUCT_STATUS.INACTIVE}>Inactive</option>
                      </select>
                   </div>
+                   
+                   {/* shortDescription */}
                   <div className="col-span-2">
                      <label className="block text-sm font-medium mb-1">Mô tả ngắn</label>
                      <textarea rows={3} className="w-full border rounded p-2 outline-blue-500 resize-none"
                         value={formData.shortDescription} onChange={e => setFormData({...formData, shortDescription: e.target.value})} />
                   </div>
+                  
                </div>
 
                <div className="flex justify-end gap-3 mt-6 pt-4 border-t">

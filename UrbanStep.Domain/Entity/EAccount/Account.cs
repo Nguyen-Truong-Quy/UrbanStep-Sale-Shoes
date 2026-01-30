@@ -7,12 +7,15 @@ namespace UrbanStep.Domain.Entity.EAccount
     {
         public int IDAccount { get; set; }
         public string Email { get; set; }
-        public string Pass { get; set; }
+        public string? Pass { get; set; }
 
         public DateTime CreatedAt { get; set; }
 
         public int IDRole { get; set; }
-        
+        public string? GoogleId { get; set; }
+
+        public string AuthProvider { get; set; } = "Local";
+
 
         //public bool EmailConfirmed { get; private set; }
         //public DateTime? VerifyKeyExpiresAt { get; private set; }
@@ -44,14 +47,16 @@ namespace UrbanStep.Domain.Entity.EAccount
         public virtual ICollection<AccountBlock> AccountBlocks { get; set; } = new List<AccountBlock>();
         public virtual ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
-        public static Account Create(string email, string pass, int idRole, DateTime CreatedAt)
+        public static Account Create(string email, string pass, int idRole, DateTime CreatedAt, string provider = "Local", string? googleId = null)
         {
             return new Account
             {
                 Email = email,
                 Pass = pass,
                 IDRole = idRole,
-                CreatedAt = CreatedAt
+                CreatedAt = CreatedAt,
+                AuthProvider = provider,
+                GoogleId = googleId
             };
         }
     }

@@ -1,9 +1,6 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Interface.Upload_File;
@@ -152,7 +149,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateVariantImage_UC>();
             services.AddScoped<DeleteVariantImage_UC>();
             services.AddScoped<IFileStorage, LocalFileStorage>();
-            services.Configure<UploadOptions>(config.GetSection("UploadOptions"));
 
             // VariantPrice UseCases
             services.AddScoped<CreateVariantPrice_UC>();
@@ -160,6 +156,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetPriceByVariantId_UC>();
             services.AddScoped<GetVariantPriceById_UC>();
             services.AddScoped<UpdateVariantPrice_UC>();
+            services.AddScoped<GetAllPriceByVariantId_UC>();
+
 
             // VariantPrice Strategies
 
