@@ -66,6 +66,8 @@ namespace UrbanStep.Infrastructure
 
             services.AddGemini(config);
 
+
+            services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
             return services;
         }
 
@@ -84,6 +86,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteAccount_UC>();
             services.AddScoped<Login_UC>();
             services.AddScoped<Refresh_UC>();
+            services.AddScoped<Register_UC>();
 
 
             //Role
@@ -191,33 +194,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetOrderDetailsByOrderId_UC>();
             services.AddScoped<UpdateOrderDetail_UC>();
             services.AddScoped<DeleteOrderDetail_UC>();
-
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>(); 
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-            //services.AddScoped<>();
-
-
-
-         
 
             return services;
         }

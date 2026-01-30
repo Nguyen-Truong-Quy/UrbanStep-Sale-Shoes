@@ -6,7 +6,7 @@ const useRefreshToken = () => {
 
     const refresh = async () => {
         // Gọi API Refresh (trình duyệt tự gửi kèm Cookie)
-        const response = await axios.post('/auth/refresh');
+        const response = await axios.post('/Token/refresh');
 
         // Lấy được token mới thì lưu lại vào Context
         setAuth(prev => {

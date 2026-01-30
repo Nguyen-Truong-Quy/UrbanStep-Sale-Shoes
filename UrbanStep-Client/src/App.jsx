@@ -3,7 +3,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './Context/AuthProvider'; 
 import LoginPage from './pages/LoginPage'; // 1. IMPORT CÁC TRANG VÀO ĐÂY
 import AdminDashboard from './pages/AdminDashboard';      
-import PersistLogin from './components/PersistLogin';    
+import PersistLogin from './components/PersistLogin';
+import RegisterPage from './pages/RegisterPage';    
 
 export default function App() {
   return (
@@ -15,6 +16,8 @@ export default function App() {
           <Routes>
             {/* Default = LoginPage */}
             <Route path="/" element={<LoginPage />} />
+
+            <Route path="/register" element={<RegisterPage />} />
             
             <Route element = {<PersistLogin/>}>
 

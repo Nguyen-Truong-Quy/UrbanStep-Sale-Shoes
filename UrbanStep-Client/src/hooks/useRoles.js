@@ -68,7 +68,7 @@ export default function useRoles() {
             setRoles(prev => prev.filter(r => r.idRole !== id)); // Cập nhật UI ngay lập tức
             return { success: true, message: "Xóa role thành công!" };
         } catch (err) {
-            return { success: false, message: "Lỗi khi xóa role." };
+            return { success: false, message: err + "Lỗi khi xóa role." };
         } finally {
             setLoading(false);
         }

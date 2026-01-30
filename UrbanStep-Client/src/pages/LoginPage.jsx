@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 
+import { Link } from 'react-router-dom';
+
 import useLogin from '../hooks/useLogin';
 
 import useAutoLogin from '../hooks/useAutoLogin';
@@ -67,6 +69,17 @@ const LoginPage = () => {
             />
           </div>
 
+          <div className="flex justify-end mb-6">
+            <Link 
+                to="/forgot-password" 
+                className="text-xs text-gray-500 transition duration-300 hover:text-pink-600"
+            >
+                Forgot password?
+            </Link>
+          </div>
+
+
+
           {/* Button Login */}
           <button
             className="w-full px-4 py-3 mb-6 font-bold tracking-wide text-white uppercase transition duration-300 bg-pink-600 rounded shadow-md hover:bg-pink-700"
@@ -74,6 +87,18 @@ const LoginPage = () => {
           >
             {isLoading ? 'Loading...' : 'Login'}
           </button>
+
+          <div className="text-center">
+            <p className="text-sm text-gray-500">
+              Don't have an account?{' '}
+              <Link 
+                to="/register" 
+                className="font-bold text-pink-600 transition duration-300 hover:text-pink-800"
+              >
+                Sign up
+              </Link>
+            </p>
+          </div>
         </form>
 
 

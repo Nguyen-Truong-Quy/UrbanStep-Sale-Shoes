@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO;
-using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.RegisterDTO;
 
 namespace UrbanStep.Controllers
 {
@@ -13,15 +13,12 @@ namespace UrbanStep.Controllers
     {
         private readonly Login_UC _loginUC;
 
-        private readonly Refresh_UC _refreshUC;
+        private readonly Register_UC _register_UC;
 
-        private readonly CleanupRefreshToken _cleanUpToken;
-
-        public AuthController(Login_UC loginUC, Refresh_UC refreshUC, CleanupRefreshToken cleanUpToken)
+        public AuthController(Login_UC loginUC, Register_UC register_UC)
         {
             _loginUC = loginUC;
-            _refreshUC = refreshUC;
-            _cleanUpToken = cleanUpToken;
+            _register_UC = register_UC;
         }
 
         [HttpPost("login")]
@@ -41,34 +38,19 @@ namespace UrbanStep.Controllers
             });
         }
 
-        [HttpPost("refresh")]
-        [AllowAnonymous]
-        public async Task<IActionResult> Refresh(CancellationToken ct)
+        [HttpPost("Register")]
+        public async Task<IActionResult> Register([FromBody] RegisterRequestDTO input,CancellationToken ct)
         {
-            if (!Request.Cookies.TryGetValue("refresh_token", out var rt) || string.IsNullOrWhiteSpace(rt))
-                return Unauthorized();
-
-            var r = await _refreshUC.HandleAsync(rt, ct);
-
-            if (r == null) return Unauthorized();
-
-            SetRefreshCookie(r.RefreshTokenRaw, r.RefreshExpiresAt);
-
-            return Ok(new
+            try
             {
-                accessToken = r.AccessToken,
-                role = r.roleName,
-            });
+                await _register_UC.HandleAsync(input, ct); // tạo Account + Customer
+                return NoContent(); // 204 -> FE redirect qua login
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(new { message = ex.Message, code = "VALIDATION_ERROR" });
+            }
         }
-
-        [Authorize(Policy = "AdminOnly")]
-        [HttpPost("cleanup")]
-        public async Task<IActionResult> Cleanup([FromQuery] int keepDays = 30, CancellationToken ct = default)
-        {
-            var rs = await _cleanUpToken.HandleAsync(keepDays, ct);
-            return Ok(rs);
-        }
-
 
         private void SetRefreshCookie(string refreshRaw, DateTime expiresAtUtc)
         {
