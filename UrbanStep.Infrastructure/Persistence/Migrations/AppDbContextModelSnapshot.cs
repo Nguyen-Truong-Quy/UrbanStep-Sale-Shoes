@@ -41,6 +41,24 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Property<int>("IDRole")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("LockReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("LockUpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("LockUpdatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LockedUntilUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Pass")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -48,7 +66,12 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
                     b.HasKey("IDAccount");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
                     b.HasIndex("IDRole");
+
+                    b.HasIndex("IsLocked");
 
                     b.ToTable("Account", (string)null);
                 });
@@ -67,18 +90,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("BlockToUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("IDAccount")
                         .HasColumnType("int");
-
-                    b.Property<bool>("IsBlock")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
-                    b.Property<string>("ReasonBlock")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
 
                     b.HasKey("BlockId");
 

@@ -1,59 +1,98 @@
-// src/hooks/useAccounts.js
 import { useState, useEffect } from 'react';
+import accountApi from '../api/accounts';
+import { useAuth } from '../Context/AuthProvider';
 
-// Import named export (có dấu ngoặc nhọn) để khớp với file api
-import { 
-    getAllAccounts, 
-    createAccount, 
-} from '../api/accounts';
-
-export default function useAccounts() {
+const useAccounts = () => {
     const [accounts, setAccounts] = useState([]);
-    const [loading, setLoading] = useState(false);
+    const [filteredAccounts, setFilteredAccounts] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [searchTerm, setSearchTerm] = useState('');
+    
+    // State quản lý filter theo Role (0 = All)
+    const [selectedRole, setSelectedRole] = useState(0); 
 
-    // Load danh sách lúc đầu
+    const { auth } = useAuth();
+
+    // Hàm load dữ liệu
+    const fetchAccounts = async () => {
+        if (!auth?.accessToken) return;
+        setIsLoading(true);
+        try {
+            let response;
+            if (selectedRole === 0) {
+                response = await accountApi.getAll(auth.accessToken);
+            } else {
+                response = await accountApi.getByRole(selectedRole, auth.accessToken);
+            }
+            
+            const data = response.data || [];
+            setAccounts(data);
+            setFilteredAccounts(data);
+        } catch (err) {
+            console.error(err);
+            setError('Không thể tải danh sách tài khoản.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // Gọi API khi Role thay đổi hoặc mới vào trang
     useEffect(() => {
         fetchAccounts();
-    }, []);
+    }, [auth.accessToken, selectedRole]);
 
-    const fetchAccounts = async () => {
-        setLoading(true);
-        try {
-            const data = await getAllAccounts();
-            setAccounts(data);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
+    // Xử lý Search Client-side
+    useEffect(() => {
+        if (!searchTerm) {
+            setFilteredAccounts(accounts);
+        } else {
+            const lowerTerm = searchTerm.toLowerCase();
+            const filtered = accounts.filter(acc => 
+                acc.email?.toLowerCase().includes(lowerTerm) ||
+                acc.userName?.toLowerCase().includes(lowerTerm)
+            );
+            setFilteredAccounts(filtered);
         }
-    };
+    }, [searchTerm, accounts]);
 
-    // Hàm xử lý thêm mới (Gọi hàm createAccount từ API)
-    const handleCreateAccount = async (newAccountData) => {
-        setLoading(true);
+    // Hàm xử lý Khóa
+    const lockAccount = async (id, reason, date) => {
         try {
-            // Gọi API
-            const createdAccount = await createAccount(newAccountData);
+            await accountApi.lock(id, { 
+                reason: reason, 
+                toUtc: date ? new Date(date).toISOString() : null 
+            }, auth.accessToken);
             
-            // Cập nhật state (thêm vào list hiện tại mà không cần load lại trang)
-            setAccounts((prev) => [...prev, createdAccount]);
-            return true; // Trả về true nếu thành công
+            await fetchAccounts(); // Load lại data sau khi khóa
+            return { success: true };
         } catch (err) {
-            setError(err.message);
-            return false;
-        } finally {
-            setLoading(false);
+            return { success: false, message: err.response?.data?.message || "Lỗi khi khóa" };
         }
     };
 
-    // ... Các hàm update, delete tương tự
-
-    return { 
-        accounts, 
-        loading, 
-        error, 
-        createAccount: handleCreateAccount, // Export hàm này ra để component dùng
-        refresh: fetchAccounts
+    // Hàm xử lý Mở khóa
+    const unlockAccount = async (id, reason) => {
+        try {
+            await accountApi.unlock(id, { reason: reason }, auth.accessToken);
+            await fetchAccounts();
+            return { success: true };
+        } catch (err) {
+            return { success: false, message: err.response?.data?.message || "Lỗi khi mở khóa" };
+        }
     };
-}
+
+    return {
+        accounts: filteredAccounts,
+        isLoading,
+        error,
+        searchTerm,
+        setSearchTerm,
+        selectedRole,
+        setSelectedRole,
+        lockAccount,
+        unlockAccount
+    };
+};
+
+export default useAccounts;

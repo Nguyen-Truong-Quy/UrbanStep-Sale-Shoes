@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -10,49 +11,44 @@ namespace UrbanStep.Domain.Entity.EAccount
     {
         public int BlockId { get; set; }
         public int IDAccount { get; set; }
-        public DateTime BlockFromUtc { get; set; } //chỉnh sửa lại allow null để cho phép lưu bản ghi
+
+        public DateTime BlockFromUtc { get; set; }
+
         public DateTime? BlockToUtc { get; set; }
 
-        //Isblock đổi thành privateset để logic tự tính , không cho người dùng tính 
-        public bool IsBlock { get; private set; } = false;
+        public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
-        public string ReasonBlock { get; set; } = string.Empty;
 
         // Liên kết tới bảng Accounts   
         public virtual Account Account { get; set; } = null!;
 
 
         //hàm tính toán xem trạng thái tài khoản có bị block hay không
-        public bool IsActiveNowUtc
+        [NotMapped]
+        public bool IsBlockActiveNowUtc
         {
             get
             {
                 var now = DateTime.UtcNow;
-                if (now < BlockFromUtc)
-                    return false;
-                if (BlockToUtc.HasValue && now >= BlockToUtc.Value)
-                    return false;
+                if (now < BlockFromUtc) return false;
+                if (BlockToUtc.HasValue && now >= BlockToUtc.Value) return false;
                 return true;
             }
         }
 
-        //cập nhật trạng thái IsBlock dựa trên thời gian hiện tại
-        public void UpdateStatusByTime()
+        public static AccountBlock Create(int accountId, DateTime fromUtc, DateTime? toUtc)
         {
-            IsBlock = IsActiveNowUtc;
-        }
+            if (toUtc.HasValue && toUtc.Value <= fromUtc)
+                throw new ArgumentException("BlockToUtc must be greater than BlockFromUtc.");
 
-        public static AccountBlock Create(int accountId, DateTime fromUtc, DateTime? toUtc, string reason)
-        {
-            var block = new AccountBlock
+            return new AccountBlock
             {
                 IDAccount = accountId,
                 BlockFromUtc = fromUtc,
                 BlockToUtc = toUtc,
-                ReasonBlock = reason?.Trim() ?? string.Empty
+                CreatedAtUtc = DateTime.UtcNow
             };
-            block.UpdateStatusByTime(); // Tự set IsBlock khi tạo mới
-            return block;
         }
     }
 }
+

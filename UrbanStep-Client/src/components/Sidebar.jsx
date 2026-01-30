@@ -16,6 +16,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import BusinessIcon from '@mui/icons-material/Business';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 
 // Định nghĩa độ rộng
 const DRAWER_WIDTH_EXPANDED = 280;
@@ -44,6 +45,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
     { id: "customers", label: "Khách hàng", icon: <PeopleIcon /> },
     { id: "roles", label: "Phân quyền", icon: <SecurityIcon /> },
     { id: "settings", label: "Cài đặt", icon: <SettingsIcon /> },
+    { id: "accounts",label: "Tài khoản",icon: <ManageAccountsIcon /> }
   ];
 
   // Nội dung bên trong Sidebar

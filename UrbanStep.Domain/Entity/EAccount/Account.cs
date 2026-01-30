@@ -9,7 +9,7 @@ namespace UrbanStep.Domain.Entity.EAccount
         public string Email { get; set; }
         public string? Pass { get; set; }
 
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public int IDRole { get; set; }
         public string? GoogleId { get; set; }
@@ -17,25 +17,19 @@ namespace UrbanStep.Domain.Entity.EAccount
         public string AuthProvider { get; set; } = "Local";
 
 
-        //public bool EmailConfirmed { get; private set; }
-        //public DateTime? VerifyKeyExpiresAt { get; private set; }
-        //public DateTime? LockoutUntil { get; private set; }
-        //public int VerifySendCountToday { get; private set; }
-        //public DateOnly? VerifySendCountDate { get; private set; }
+        public bool IsLocked { get; set; } = false;
 
-        //public void MarkVerifyWindow(DateTime expiresAt) => VerifyKeyExpiresAt = expiresAt;
-        //public void ConfirmEmail() { EmailConfirmed = true; VerifyKeyExpiresAt = null; }
-        //public void LockoutFor(TimeSpan span) => LockoutUntil = DateTime.UtcNow.Add(span);
-        //public bool IsLocked() => LockoutUntil.HasValue && LockoutUntil > DateTime.UtcNow;
+        public DateTime? LockedUntilUtc { get; set; } = DateTime.UtcNow;
 
-        //public void BumpSendCount()
-        //{
-        //    var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        //    if (VerifySendCountDate != today) { VerifySendCountDate = today; VerifySendCountToday = 0; }
-        //    VerifySendCountToday++;
-        //}
+        public string? LockReason { get; set; }
 
-        // navigation propro
+        public DateTime? LockUpdatedAtUtc { get; set; } = DateTime.UtcNow;
+        
+        public int? LockUpdatedBy { get; set; }
+
+
+
+        // navigation property
 
 
         //mỗi account chỉ có 1 role
