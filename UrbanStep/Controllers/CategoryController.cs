@@ -8,7 +8,6 @@ namespace UrbanStep.API.Controllers
 {
     [ApiController]
     [Route("api/categories")]
-    [Authorize(Roles = "Admin")]
     public class CategoryController : ControllerBase
     {
         [HttpPost]

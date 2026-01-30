@@ -4,7 +4,7 @@ const BASE_URL = 'http://localhost:5000/api/providers';
 
 // 1. Lấy danh sách
 export const getAllProviders = async () => {
-    const response = await axios.get(BASE_URL);
+    const response = await axios.get(BASE_URL); 
     return response.data;
 };
 

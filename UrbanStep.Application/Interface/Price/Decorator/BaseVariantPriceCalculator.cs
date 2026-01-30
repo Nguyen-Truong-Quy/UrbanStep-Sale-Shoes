@@ -1,6 +1,6 @@
 ﻿using UrbanStep.Domain.Entity.EVariant;
 
-namespace UrbanStep.Application.Interface.Price
+namespace UrbanStep.Application.Interface.Price.Decorator
 {
     public class BaseVariantPriceCalculator : IPriceCalculator
     {

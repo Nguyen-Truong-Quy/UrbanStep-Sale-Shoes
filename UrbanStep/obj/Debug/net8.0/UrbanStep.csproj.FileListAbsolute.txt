@@ -1,4 +1,3 @@
-E:\UrbanStep\UrbanStep\bin\Debug\net8.0\appsettings.Development.json
 E:\UrbanStep\UrbanStep\bin\Debug\net8.0\appsettings.json
 E:\UrbanStep\UrbanStep\bin\Debug\net8.0\UrbanStep.staticwebassets.runtime.json
 E:\UrbanStep\UrbanStep\bin\Debug\net8.0\UrbanStep.staticwebassets.endpoints.json

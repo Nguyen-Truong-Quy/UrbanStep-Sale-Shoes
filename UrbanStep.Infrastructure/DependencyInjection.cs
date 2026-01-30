@@ -7,6 +7,7 @@ using System.Text;
 using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Authentication;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.Interface.Upload_File;
 using UrbanStep.Application.Payment.Interface;
 using UrbanStep.Application.Payment.VNPAY.Respository;
 using UrbanStep.Application.Usecase.Account_UC;
@@ -169,8 +170,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetVariantImagesByVariantId_UC>();
             services.AddScoped<UpdateVariantImage_UC>();
             services.AddScoped<DeleteVariantImage_UC>();
-
-
+            services.AddScoped<IFileStorage, LocalFileStorage>();
+            services.Configure<UploadOptions>(config.GetSection("UploadOptions"));
 
             // VariantPrice UseCases
             services.AddScoped<CreateVariantPrice_UC>();

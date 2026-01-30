@@ -1,4 +1,4 @@
-﻿namespace UrbanStep.Application.Interface.Price
+﻿namespace UrbanStep.Application.Interface.Price.Decorator
 {
     public interface IPriceCalculator
     {

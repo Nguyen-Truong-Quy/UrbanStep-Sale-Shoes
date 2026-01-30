@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace UrbanStep.Application.Interface.Price.Caculate
+namespace UrbanStep.Application.Interface.Price.Decorator.Caculate
 {
     public class MemberRankDecorator : PriceDecorator
     {
@@ -21,7 +21,7 @@ namespace UrbanStep.Application.Interface.Price.Caculate
 
             // Logic: Giá sau giảm = Giá hiện tại - (Giá hiện tại * % Giảm)
             // Ví dụ: 100k - (100k * 0.03) = 97k
-            return price - (price * _discountRate);
+            return price - price * _discountRate;
         }
     }
 }

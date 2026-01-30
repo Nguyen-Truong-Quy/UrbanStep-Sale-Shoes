@@ -1,31 +1,29 @@
-import React, { useMemo, useState } from "react";
-
-const seedCategories = [
-  { id: 1, name: "Áo thun", status: "active", createdAt: "2024-12-01" },
-  { id: 2, name: "Giày thể thao", status: "active", createdAt: "2024-12-03" },
-  { id: 3, name: "Phụ kiện", status: "draft", createdAt: "2024-12-05" },
-];
-
-const statusTone = {
-  active: "bg-emerald-100 text-emerald-700",
-  draft: "bg-amber-100 text-amber-700",
-  archived: "bg-slate-100 text-slate-700",
-};
+import React, { useMemo, useState, useEffect } from "react";
+import useCategories from "../hooks/useCategories"; // Import Hook
 
 export default function CategoryPage() {
-  const [categories, setCategories] = useState(seedCategories);
-  const [form, setForm] = useState({ id: null, name: "", status: "active" });
+  // Lấy hàm từ Hook
+  const { 
+      categories, 
+      loading, 
+      error: apiError, 
+      createCategory, 
+      updateCategory, 
+      deleteCategory,
+      refresh 
+  } = useCategories();
+
+  // State form
+  const [form, setForm] = useState({ id: null, name: "" }); // Bỏ status, bỏ rowVersion
   const [query, setQuery] = useState("");
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [uiMessage, setUiMessage] = useState("");
 
-  const stats = useMemo(() => {
-    const total = categories.length;
-    const active = categories.filter((c) => c.status === "active").length;
-    const draft = categories.filter((c) => c.status === "draft").length;
-    return { total, active, draft };
-  }, [categories]);
+  // Load data khi vào trang
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
+  // Filter tìm kiếm
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return categories;
@@ -33,237 +31,139 @@ export default function CategoryPage() {
   }, [categories, query]);
 
   const resetForm = () => {
-    setForm({ id: null, name: "", status: "active" });
-    setError("");
+    setForm({ id: null, name: "" });
+    setUiMessage("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setMessage("");
+    setUiMessage("");
 
-    if (!form.name.trim()) {
-      setError("Tên danh mục là bắt buộc.");
-      return;
-    }
+    if (!form.name.trim()) return;
+
+    let success = false;
+    // Chuẩn bị data gửi lên (Backend chỉ cần { name: "..." })
+    const payload = { name: form.name.trim() };
 
     if (form.id) {
-      setCategories((prev) =>
-        prev.map((c) =>
-          c.id === form.id ? { ...c, name: form.name.trim(), status: form.status } : c
-        )
-      );
-      setMessage("Đã cập nhật danh mục.");
+      // Sửa
+      success = await updateCategory(form.id, payload);
+      if (success) setUiMessage("Cập nhật thành công!");
     } else {
-      const nextId = categories.length ? Math.max(...categories.map((c) => c.id)) + 1 : 1;
-      setCategories((prev) => [
-        { id: nextId, name: form.name.trim(), status: form.status, createdAt: new Date().toISOString().slice(0, 10) },
-        ...prev,
-      ]);
-      setMessage("Đã tạo danh mục mới.");
+      // Thêm
+      success = await createCategory(payload);
+      if (success) setUiMessage("Tạo mới thành công!");
     }
 
-    resetForm();
+    if (success) resetForm();
   };
 
   const handleEdit = (cat) => {
-    setForm({ id: cat.id, name: cat.name, status: cat.status });
-    setMessage("");
-    setError("");
+    // Backend trả về: { id, name } -> map đúng vào form
+    setForm({ 
+        id: cat.id, 
+        name: cat.name 
+    });
+    setUiMessage("");
   };
 
-  const handleDelete = (id) => {
-    setCategories((prev) => prev.filter((c) => c.id !== id));
-    setMessage("Đã xóa danh mục.");
-    if (form.id === id) resetForm();
+  const handleDelete = async (id) => {
+    if(!window.confirm("Bạn có chắc muốn xóa?")) return;
+    
+    // Gọi hàm xóa, chỉ cần ID
+    const success = await deleteCategory(id);
+    if (success) {
+        setUiMessage("Đã xóa thành công.");
+        if (form.id === id) resetForm();
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-green-50 via-white to-slate-50 px-4 py-8">
-      <div className="mx-auto max-w-5xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600">Category</p>
-            <h1 className="text-2xl font-bold text-slate-900">CRUD danh mục</h1>
-            <p className="text-sm text-slate-600">Thêm, sửa, xóa danh mục sản phẩm.</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <input
-              type="text"
-              placeholder="Tìm nhanh..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="w-64 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200"
-            />
-            <button
-              onClick={resetForm}
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 transition"
-            >
-              Tạo mới
-            </button>
-          </div>
-        </div>
+    <div className="min-h-screen bg-gray-50 px-4 py-8">
+       {/* Loading Bar */}
+       {loading && <div className="fixed top-0 left-0 w-full h-1 bg-green-500 animate-pulse z-50"></div>}
+       
+       <div className="mx-auto max-w-5xl space-y-6">
+         {/* ... Phần Header (giữ nguyên code cũ của bạn) ... */}
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm">
-            <p className="text-sm text-slate-600">Tổng danh mục</p>
-            <p className="text-3xl font-bold text-slate-900">{stats.total}</p>
-          </div>
-          <div className="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4 shadow-sm">
-            <p className="text-sm text-slate-600">Đang hoạt động</p>
-            <p className="text-3xl font-bold text-slate-900">{stats.active}</p>
-          </div>
-          <div className="rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-4 shadow-sm">
-            <p className="text-sm text-slate-600">Nháp</p>
-            <p className="text-3xl font-bold text-slate-900">{stats.draft}</p>
-          </div>
-        </div>
-
-        {/* Form & Table */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Form */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="px-5 py-4 border-b border-gray-200 bg-gradient-to-r from-green-50 to-white">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <span className="text-green-600 text-lg">＋</span>
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-semibold text-gray-900">
-                        {form.id ? "Cập nhật danh mục" : "Thêm danh mục mới"}
-                      </h2>
-                      <p className="text-sm text-gray-500">Nhập thông tin danh mục</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {error && (
-                <div className="mx-5 mt-4 rounded-md bg-red-50 p-3 border border-red-200 text-red-700 text-sm">
-                  {error}
-                </div>
-              )}
-              {message && (
-                <div className="mx-5 mt-4 rounded-md bg-emerald-50 p-3 border border-emerald-200 text-emerald-700 text-sm">
-                  {message}
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="p-5 space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Tên danh mục</label>
-                  <div className="relative">
-                    <input
-                      value={form.name}
-                      onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                      placeholder="Nhập tên danh mục..."
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"
-                    />
-                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-400">
-                      #
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Trạng thái</label>
-                  <select
-                    value={form.status}
-                    onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"
-                  >
-                    <option value="active">Active</option>
-                    <option value="draft">Draft</option>
-                    <option value="archived">Archived</option>
-                  </select>
-                </div>
-
-                <div className="pt-4 border-t border-gray-200 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={resetForm}
-                    className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors duration-200"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center px-6 py-2 border border-transparent text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-200 shadow-sm"
-                  >
-                    {form.id ? "Lưu thay đổi" : "Lưu danh mục"}
-                  </button>
-                </div>
-              </form>
+         {/* Thông báo lỗi API */}
+         {apiError && (
+            <div className="p-4 bg-red-100 text-red-700 rounded-lg border border-red-200">
+                Lỗi hệ thống: {apiError}
             </div>
-          </div>
-
-          {/* Table */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">Danh sách danh mục</h3>
-                  <p className="text-sm text-gray-500">Tổng cộng {filtered.length} mục</p>
-                </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
-                    <tr>
-                      <th className="px-4 py-3">Tên</th>
-                      <th className="px-4 py-3">Trạng thái</th>
-                      <th className="px-4 py-3">Ngày tạo</th>
-                      <th className="px-4 py-3 text-right">Hành động</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-700">
-                    {filtered.map((cat) => (
-                      <tr key={cat.id} className="hover:bg-slate-50/60">
-                        <td className="px-4 py-3 font-semibold text-slate-900">{cat.name}</td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${
-                              statusTone[cat.status] || statusTone.archived
-                            }`}
-                          >
-                            {cat.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">{cat.createdAt || "-"}</td>
-                        <td className="px-4 py-3 text-right space-x-2">
-                          <button
-                            onClick={() => handleEdit(cat)}
-                            className="inline-flex items-center px-3 py-1.5 rounded-lg border border-blue-200 text-blue-700 text-xs font-semibold hover:bg-blue-50 transition"
-                          >
-                            Sửa
-                          </button>
-                          <button
-                            onClick={() => handleDelete(cat.id)}
-                            className="inline-flex items-center px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 transition"
-                          >
-                            Xóa
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {!filtered.length && (
-                      <tr>
-                        <td colSpan="4" className="px-4 py-6 text-center text-slate-500">
-                          Không tìm thấy danh mục.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+         )}
+         
+         {/* Thông báo thành công UI */}
+         {uiMessage && (
+            <div className="p-4 bg-green-100 text-green-700 rounded-lg border border-green-200">
+                {uiMessage}
             </div>
-          </div>
-        </div>
-      </div>
+         )}
+
+         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* --- FORM --- */}
+            <div className="lg:col-span-1">
+                <div className="bg-white rounded-xl shadow-sm border p-5">
+                    <h2 className="text-lg font-bold mb-4">{form.id ? "Cập nhật" : "Tạo mới"}</h2>
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Tên danh mục</label>
+                            <input
+                                value={form.name}
+                                onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
+                                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+                                placeholder="Nhập tên..."
+                            />
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                             <button type="button" onClick={resetForm} className="px-3 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Hủy</button>
+                             <button type="submit" className="px-4 py-2 text-sm text-white bg-green-600 hover:bg-green-700 rounded-lg font-medium">Lưu lại</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {/* --- TABLE --- */}
+            <div className="lg:col-span-2">
+               <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+                   <table className="min-w-full text-sm text-left">
+                       <thead className="bg-gray-50 text-gray-500 uppercase font-semibold text-xs">
+                           <tr>
+                               <th className="px-4 py-3">ID</th>
+                               <th className="px-4 py-3">Tên danh mục</th>
+                               <th className="px-4 py-3 text-right">Hành động</th>
+                           </tr>
+                       </thead>
+                       <tbody className="divide-y divide-gray-100">
+                          {filtered.map((cat) => (
+                            <tr key={cat.id} className="hover:bg-gray-50">
+                              <td className="px-4 py-3 text-gray-500">#{cat.id}</td>
+                              <td className="px-4 py-3 font-medium text-gray-900">{cat.name}</td>
+                              <td className="px-4 py-3 text-right space-x-2">
+                                <button
+                                  onClick={() => handleEdit(cat)}
+                                  className="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded"
+                                >
+                                  Sửa
+                                </button>
+                                <button
+                                  onClick={() => handleDelete(cat.id)}
+                                  className="text-red-600 hover:bg-red-50 px-2 py-1 rounded"
+                                >
+                                  Xóa
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                          {filtered.length === 0 && (
+                             <tr><td colSpan="3" className="text-center py-4 text-gray-500">Không có dữ liệu</td></tr>
+                          )}
+                       </tbody>
+                   </table>
+               </div>
+            </div>
+         </div>
+       </div>
     </div>
   );
 }

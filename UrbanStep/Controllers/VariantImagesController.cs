@@ -12,13 +12,22 @@ namespace UrbanStep.Api.Controllers
     public sealed class VariantImagesController : ControllerBase
     {
         [HttpPost]
+        [Consumes("multipart/form-data")] // 1. Báo hiệu API nhận file
         public async Task<IActionResult> Create(
-            [FromBody] VariantImageInputDTO input,
-            [FromServices] CreateVariantImage_UC uc,
-            CancellationToken ct)
+             [FromForm] VariantImageInputDTO input, // 2. Đổi [FromBody] -> [FromForm]
+             [FromServices] CreateVariantImage_UC uc,
+             CancellationToken ct)
         {
-            var result = await uc.HandleAsync(input, ct);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+            try
+            {
+                var result = await uc.HandleAsync(input, ct);
+                return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            // Có thể catch thêm InvalidOperationException nếu cần
         }
 
         [HttpGet("{id:int}")]

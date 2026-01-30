@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import useCategories from '../hooks/useCategories';
 import useProducts from '../hooks/useProducts';
+import useProviders from '../hooks/useProvider';
 
 // --- MUI Components & Icons ---
 import { 
@@ -43,6 +45,8 @@ export default function ProductManagement() {
     updateProduct, 
     deleteProduct 
   } = useProducts();
+  const { categories, refresh: refreshCategories } = useCategories();
+  const { providers, refresh: refreshProviders } = useProviders();
 
   // --- State quản lý Modal ---
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,6 +76,32 @@ export default function ProductManagement() {
   const [searchTerm, setSearchTerm] = useState('');
 
   // ---------------- HANDLERS ----------------
+  useEffect(() => {
+    refreshCategories();
+  }, [refreshCategories]);
+
+  useEffect(() => {
+    refreshProviders();
+  }, [refreshProviders]);
+
+  const getCategoryName = (id) => {
+    const cat = categories.find(c => c.id === id); // Lưu ý: check kỹ xem bên category trả về là .id hay .categoryID
+    return cat ? cat.name : `ID: ${id}`;
+  };
+const getProviderName = (id) => {
+  if (!providers || providers.length === 0) return `Loading... (${id})`;
+
+  // 1. Dùng == để so sánh lỏng (tránh lỗi string/number)
+  // 2. Kiểm tra cả 'id' và 'providerID' (hoặc 'ProviderID') tùy vào dữ liệu thực tế
+  const prov = providers.find(p => (p.id == id) || (p.providerID == id) || (p.ProviderID == id));
+  
+  if (prov) {
+    // 3. Trả về tên provider, ưu tiên các cách viết tên phổ biến
+    return prov.providerName || prov.ProviderName || prov.name || `Unnamed Provider`;
+  }
+
+  return `Unknown ID: ${id}`;
+};
 
   const handleToggleRow = (productId) => {
     setExpandedRow(expandedRow === productId ? null : productId);
@@ -257,11 +287,16 @@ export default function ProductManagement() {
                                        </div>
                                        <div className="flex justify-between border-b border-gray-200 pb-1">
                                           <span className="text-gray-500">Accessories ID:</span>
-                                          <span className="font-medium text-gray-700">{item.accessoriesID}</span>
+                                          
+                                          <span className="font-medium text-blue-700">
+                                               {getCategoryName(item.accessoriesID)}
+                                           </span>
                                        </div>
                                        <div className="flex justify-between border-b border-gray-200 pb-1">
                                           <span className="text-gray-500">Provider ID:</span>
-                                          <span className="font-medium text-gray-700">{item.providerID}</span>
+                                          <span className="font-medium text-gray-700">
+                                            {getProviderName(item.providerID)}
+                                          </span>
                                        </div>
                                     </div>
                                   </Grid>

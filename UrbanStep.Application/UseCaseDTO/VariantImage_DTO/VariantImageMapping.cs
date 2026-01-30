@@ -1,16 +1,17 @@
-﻿using UrbanStep.Application.UseCaseDTO.NewFolder;
+﻿using Microsoft.AspNetCore.Http;
+using UrbanStep.Application.UseCaseDTO.NewFolder;
 using UrbanStep.Application.UseCaseDTO.VariantImage;
 
 namespace UrbanStep.Application.UseCaseDTO.VariantImageDTO
 {
     public static class VariantImageMapping
     {
-        public static Domain.Entity.EVariant.VariantImage ToEntity(this VariantImageInputDTO input)
+        public static Domain.Entity.EVariant.VariantImage ToEntity(this VariantImageInputDTO input, string finalUrl)
         {
             return Domain.Entity.EVariant.VariantImage.Create(
                 input.VariantId,
-                input?.Path,
-                input.Url,
+                finalUrl,    
+                finalUrl,
                 input.SortOrder,
                 input.DescriptionImg
             );

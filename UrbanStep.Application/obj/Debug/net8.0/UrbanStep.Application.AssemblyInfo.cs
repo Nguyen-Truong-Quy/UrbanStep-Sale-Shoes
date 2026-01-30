@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("UrbanStep.Application")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+727bb7733884727dda21a4c56f7c7b4c2f5e3065")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+56febcd47f1b7ff9cbb01e44d8e78f85e31ebac2")]
 [assembly: System.Reflection.AssemblyProductAttribute("UrbanStep.Application")]
 [assembly: System.Reflection.AssemblyTitleAttribute("UrbanStep.Application")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
