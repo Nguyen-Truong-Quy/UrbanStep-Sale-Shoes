@@ -1,5 +1,4 @@
-﻿using UrbanStep.Application.UseCaseDTO.Account_DTO.UpdateAccount;
-using UrbanStep.Domain.Entity.EAccount;
+﻿using UrbanStep.Domain.Entity.EAccount;
 
 namespace UrbanStep.Application.UseCaseDTO.Account_DTO
 {
@@ -21,15 +20,9 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO
                 e.IDAccount,
                 e.Email,
                 e.IDRole,
-                e.Role?.TenRole ?? "" // lấy TenRole từ Role
+                e.Role?.TenRole ?? "Customer", // lấy TenRole từ Role
+                e.IsLocked
             );
-        }
-
-        public static void ApplyUpdate(this Account e, UpdateAccountDTO dto)
-        {
-            e.Email = dto.Email;
-            e.Pass = dto.Pass;
-            e.IDRole = dto.IDRole;
         }
     }
 }

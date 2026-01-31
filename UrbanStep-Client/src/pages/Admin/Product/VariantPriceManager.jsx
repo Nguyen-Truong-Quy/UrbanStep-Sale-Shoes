@@ -1,0 +1,332 @@
+import React, { useState, useEffect, forwardRef } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import useVariantPrices from '../../../hooks/useVariantPrices';
+import Sidebar from '../../../components/Sidebar';
+import { NumericFormat } from 'react-number-format';
+
+// MUI Components
+import { 
+    Box, TextField, Button, MenuItem, 
+    Card, CardContent, Typography, Divider, Chip, Fade,
+    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton // Import thêm Table
+} from '@mui/material';
+
+import { 
+    ArrowBack as ArrowBackIcon, 
+    Save as SaveIcon, 
+    Money as MoneyIcon,
+    Discount as DiscountIcon,
+    Calculate as CalculateIcon,
+    CalendarMonth as CalendarIcon,
+    Delete as DeleteIcon, // Icon xóa
+    History as HistoryIcon, // Icon lịch sử
+    AccessTime as TimeIcon
+} from '@mui/icons-material';
+
+// ... (Component NumericFormatCustom giữ nguyên)
+const NumericFormatCustom = forwardRef(function NumericFormatCustom(props, ref) {
+    const { onChange, ...other } = props;
+    return (
+      <NumericFormat
+        {...other}
+        getInputRef={ref}
+        onValueChange={(values) => {
+          onChange({
+            target: { name: props.name, value: values.value },
+          });
+        }}
+        thousandSeparator="," decimalSeparator="."
+        isAllowed={(values) => {
+            const { floatValue } = values;
+            return floatValue === undefined || floatValue >= 0;
+        }}
+        valueIsNumericString allowNegative={false}
+      />
+    );
+});
+
+const VariantPriceManager = () => {
+    const { variantId } = useParams();
+    const navigate = useNavigate();
+    const [isMobileOpen, setIsMobileOpen] = useState(false);
+    
+    // --- SỬA ĐỔI 1: Lấy thêm priceHistory, fetchPriceHistory, deletePrice từ Hook ---
+    const { 
+        loading, calculatedData, priceHistory, 
+        createPrice, fetchCalculatedPrice, fetchPriceHistory, deletePrice 
+    } = useVariantPrices();
+
+    const [formData, setFormData] = useState({
+        variantId: parseInt(variantId),
+        currency: "VND",
+        price: 0, discountPrice: 0, status: 1, validFrom: "", validTo: ""
+    });
+
+    const [createdPriceId, setCreatedPriceId] = useState(null);
+    const [errors, setErrors] = useState({});
+
+    // --- SỬA ĐỔI 2: Thêm useEffect để load danh sách khi vào trang ---
+    useEffect(() => {
+        if (variantId) {
+            fetchPriceHistory(variantId);
+        }
+    }, [variantId, fetchPriceHistory]);
+
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: (name === 'price' || name === 'discountPrice') ? Number(value) : value
+        }));
+        if (errors[name]) setErrors(prev => ({ ...prev, [name]: null }));
+    };
+
+    const formatDateDisplay = (dateString) => {
+        if (!dateString) return "Không giới hạn";
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return "Invalid";
+        return new Intl.DateTimeFormat('vi-VN', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        }).format(date);
+    };
+
+    const formatCurrency = (amount) => {
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+    };
+
+    // Helper tính trạng thái hiển thị (Màu sắc badge)
+    const getPriceStatus = (from, to, statusDB) => {
+        if (statusDB === 0) return { label: "Đã hủy", bg: "bg-gray-100 text-gray-500 border-gray-200" };
+        
+        const now = new Date();
+        const start = from ? new Date(from) : new Date('1970-01-01');
+        const end = to ? new Date(to) : new Date('2099-12-31');
+
+        if (now < start) return { label: "Sắp diễn ra", bg: "bg-amber-50 text-amber-700 border border-amber-200" };
+        if (now >= start && now <= end) return { label: "Đang áp dụng", bg: "bg-green-50 text-green-700 border border-green-200" };
+        return { label: "Đã kết thúc", bg: "bg-red-50 text-red-700 border border-red-200" };
+    };
+
+    const handleSubmit = async () => {
+        const newErrors = {};
+        if (Number(formData.discountPrice) > Number(formData.price)) newErrors.discountPrice = "Giảm giá > Giá gốc!";
+        if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return; }
+
+        let finalValidFrom = formData.validFrom;
+        let finalValidTo = formData.validTo;
+        const now = new Date();
+
+        if (!finalValidFrom) finalValidFrom = new Date(now.getTime() - (now.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+        if (!finalValidTo) {
+            const startDate = new Date(finalValidFrom);
+            const endDate = new Date(startDate);
+            formData.validFrom ? endDate.setMonth(endDate.getMonth() + 6) : endDate.setFullYear(endDate.getFullYear() + 1);
+            finalValidTo = new Date(endDate.getTime() - (endDate.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+        }
+
+        const apiPayload = { 
+            ...formData,
+            variantId: parseInt(variantId),
+            validFrom: finalValidFrom ? new Date(finalValidFrom).toISOString() : null,
+            validTo: finalValidTo ? new Date(finalValidTo).toISOString() : null
+        };
+
+        const result = await createPrice(apiPayload);
+        if (result.success) {
+            setFormData(prev => ({ ...prev, validFrom: finalValidFrom, validTo: finalValidTo }));
+            if (result.data && result.data.id) {
+                setCreatedPriceId(result.data.id);
+                fetchCalculatedPrice(result.data.id);
+            }
+        }
+    };
+
+    const previewBasePrice = formData.price;
+    const previewDiscountHard = formData.discountPrice;
+    const previewAfterHardDiscount = Math.max(0, previewBasePrice - previewDiscountHard);
+
+    return (
+        <div className="flex min-h-screen bg-gray-50 font-sans">
+            <Sidebar activeTab="products" isMobileOpen={isMobileOpen} setIsMobileOpen={setIsMobileOpen} />
+
+            <main className="flex-1 p-6 transition-all duration-300">
+                <div className="max-w-7xl mx-auto">
+                    <div className="flex items-center gap-4 mb-6">
+                        <button onClick={() => navigate(-1)} className="text-gray-500 hover:text-indigo-600">
+                            <ArrowBackIcon /> Quay lại
+                        </button>
+                        <h1 className="text-2xl font-bold text-gray-800">
+                            Thiết lập giá cho Biến thể <span className="text-indigo-600">#{variantId}</span>
+                        </h1>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+                        {/* Cột Form & Preview giữ nguyên */}
+                        <div className="lg:col-span-2">
+                            <Card className="shadow-lg rounded-xl border-0 overflow-hidden">
+                                <div className="bg-indigo-600 p-4 text-white font-bold flex items-center gap-2">
+                                    <MoneyIcon /> Cấu hình giá niêm yết
+                                </div>
+                                <CardContent className="p-6 space-y-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <TextField label="Giá gốc (Niêm yết)" name="price" fullWidth value={formData.price} onChange={handleChange} InputProps={{ inputComponent: NumericFormatCustom, endAdornment: <span className="text-gray-400 text-xs font-bold">VND</span> }} helperText="Nhập 10000 sẽ hiện 10,000" />
+                                        <TextField label="Giảm giá cứng (Discount)" name="discountPrice" fullWidth value={formData.discountPrice} onChange={handleChange} error={!!errors.discountPrice} helperText={errors.discountPrice || "Số tiền giảm trực tiếp"} InputProps={{ inputComponent: NumericFormatCustom, endAdornment: <span className="text-gray-400 text-xs font-bold">VND</span> }} />
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <TextField label="Hiệu lực từ" name="validFrom" type="datetime-local" fullWidth InputLabelProps={{ shrink: true }} value={formData.validFrom} onChange={handleChange} />
+                                        <TextField label="Hiệu lực đến" name="validTo" type="datetime-local" fullWidth InputLabelProps={{ shrink: true }} value={formData.validTo} onChange={handleChange} helperText={formData.validFrom ? "+6 tháng" : "+1 năm"} />
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <TextField select label="Trạng thái" name="status" fullWidth value={formData.status} onChange={handleChange}>
+                                            <MenuItem value={1}>Đang hoạt động</MenuItem>
+                                            <MenuItem value={0}>Ngừng áp dụng</MenuItem>
+                                        </TextField>
+                                        <TextField label="Đơn vị tiền tệ" name="currency" fullWidth value={formData.currency} disabled />
+                                    </div>
+                                    <Button variant="contained" size="large" fullWidth onClick={handleSubmit} disabled={loading} startIcon={<SaveIcon />} className="bg-indigo-600 hover:bg-indigo-700 py-3 text-lg font-bold shadow-md">
+                                        {loading ? "Đang xử lý..." : "LƯU CẤU HÌNH MỚI"}
+                                    </Button>
+                                </CardContent>
+                            </Card>
+                        </div>
+
+                        <div className="lg:col-span-1">
+                            <div className="sticky top-6 space-y-6">
+                                <Card className="shadow-md rounded-xl border border-indigo-100">
+                                    <div className="bg-white p-4 border-b border-gray-100 font-bold text-gray-700 flex justify-between items-center">
+                                        <span>Xem trước tính giá</span>
+                                        <Chip label="Real-time" size="small" color="primary" variant="outlined"/>
+                                    </div>
+                                    <CardContent className="p-0">
+                                        <div className="p-4 border-b border-dashed border-gray-200">
+                                            <div className="flex justify-between items-center mb-2">
+                                                <span className="text-gray-500">Giá gốc</span>
+                                                <span className="font-medium text-lg text-gray-800 line-through decoration-gray-400">{formatCurrency(previewBasePrice)}</span>
+                                            </div>
+                                            <div className="flex justify-between items-center bg-red-50 p-2 rounded text-red-700">
+                                                <span className="flex items-center gap-1 text-sm font-bold"><DiscountIcon fontSize="small"/> Giảm giá cứng</span>
+                                                <span className="font-bold">- {formatCurrency(previewDiscountHard)}</span>
+                                            </div>
+                                        </div>
+                                        <div className="p-4 bg-indigo-50">
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-indigo-800 font-medium">Giá áp dụng (Base)</span>
+                                                <span className="font-bold text-xl text-indigo-700">{formatCurrency(previewAfterHardDiscount)}</span>
+                                            </div>
+                                        </div>
+                                        <div className="p-4 border-t border-gray-100 text-xs text-gray-500 bg-gray-50">
+                                            <p className="flex items-center gap-1 mb-1"><CalendarIcon fontSize="inherit"/> Bắt đầu: <b>{formatDateDisplay(formData.validFrom || new Date())}</b></p>
+                                            <p className="flex items-center gap-1"><CalendarIcon fontSize="inherit"/> Kết thúc: <b>{formatDateDisplay(formData.validTo)}</b></p>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                                {createdPriceId && (
+                                    <Fade in={true}>
+                                        <Card className="shadow-xl rounded-xl border-2 border-amber-400 relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 bg-amber-400 text-white text-xs px-2 py-1 font-bold rounded-bl-lg">USER RANK PREVIEW</div>
+                                            <CardContent className="p-5">
+                                                <Typography variant="h6" className="text-gray-800 font-bold mb-2 flex items-center gap-2"><CalculateIcon className="text-amber-500"/> Giá khách nhìn thấy</Typography>
+                                                <div className="text-center">
+                                                    <div className="text-4xl font-extrabold text-green-600 mt-2 tracking-tight">{calculatedData ? formatCurrency(calculatedData.price) : "..."}</div>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    </Fade>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* --- SỬA ĐỔI 3: PHẦN BẢNG LỊCH SỬ GIÁ (MỚI THÊM VÀO) --- */}
+                    <Card className="shadow-xl rounded-2xl border border-gray-200 overflow-hidden mb-10">
+                        <div className="bg-white p-5 border-b border-gray-200 flex justify-between items-center">
+                            <h3 className="font-bold text-xl text-gray-800 flex items-center gap-2">
+                                <HistoryIcon className="text-indigo-600"/> 
+                                Lịch sử và Kế hoạch giá
+                            </h3>
+                            <span className="bg-gray-100 text-gray-600 text-xs px-3 py-1 rounded-full font-medium">
+                                {priceHistory ? priceHistory.length : 0} bản ghi
+                            </span>
+                        </div>
+                        
+                        <TableContainer component={Paper} elevation={0}>
+                            <Table sx={{ minWidth: 650 }} aria-label="price history table">
+                                <TableHead className="bg-gray-50">
+                                    <TableRow>
+                                        <TableCell className="font-bold text-gray-600">ID</TableCell>
+                                        <TableCell className="font-bold text-gray-600">Thời gian áp dụng</TableCell>
+                                        <TableCell align="right" className="font-bold text-gray-600">Giá gốc</TableCell>
+                                        <TableCell align="right" className="font-bold text-gray-600">Giảm giá</TableCell>
+                                        <TableCell align="right" className="font-bold text-gray-600">Giá bán (Base)</TableCell>
+                                        <TableCell align="center" className="font-bold text-gray-600">Trạng thái</TableCell>
+                                        <TableCell align="right" className="font-bold text-gray-600">Hành động</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {!priceHistory || priceHistory.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={7} align="center" className="py-8 text-gray-400 italic">
+                                                Chưa có cấu hình giá nào cho biến thể này.
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        priceHistory.map((row) => {
+                                            const statusInfo = getPriceStatus(row.validFrom, row.validTo, row.status);
+                                            const sellPrice = row.price - row.discountPrice;
+
+                                            return (
+                                                <TableRow key={row.id} className="hover:bg-indigo-50/30 transition-colors">
+                                                    <TableCell component="th" scope="row" className="font-mono text-xs text-gray-500">
+                                                        #{row.id}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="flex flex-col text-sm">
+                                                            <span className="flex items-center gap-1 text-gray-700">
+                                                                <TimeIcon fontSize="inherit" className="text-green-600"/> 
+                                                                Từ: {formatDateDisplay(row.validFrom)}
+                                                            </span>
+                                                            <span className="flex items-center gap-1 text-gray-700 mt-1">
+                                                                <TimeIcon fontSize="inherit" className="text-red-500"/> 
+                                                                Đến: {formatDateDisplay(row.validTo)}
+                                                            </span>
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell align="right" className="text-gray-500 line-through">
+                                                        {formatCurrency(row.price)}
+                                                    </TableCell>
+                                                    <TableCell align="right" className="text-red-500 font-medium">
+                                                        - {formatCurrency(row.discountPrice)}
+                                                    </TableCell>
+                                                    <TableCell align="right" className="font-bold text-indigo-700 text-lg">
+                                                        {formatCurrency(sellPrice < 0 ? 0 : sellPrice)}
+                                                    </TableCell>
+                                                    <TableCell align="center">
+                                                        <div className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${statusInfo.bg}`}>
+                                                            {statusInfo.label}
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell align="right">
+                                                        <IconButton 
+                                                            size="small" 
+                                                            color="error" 
+                                                            onClick={() => deletePrice(row.id, variantId)}
+                                                            title="Xóa cấu hình này"
+                                                        >
+                                                            <DeleteIcon fontSize="small"/>
+                                                        </IconButton>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    </Card>
+                </div>
+            </main>
+        </div>
+    );
+};
+export default VariantPriceManager;

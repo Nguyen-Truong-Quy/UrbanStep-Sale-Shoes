@@ -1,5 +1,10 @@
-﻿using UrbanStep.Application.Interface.Common;
+﻿using Microsoft.EntityFrameworkCore; // Bắt buộc để dùng AnyAsync
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.Usecase.VariantPrice_UC.Validate;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.EVariant;
@@ -24,50 +29,55 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
 
         public async Task<VariantPriceOutputDTO> HandleAsync(VariantPriceInputDTO input, CancellationToken ct = default)
         {
-            if (input.VariantId <= 0)
-                throw new ArgumentException("VariantId không hợp lệ.");
+            // 1. Validate Input (Giá âm, ngày bắt đầu > kết thúc...)
+            VariantPriceValidator.Validate(input.Price, input.DiscountPrice, input.ValidFrom, input.ValidTo);
 
-            if (string.IsNullOrWhiteSpace(input.Currency)) 
-                throw new ArgumentException("Currency là bắt buộc.");
+            if (input.VariantId <= 0) throw new ArgumentException("VariantId không hợp lệ.");
+            if (string.IsNullOrWhiteSpace(input.Currency)) throw new ArgumentException("Đơn vị tiền tệ là bắt buộc.");
 
-            if (input.Price < 0) 
-                throw new ArgumentException("Price không được âm.");
+            // 2. Auto-fill: Tự động tính ngày nếu để trống
+            var now = DateTime.UtcNow;
+            var finalFrom = input.ValidFrom ?? now;
+            var finalTo = input.ValidTo;
 
-            if (input.DiscountPrice < 0) 
-                throw new ArgumentException("DiscountPrice không được âm.");
+            if (finalTo == null)
+            {
+                finalTo = input.ValidFrom.HasValue ? finalFrom.AddMonths(6) : finalFrom.AddYears(1);
+            }
 
-            if (input.DiscountPrice > input.Price)
-                throw new ArgumentException("DiscountPrice không được lớn hơn Price.");
-
-            if (input.ValidFrom.HasValue && input.ValidTo.HasValue && input.ValidFrom.Value > input.ValidTo.Value)
-                throw new ArgumentException("ValidFrom phải <= ValidTo.");
-
+            // 3. Kiểm tra biến thể có tồn tại không
             var variantExists = await _variantRepo.AnyAsync(v => v.Id == input.VariantId, ct);
             if (!variantExists) throw new KeyNotFoundException($"VariantId={input.VariantId} không tồn tại.");
 
             var currency = input.Currency.Trim().ToUpperInvariant();
 
-            // OPTIONAL: chặn trùng "VariantId + Currency + ValidFrom + ValidTo"
-            var duplicate = await _priceRepo.AnyAsync(p =>
+            // --- [LOGIC CHẶN TRÙNG LẶP] ---
+            // Kiểm tra xem có giá nào ĐANG CHẠY (Status=1) mà thời gian bị đè lên không
+            bool isOverlapping = await _priceRepo.AnyAsync(p =>
                 p.VariantId == input.VariantId &&
                 p.Currency == currency &&
-                p.ValidFrom == input.ValidFrom &&
-                p.ValidTo == input.ValidTo, ct);
+                p.Status == PriceStatus.Active && // Giả sử 1 là Active. Nếu dùng Enum: (int)PriceStatus.Active
+                p.ValidFrom < finalTo && // Logic Overlap: Start cũ < End mới
+                p.ValidTo > finalFrom    // Logic Overlap: End cũ > Start mới
+            , ct);
 
-            if (duplicate) 
-                throw new InvalidOperationException("VariantPrice bị trùng (VariantId + Currency + ValidFrom/ValidTo).");
+            if (isOverlapping)
+            {
+                throw new InvalidOperationException(
+                    $"Khoảng thời gian {finalFrom:dd/MM/yyyy HH:mm} - {finalTo:dd/MM/yyyy HH:mm} bị trùng với một mức giá đã có.");
+            }
 
-            var dto = new VariantPriceInputDTO(
+            // 4. Lưu xuống Database
+            var entity = VariantPrice.Create(
                 input.VariantId,
                 currency,
                 input.Price,
                 input.DiscountPrice,
                 input.Status,
-                input.ValidFrom,
-                input.ValidTo
+                finalFrom,
+                finalTo
             );
 
-            var entity = dto.ToEnity();
             await _priceRepo.AddAsync(entity, ct);
             await _uow.SaveChangesAsync(ct);
 

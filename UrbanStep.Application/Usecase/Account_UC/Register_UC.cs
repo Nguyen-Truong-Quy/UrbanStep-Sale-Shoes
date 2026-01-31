@@ -1,0 +1,110 @@
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
+using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.RegisterDTO;
+using UrbanStep.Domain.Entity.EAccount;
+using UrbanStep.Domain.Entity.ECustomer;
+
+namespace UrbanStep.Application.Usecase.Account_UC
+{
+    public class Register_UC
+    {
+        private readonly IRepository<Account, int> _repoAccount;
+
+        private readonly IRepository<Customer, int> _repoCustomer;
+
+        private readonly IRepository<Role, int> _repoRole;
+
+        private readonly IUnitOfWorkApplication _unitOfWorkApplication;
+
+        public Register_UC(IRepository<Account, int> repoAccount, 
+            IRepository<Customer, int> repoCustomer, IRepository<Role, int> repoRole, 
+            IUnitOfWorkApplication unitOfWorkApplication)
+        {
+            _repoAccount = repoAccount;
+            _repoCustomer = repoCustomer;
+            _repoRole = repoRole;
+            _unitOfWorkApplication = unitOfWorkApplication;
+        }
+
+        public async Task<RegisterOutputDTO> HandleAsync(RegisterRequestDTO input, CancellationToken ct)
+        {
+            // 1) Normalize
+            var email = input.Email.Trim().ToLowerInvariant();
+            var userName = input.UserName.Trim();
+            var birthDate = input.Date ?? DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+
+            //2) Check exist
+            var exist = await _repoAccount.Query(asNoTracking: true)
+                        .FirstOrDefaultAsync(x => x.Email == email, ct);
+
+            if (exist != null)
+                throw new ValidationException("Tài khoản đã tồn tại");
+
+
+            //3) Hash Password
+            var PasswordHash = Sha256(input.Password);
+
+
+            //4) Mapper 
+            var account = Account.Create(email, PasswordHash,2, now);
+
+            var customer = Customer.create(
+             img: null,
+             name: userName,                              
+             description: input.Description_User,
+             address: input.address ?? "",                 
+             sdt: input.phone,
+             date: birthDate,
+             idAccount: 0 
+            ); 
+
+
+            //5) Open transaction 
+            await _unitOfWorkApplication.BeginTransactionAsync();
+            try
+            {
+
+                //----------------------------------------------Logical DB
+                await _repoAccount.AddAsync(account, ct);
+                await _unitOfWorkApplication.SaveChangesAsync(ct);
+
+                customer.IDAccount = account.IDAccount;
+
+                await _repoCustomer.AddAsync(customer, ct);
+                await _unitOfWorkApplication.SaveChangesAsync(ct);
+                //------------------------------------------------------
+
+                //Commit Trasaction
+                await _unitOfWorkApplication.CommitAsync(ct);
+            }
+            catch(Exception ex)
+            {
+                //Roll back Trasaction
+                await _unitOfWorkApplication.RollbackAsync(ct);
+                throw;
+            }
+
+            return new RegisterOutputDTO(
+              AccountID: account.IDAccount,
+              UserName: customer.Name,                 
+              address: customer.address,
+              phone: customer.sdt,
+              Description_User: customer.Description,
+              Date: customer.Date
+            );
+        }   
+            
+
+        private static string Sha256(string input)
+        {
+            using var sha = SHA256.Create();
+            var bytes = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(input));
+            return Convert.ToHexString(bytes);
+        }
+    }
+}

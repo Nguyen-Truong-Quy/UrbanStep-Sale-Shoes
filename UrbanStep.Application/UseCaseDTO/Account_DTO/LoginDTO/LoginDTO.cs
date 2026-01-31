@@ -10,10 +10,11 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO
 
    
     public record LoginOutputDTO(
-        string Token,
-        string RefreshToken,
-        int IDAccount,
+        string AccessToken,
+        string RefreshTokenRaw,
+        DateTime RefreshExpiresAt,
+        int AccountId,
         string Email,
-        string Role
-        );
+        string RoleName
+    );
 }

@@ -10,10 +10,6 @@ namespace UrbanStep.Application.Common.Mapping
         public MappingProfile()
         {
 
-            //Account
-            CreateMap<Account, AccountOutputDTO2>();
-
-
             CreateMap<AccountDTOInput, Account>();
 
 

@@ -62,21 +62,6 @@ namespace UrbanStep.Application.Sercurity.JWT.Extensions
                         RoleClaimType = ClaimTypes.Role,
                         NameClaimType = ClaimTypes.NameIdentifier
                     };
-
-                    //Nhận 1 key từ Cookie sau đó gắn vào cho JWT
-                    o.Events = new JwtBearerEvents
-                    {
-                        OnMessageReceived = ctx =>
-                        {
-                            if (string.IsNullOrEmpty(ctx.Token) &&
-                                ctx.Request.Cookies.TryGetValue("access_token", out var t))
-                            {
-                                ctx.Token = t; // Lấy token từ cookie khi không có Authorization header
-                            }
-                            return Task.CompletedTask;
-                        }
-                    };
-
                     // cho phép caller bổ sung cấu hình handler (events, map inbound claims…)
                     extra?.Invoke(o);
                 });

@@ -41,7 +41,6 @@ packages/
 .DS_Store
 Thumbs.db
 
-
 # App settings (secrets)
 appsettings.Development.json
 appsettings.*.Development.json

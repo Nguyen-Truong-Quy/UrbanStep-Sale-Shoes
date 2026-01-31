@@ -25,16 +25,9 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             b.Property(x => x.BlockToUtc)
              .HasColumnType("datetime2");
 
-            b.Property(x => x.IsBlock)
-             .IsRequired()
-             .HasDefaultValue(false);
 
-            b.Property(x => x.ReasonBlock)
-             .IsRequired()
-             .HasMaxLength(500);
-
-            // Ignore computed property
-            b.Ignore(x => x.IsActiveNowUtc);
+            b.Property(x => x.CreatedAtUtc)
+                .HasColumnType("datetime2");
 
             // THÊM MỚI: Định nghĩa rõ ràng mối quan hệ
             b.HasOne(block => block.Account)         // Mỗi AccountBlock có một Account
@@ -49,8 +42,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             b.ToTable(tb => tb.HasCheckConstraint(
                 "CK_AccountBlock_FromTo",
                 "[BlockToUtc] IS NULL OR [BlockToUtc] > [BlockFromUtc]"
-));
-
+            ));
         }
     }
 }

@@ -2,11 +2,12 @@
 using Microsoft.EntityFrameworkCore; // Cần cái này để dùng .Include()
 using System.Security.Claims; // Cần cái này để lấy User ID từ Token
 using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Usecase.VariantPrice_UC;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO;
+using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.DeleteVariantPrice;
+using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.getAllPrice_ByVariantId;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.getVariantPriceById;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.UpdateVariantPrice;
-using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.DeleteVariantPrice;
-using UrbanStep.Application.Usecase.VariantPrice_UC;
 using UrbanStep.Domain.Entity.ECustomer; // Cần Enum CustomerRank
 
 namespace UrbanStep.API.Controllers
@@ -111,6 +112,26 @@ namespace UrbanStep.API.Controllers
         {
             await uc.HandleAsync(new DeleteVariantPricebyID_Input(id), ct);
             return NoContent();
+        }
+        // 6) GET HISTORY (Lấy danh sách giá)
+        [HttpGet]
+        public async Task<IActionResult> GetAllByVariantId(
+          [FromServices] GetAllPriceByVariantId_UC uc,
+          [FromQuery] int variantId, 
+          CancellationToken ct)
+        {
+            try
+            {
+                if (variantId <= 0)
+                    return BadRequest(new { message = "Vui lòng cung cấp variantId hợp lệ." });
+
+                var result = await uc.HandleAsync(new getAll_VariantPrice_ByVariantId(variantId), ct);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
     }
 }
