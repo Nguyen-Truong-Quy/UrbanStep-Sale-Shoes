@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import useCategories from "../hooks/useCategories"; // Import Hook
+import useCategories from "../../../hooks/useCategories"; // Import Hook
 
 export default function CategoryPage() {
   // Lấy hàm từ Hook

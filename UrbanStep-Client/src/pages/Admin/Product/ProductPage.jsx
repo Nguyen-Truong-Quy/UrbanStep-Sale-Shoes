@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import useCategories from '../hooks/useCategories';
-import useProducts from '../hooks/useProducts';
-import useProviders from '../hooks/useProvider';
+import useCategories from '../../../hooks/useCategories';
+import useProducts from '../../../hooks/useProducts';
+import useProviders from '../../../hooks/useProvider';
 import { useNavigate } from 'react-router-dom';
-import React, { useState } from 'react';
-import useProducts from '../../hooks/useProducts';
 
 // --- MUI Components & Icons ---
 import { 

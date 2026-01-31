@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import useProductVariants from "../hooks/useProductVariants";
+import useProductVariants from "../../../hooks/useProductVariants";
 import { useSearchParams, useNavigate } from 'react-router-dom';
 
 // Import Sidebar
-import Sidebar from "../components/Sidebar";
+import Sidebar from "../../../components/Sidebar";
 
 // Import UI Components
 import { Box, IconButton, Tooltip } from '@mui/material'; // Import thêm Tooltip cho đẹp

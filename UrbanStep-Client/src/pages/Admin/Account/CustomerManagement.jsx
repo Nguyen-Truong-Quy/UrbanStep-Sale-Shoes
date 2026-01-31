@@ -1,5 +1,5 @@
 import React from 'react';
-import useCustomers from '../../hooks/useCustomers';
+import useCustomers from '../../../hooks/useCustomers';
 
 const CustomerManagement = () => {
     const { customers, isLoading, error, searchTerm, setSearchTerm } = useCustomers();

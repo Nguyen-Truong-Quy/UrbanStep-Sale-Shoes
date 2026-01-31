@@ -1,19 +1,18 @@
 import React, { useState } from "react";
-import Sidebar from "../../components/Sidebar";
+import Sidebar from "../../../components/Sidebar";
 
-import CategoryPage from "./CategoryPage";
-import AccountsPage from "./AccountsPage";
-import RolesPage from "./RolesPage";
-import ProductPage from "./ProductPage";
-import ProductManagement from "./ProductPage";
-import CustomerManagement from "./CustomerManagement";
+import CategoryPage from "../Provider-Category/CategoryPage";
+import AccountsPage from "../Account/AccountsPage";
+import RolesPage from "../Account/RolesPage";
+import ProductPage from "../Product/ProductPage";
+import CustomerManagement from "../Account/CustomerManagement";
 
 // --- 1. KHAI BÁO DỮ LIỆU TĨNH ---
 // (Giữ nguyên phần khai báo dữ liệu của bạn ở đây để code gọn)
 const stats = [
   {
     title: "Total Orders",
-    value: "1,234",
+    value: "1,234", 
     change: "+12% from last month",
     color: "blue",
     iconPath: "M7 18H5a2 2 0 0 1-2-2V5h2v11h2v2Zm14-9-7-7v4H9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h5v4l7-7Z",

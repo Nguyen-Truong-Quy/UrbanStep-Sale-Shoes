@@ -1,16 +1,25 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './Context/AuthProvider'; 
-import LoginPage from './pages/Auth/LoginPage'; // 1. IMPORT CÁC TRANG VÀO ĐÂY
-import AdminDashboard from './pages/Admin/AdminDashboard';     
-import  CustomerManagement from './pages/Admin/CustomerManagement'
-import PersistLogin from './components/PersistLogin';
-import RegisterPage from './pages/RegisterPage'; 
-import ProductVariantPage from './pages/ProductVariantPage';   
-import VariantImagesPage from './pages/VariantImagesPage';
-import VariantPriceManager from './pages/VariantPriceManager';
 
-import RegisterPage from './pages/Auth/RegisterPage';    
+//authu
+import LoginPage from './pages/Auth/LoginPage'; 
+import RegisterPage from './pages/Auth/RegisterPage'; 
+
+//Account
+import  CustomerManagement from './pages/Admin/Account/CustomerManagement'
+
+//Dashbroadd
+import AdminDashboard from './pages/Admin/Dashbroad/AdminDashboard';
+
+import PersistLogin from './components/PersistLogin';
+
+//Product
+import ProductVariantPage from './pages/Admin/Product/ProductVariantPage';   
+import VariantImagesPage from './pages/Admin/Product/VariantImagesPage';
+import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
+
+  
 
 export default function App() {
   return (

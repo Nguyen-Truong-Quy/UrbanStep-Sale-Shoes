@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import useVariantImages from '../hooks/useVariantImages';
-import Sidebar from '../components/Sidebar';
+import useVariantImages from '../../../hooks/useVariantImages';
+import Sidebar from '../../../components/Sidebar';
 
 // MUI Components
 import { 

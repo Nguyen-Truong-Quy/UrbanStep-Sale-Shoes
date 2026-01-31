@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import useAccounts from '../../hooks/useAccounts';
+import useAccounts from '../../../hooks/useAccounts';
 
 // --- COMPONENT MODAL NHỎ ĐỂ KHÓA/MỞ KHÓA ---
 const ActionModal = ({ isOpen, onClose, onSubmit, title, isLocking }) => {

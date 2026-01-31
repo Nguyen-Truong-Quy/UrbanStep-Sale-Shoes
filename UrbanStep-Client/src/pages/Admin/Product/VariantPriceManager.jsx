@@ -1,7 +1,7 @@
 import React, { useState, useEffect, forwardRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import useVariantPrices from '../hooks/useVariantPrices';
-import Sidebar from '../components/Sidebar';
+import useVariantPrices from '../../../hooks/useVariantPrices';
+import Sidebar from '../../../components/Sidebar';
 import { NumericFormat } from 'react-number-format';
 
 // MUI Components
