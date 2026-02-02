@@ -1,23 +1,25 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Common.Excecption;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.LockAccountDTO;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.LockAccountDTO.LockAccountRequest;
 using UrbanStep.Domain.Entity.EAccount;
 
-namespace UrbanStep.Application.Usecase.Account_UC
+namespace UrbanStep.Application.Usecase.Account_UC.Block
 {
-    public class UnlockAccountUseCase
+    public class LockAccountUseCase
     {
-        private readonly IRepository<Account, int> _accountRepo;
-        private readonly IRepository<AccountBlock, int> _blockRepo;
+        private readonly IRepository<Account,int> _accountRepo;
+        private readonly IRepository<AccountBlock,int> _blockRepo;
 
-        public UnlockAccountUseCase(IRepository<Account, int> accountRepo, IRepository<AccountBlock, int> blockRepo)
+        public LockAccountUseCase(IRepository<Account, int> accountRepo, 
+            IRepository<AccountBlock, int> blockRepo)
         {
             _accountRepo = accountRepo;
             _blockRepo = blockRepo;
         }
 
-        public async Task<AccountLockOutput> ExecuteAsync(AccontUnclockInput input,CancellationToken ct)
+        public async Task<AccountLockOutput> ExecuteAsync(AccountLockInput input, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(input.req.Reason))
                 throw new ValidationException("Reason is required.");
@@ -25,31 +27,25 @@ namespace UrbanStep.Application.Usecase.Account_UC
             var now = DateTime.UtcNow;
 
             var account = await _accountRepo.GetByIdAsync(input.accountId, ct);
+
             if (account == null)
                 throw new NotFoundException("Account not found.");
 
-            // ✅ Update account
-            account.IsLocked = false;
-            account.LockedUntilUtc = null;
+            // Update current state
+            account.IsLocked = true;
+            account.LockedUntilUtc = input.req.ToUtc;
             account.LockReason = input.req.Reason.Trim();
             account.LockUpdatedAtUtc = now;
             account.LockUpdatedBy = input.actorId;
 
             _accountRepo.Update(account);
 
-            // ✅ Close active block (history)
-            var activeBlock = await _blockRepo.Query()
-                .Where(b => b.IDAccount == input.accountId
-                         && b.BlockFromUtc <= now
-                         && (b.BlockToUtc == null || b.BlockToUtc > now))
-                .OrderByDescending(b => b.BlockFromUtc)
-                .FirstOrDefaultAsync(ct);
-
-            if (activeBlock != null)
-            {
-                activeBlock.BlockToUtc = now;
-                _blockRepo.Update(activeBlock);
-            }
+            var block = AccountBlock.Create(
+               accountId: input.accountId,
+               fromUtc: now,
+               toUtc: input.req.ToUtc
+            );
+            await _blockRepo.AddAsync(block, ct);
 
             await _accountRepo.SaveChangesAsync(ct);
 

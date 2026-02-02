@@ -7,6 +7,7 @@ namespace UrbanStep.Application.UseCaseDTO.Customer_DTO
     {
         public static Customer ToEntity(this CustomerInputDTO input)
         {
+            // Hàm Create mặc định Rank là Standard (0)
             return Customer.create(
                 input.IMG,
                 input.Name,
@@ -29,11 +30,8 @@ namespace UrbanStep.Application.UseCaseDTO.Customer_DTO
                 e.address,
                 e.Date,
                 e.IDAccount,
-                e.CustomerProperty != null
-                    ? e.CustomerProperty.Rank.ToString()
-                    : "Standard"
+                e.Rank 
             );
         }
     }
-
 }

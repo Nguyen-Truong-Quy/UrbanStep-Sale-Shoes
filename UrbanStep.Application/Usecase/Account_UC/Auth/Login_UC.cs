@@ -6,7 +6,7 @@ using UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO;
 using UrbanStep.Domain.Entity.EAccount;
 using UrbanStep.Domain.Entity.Token; // Chứa Entity RefreshToken
 
-namespace UrbanStep.Application.Usecase.Account_UC
+namespace UrbanStep.Application.Usecase.Account_UC.Auth
 {
     public sealed class Login_UC
     {
@@ -53,7 +53,7 @@ namespace UrbanStep.Application.Usecase.Account_UC
             var refreshEntity = new RefreshToken
             {
                 Id = Guid.NewGuid(),
-                JwtId = jwt.Jti ,
+                JwtId = jwt.Jti,
                 Token = refreshHash,          // lưu hash
                 CreationDate = DateTime.UtcNow,
                 ExpiryDate = DateTime.UtcNow.AddDays(7),

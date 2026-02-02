@@ -4,9 +4,15 @@ using UrbanStep.Domain.Entity.EAccount;
 
 namespace UrbanStep.Domain.Entity.ECustomer
 {
+    public enum CustomerRank
+    {
+        Standard = 0,
+        Silver = 1,
+        Gold = 2,
+        Diamond = 3
+    }
     public class Customer
     {
-        [Column("IDCustomer")]
         public int CustomerID { get; set; }
         public string? IMG { get; set; }
         public string Name { get; set; }
@@ -23,7 +29,7 @@ namespace UrbanStep.Domain.Entity.ECustomer
         public int IDAccount { get; set; }
         public Account Account { get; set; } = default!;
 
-        public virtual CustomerProperty? CustomerProperty { get; set; }
+        public CustomerRank Rank { get; set; } = CustomerRank.Standard;
 
         //1 customer có N order : 1-N
         public ICollection<Order> Orders { get; set; } = new List<Order>();
@@ -36,8 +42,8 @@ namespace UrbanStep.Domain.Entity.ECustomer
                 sdt = sdt,
                 Description = description,
                 Date = date,
-                IDAccount = idAccount,
-                CustomerProperty = new CustomerProperty()
+                IDAccount = idAccount
+                
             };
     }
 }

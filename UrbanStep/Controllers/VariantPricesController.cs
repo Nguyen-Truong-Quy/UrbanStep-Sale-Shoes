@@ -41,56 +41,56 @@ namespace UrbanStep.API.Controllers
                 : Ok(result);
         }
 
-        // 3) GET CALCULATED PRICE (ĐÃ SỬA ĐỔI LOGIC THEO RANK)
-        [HttpGet("{id:int}/calculate")]
-        public async Task<IActionResult> GetCalculatedPrice(
-            [FromServices] GetPriceByVariantId_UC uc,
-            [FromServices] IRepository<Customer, int> customerRepo, // Inject thêm Repo Customer
-            int id,
-            CancellationToken ct = default)
-        {
-            try
-            {
-                // Mặc định là Standard (0% giảm giá)
-                CustomerRank currentRank = CustomerRank.Standard;
+        //// 3) GET CALCULATED PRICE (ĐÃ SỬA ĐỔI LOGIC THEO RANK)
+        //[HttpGet("{id:int}/calculate")]
+        //public async Task<IActionResult> GetCalculatedPrice(
+        //    [FromServices] GetPriceByVariantId_UC uc,
+        //    [FromServices] IRepository<Customer, int> customerRepo, // Inject thêm Repo Customer
+        //    int id,
+        //    CancellationToken ct = default)
+        //{
+        //    try
+        //    {
+        //        // Mặc định là Standard (0% giảm giá)
+        //        CustomerRank currentRank = CustomerRank.Standard;
 
-                // Kiểm tra xem user có đang đăng nhập không
-                if (User.Identity != null && User.Identity.IsAuthenticated)
-                {
-                    // Lấy IDAccount từ Token (Claim "Sub" hoặc "NameIdentifier")
-                    var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        //        // Kiểm tra xem user có đang đăng nhập không
+        //        if (User.Identity != null && User.Identity.IsAuthenticated)
+        //        {
+        //            // Lấy IDAccount từ Token (Claim "Sub" hoặc "NameIdentifier")
+        //            var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-                    if (int.TryParse(userIdString, out int userId))
-                    {
-                        // Tìm Customer dựa theo IDAccount
-                        // QUAN TRỌNG: Phải Include CustomerProperty vì Rank nằm trong đó
-                        var customer = await customerRepo.Query(asNoTracking: true)
-                            .Include(x => x.CustomerProperty)
-                            .FirstOrDefaultAsync(x => x.IDAccount == userId, ct);
+        //            if (int.TryParse(userIdString, out int userId))
+        //            {
+        //                // Tìm Customer dựa theo IDAccount
+        //                // QUAN TRỌNG: Phải Include CustomerProperty vì Rank nằm trong đó
+        //                var customer = await customerRepo.Query(asNoTracking: true)
 
-                        // Nếu tìm thấy Customer và họ đã có Rank
-                        if (customer?.CustomerProperty != null)
-                        {
-                            currentRank = customer.CustomerProperty.Rank;
-                        }
-                    }
-                }
+        //                    .FirstOrDefaultAsync(x => x.IDAccount == userId, ct);
 
-                // Gọi UseCase với Rank tìm được (hoặc Standard nếu chưa login)
-                var finalPrice = await uc.HandleAsync(id, currentRank, ct);
+        //                // Nếu tìm thấy Customer và họ đã có Rank
+        //                if (customer?.CustomerProperty != null)
+        //                {
+        //                    currentRank = customer.CustomerProperty.Rank;
+        //                }
+        //            }
+        //        }
 
-                return Ok(new
-                {
-                    variantId = id,
-                    price = finalPrice,
-                    appliedRank = currentRank.ToString() // Trả về tên hạng (Gold, Silver...) cho Frontend hiển thị
-                });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-        }
+        //        // Gọi UseCase với Rank tìm được (hoặc Standard nếu chưa login)
+        //        var finalPrice = await uc.HandleAsync(id, currentRank, ct);
+
+        //        return Ok(new
+        //        {
+        //            variantId = id,
+        //            price = finalPrice,
+        //            appliedRank = currentRank.ToString() // Trả về tên hạng (Gold, Silver...) cho Frontend hiển thị
+        //        });
+        //    }
+        //    catch (KeyNotFoundException ex)
+        //    {
+        //        return NotFound(new { message = ex.Message });
+        //    }
+        //}
 
         // 4) UPDATE
         [HttpPut]

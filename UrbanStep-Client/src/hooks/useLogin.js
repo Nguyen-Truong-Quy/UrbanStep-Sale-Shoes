@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Context/AuthProvider';
 import { loginApi } from '../api/auth';
+import { googleLoginApi } from '../api/auth';
 
 const useLogin = () => {
     const { setAuth } = useAuth();
@@ -47,9 +48,33 @@ const useLogin = () => {
             setIsLoading(false);
         }
     };
+    const loginWithGoogle = async (idToken) => {
+        setIsLoading(true);
+        setError('');
+        try {
+            const response = await googleLoginApi(idToken);
+            const data = response.data;
+
+            setAuth({ 
+                accessToken: data.accessToken, 
+                role: data.role,
+                user: data.email,
+                avatar: data.avatar // Lưu thêm avatar từ backend
+            });
+
+            // Điều hướng dựa trên role
+            if (data.role === 'Admin') navigate('/admin-dashboard');
+            else navigate('/home');
+
+        } catch (err) {
+            setError(err.response?.data?.message || 'Google Login failed');
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     // Return ra những thứ Component cần dùng
-    return { login, isLoading, error };
+    return { login,loginWithGoogle, isLoading, error };
 };
 
 export default useLogin;

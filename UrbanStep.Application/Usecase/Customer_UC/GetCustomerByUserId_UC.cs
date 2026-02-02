@@ -19,8 +19,8 @@ namespace UrbanStep.Application.Usecase.Customer_UC
         {
             if (input.userid <= 0) throw new ArgumentException("userid không hợp lệ.");
 
+            // Xóa Include
             var list = await _repo.Query(asNoTracking: true)
-                .Include(x => x.CustomerProperty)
                 .Where(x => x.IDAccount == input.userid)
                 .OrderByDescending(x => x.CustomerID)
                 .ToListAsync(ct);

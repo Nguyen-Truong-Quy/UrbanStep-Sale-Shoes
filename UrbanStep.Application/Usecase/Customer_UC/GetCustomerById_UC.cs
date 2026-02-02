@@ -19,9 +19,8 @@ namespace UrbanStep.Application.Usecase.Customer_UC
         {
             if (input.IDCustomer <= 0) throw new ArgumentException("ID không hợp lệ.");
 
-            // Thay vì _repo.GetByIdAsync, hãy dùng Query để Include được
+            // Xóa Include
             var entity = await _repo.Query(asNoTracking: true)
-                .Include(x => x.CustomerProperty) // <--- QUAN TRỌNG
                 .FirstOrDefaultAsync(x => x.CustomerID == input.IDCustomer, ct);
 
             if (entity is null)

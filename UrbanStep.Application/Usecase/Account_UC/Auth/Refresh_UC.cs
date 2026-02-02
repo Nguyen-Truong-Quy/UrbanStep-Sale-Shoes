@@ -11,7 +11,7 @@ using UrbanStep.Application.Sercurity.Refresh_Token.DTO.Result;
 using UrbanStep.Domain.Entity.EAccount;
 using UrbanStep.Domain.Entity.Token;
 
-namespace UrbanStep.Application.Usecase.Account_UC
+namespace UrbanStep.Application.Usecase.Account_UC.Auth
 {
     public sealed class Refresh_UC
     {

@@ -6,9 +6,10 @@ using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.RegisterDTO;
 using UrbanStep.Domain.Entity.EAccount;
+using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
 using UrbanStep.Domain.Entity.ECustomer;
 
-namespace UrbanStep.Application.Usecase.Account_UC
+namespace UrbanStep.Application.Usecase.Account_UC.Auth
 {
     public class Register_UC
     {
@@ -20,14 +21,20 @@ namespace UrbanStep.Application.Usecase.Account_UC
 
         private readonly IUnitOfWorkApplication _unitOfWorkApplication;
 
-        public Register_UC(IRepository<Account, int> repoAccount, 
-            IRepository<Customer, int> repoCustomer, IRepository<Role, int> repoRole, 
-            IUnitOfWorkApplication unitOfWorkApplication)
+        private readonly AccountFactory _accountFactory;
+
+        public Register_UC(
+            IRepository<Account, int> repoAccount, 
+            IRepository<Customer, int> repoCustomer,
+            IRepository<Role, int> repoRole, 
+            IUnitOfWorkApplication unitOfWorkApplication,
+            AccountFactory accountFactory)
         {
             _repoAccount = repoAccount;
             _repoCustomer = repoCustomer;
             _repoRole = repoRole;
             _unitOfWorkApplication = unitOfWorkApplication;
+            _accountFactory = accountFactory;
         }
 
         public async Task<RegisterOutputDTO> HandleAsync(RegisterRequestDTO input, CancellationToken ct)
@@ -37,6 +44,8 @@ namespace UrbanStep.Application.Usecase.Account_UC
             var userName = input.UserName.Trim();
             var birthDate = input.Date ?? DateTime.UtcNow;
             var now = DateTime.UtcNow;
+
+            var passwordHash = Sha256(input.Password);
 
             //2) Check exist
             var exist = await _repoAccount.Query(asNoTracking: true)
@@ -51,7 +60,13 @@ namespace UrbanStep.Application.Usecase.Account_UC
 
 
             //4) Mapper 
-            var account = Account.Create(email, PasswordHash,2, now);
+            var account = _accountFactory.Create(
+               LoginMethodName.Local, 
+               email,
+               passwordHash,
+               2, 
+               null 
+           );
 
             var customer = Customer.create(
              img: null,

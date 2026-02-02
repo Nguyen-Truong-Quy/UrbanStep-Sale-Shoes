@@ -30,6 +30,13 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IDAccount"));
 
+                    b.Property<string>("AuthProvider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("Local");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -37,6 +44,14 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("FacebookId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("GoogleId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("IDRole")
                         .HasColumnType("int");
@@ -60,7 +75,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Pass")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -69,9 +83,13 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.HasIndex("IDRole");
+                    b.HasIndex("FacebookId")
+                        .HasFilter("[FacebookId] IS NOT NULL");
 
-                    b.HasIndex("IsLocked");
+                    b.HasIndex("GoogleId")
+                        .HasFilter("[GoogleId] IS NOT NULL");
+
+                    b.HasIndex("IDRole");
 
                     b.ToTable("Account", (string)null);
                 });
@@ -321,8 +339,13 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Rank")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("address")
                         .IsRequired()
@@ -330,8 +353,9 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("sdt")
-                        .HasMaxLength(12)
-                        .HasColumnType("nvarchar(12)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nchar(10)")
+                        .IsFixedLength();
 
                     b.HasKey("CustomerID");
 
@@ -339,21 +363,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Customer", (string)null);
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.ECustomer.CustomerProperty", b =>
-                {
-                    b.Property<int>("CustomerId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Rank")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.HasKey("CustomerId");
-
-                    b.ToTable("CustomerProperties", (string)null);
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionalValue", b =>
@@ -794,9 +803,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int?>("AccountIDAccount")
-                        .HasColumnType("int");
-
                     b.Property<int>("AccountId")
                         .HasColumnType("int");
 
@@ -823,8 +829,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AccountIDAccount");
-
                     b.HasIndex("AccountId");
 
                     b.ToTable("RefreshToken", (string)null);
@@ -835,7 +839,7 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasOne("UrbanStep.Domain.Entity.EAccount.Role", "Role")
                         .WithMany("Accounts")
                         .HasForeignKey("IDRole")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Role");
@@ -878,17 +882,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.ECustomer.CustomerProperty", b =>
-                {
-                    b.HasOne("UrbanStep.Domain.Entity.ECustomer.Customer", "Customer")
-                        .WithOne("CustomerProperty")
-                        .HasForeignKey("UrbanStep.Domain.Entity.ECustomer.CustomerProperty", "CustomerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.Product", b =>
@@ -1021,12 +1014,8 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.Token.RefreshToken", b =>
                 {
-                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", null)
-                        .WithMany("RefreshTokens")
-                        .HasForeignKey("AccountIDAccount");
-
                     b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", "Account")
-                        .WithMany()
+                        .WithMany("RefreshTokens")
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1065,8 +1054,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECustomer.Customer", b =>
                 {
-                    b.Navigation("CustomerProperty");
-
                     b.Navigation("Orders");
                 });
 
