@@ -40,8 +40,8 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
         public async Task<RegisterOutputDTO> HandleAsync(RegisterRequestDTO input, CancellationToken ct)
         {
             // 1) Normalize
-            var email = input.Email.Trim().ToLowerInvariant();
-            var userName = input.UserName.Trim();
+            var userName = input.UserName.Trim().ToLowerInvariant();
+            var customerName = input.CustomerName.Trim();
             var birthDate = input.Date ?? DateTime.UtcNow;
             var now = DateTime.UtcNow;
 
@@ -49,7 +49,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
             //2) Check exist
             var exist = await _repoAccount.Query(asNoTracking: true)
-                        .FirstOrDefaultAsync(x => x.Email == email, ct);
+                        .FirstOrDefaultAsync(x => x.username == userName, ct);
 
             if (exist != null)
                 throw new ValidationException("Tài khoản đã tồn tại");
@@ -60,22 +60,17 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
 
             //4) Mapper 
-            var account = _accountFactory.Create(
-               LoginMethodName.Local, 
-               email,
-               passwordHash,
-               2, 
-               null 
-           );
+            var account = Account.Create(userName, PasswordHash,2, now);
+
 
             var customer = Customer.create(
-             img: null,
-             name: userName,                              
-             description: input.Description_User,
-             address: input.address ?? "",                 
-             sdt: input.phone,
-             date: birthDate,
-             idAccount: 0 
+                 img: null,
+                 name: customerName,                              
+                 description: input.Description_User,
+                 address: input.address ?? "",                 
+                 sdt: input.phone,
+                 date: birthDate,
+                 idAccount: 0 
             ); 
 
 
@@ -106,7 +101,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
             return new RegisterOutputDTO(
               AccountID: account.IDAccount,
-              UserName: customer.Name,                 
+              CustomerName: customer.Name,                 
               address: customer.address,
               phone: customer.sdt,
               Description_User: customer.Description,

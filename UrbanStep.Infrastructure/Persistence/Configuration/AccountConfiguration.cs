@@ -16,8 +16,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
 
             // 3. Cấu hình các thuộc tính (Properties)
             e.Property(x => x.Email)
-                .IsRequired()
-                .HasMaxLength(150);
+                    .HasMaxLength(150);
 
             e.Property(x => x.Pass)
                 .HasMaxLength(100);
@@ -57,7 +56,19 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             // LockUpdatedBy là int, EF tự hiểu, ko cần ép cũng được nhưng để cũng tốt
             e.Property(x => x.LockUpdatedBy);
 
-            // 4. Khóa ngoại & Quan hệ
+            e.Property(x => x.username)
+                .HasColumnType("varchar")
+                .HasMaxLength(500);
+                
+
+
+
+            // IDAccount tự sinh: 'user_' + NEXT VALUE FOR AccountSeq
+            e.Property(x => x.IDAccount)
+                .ValueGeneratedOnAdd();
+       
+
+            //foureign key 
             e.HasOne(x => x.Role)
                 .WithMany(r => r.Accounts)
                 .HasForeignKey(x => x.IDRole)

@@ -53,7 +53,7 @@ namespace UrbanStep.Controllers
             {
                 accessToken = r.AccessToken,
                 accountId = r.AccountId,
-                email = r.Email,
+                username = r.userName,
                 role = r.RoleName
             });
         }

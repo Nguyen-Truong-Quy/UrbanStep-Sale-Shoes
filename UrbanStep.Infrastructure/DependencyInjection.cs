@@ -210,8 +210,6 @@ namespace UrbanStep.Infrastructure
 dotnet ef migrations add ChinhSuaBangAccountDeLoginFbLan2 ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
 
 
-
-
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
  *
  * -------------------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO.RegisterDTO
     (
          int AccountID,
 
-         string UserName,
+         string CustomerName,
 
          string address,
 

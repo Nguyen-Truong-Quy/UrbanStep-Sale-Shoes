@@ -41,7 +41,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
@@ -78,10 +77,15 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("username")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar");
+
                     b.HasKey("IDAccount");
 
                     b.HasIndex("Email")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Email] IS NOT NULL");
 
                     b.HasIndex("FacebookId")
                         .HasFilter("[FacebookId] IS NOT NULL");
