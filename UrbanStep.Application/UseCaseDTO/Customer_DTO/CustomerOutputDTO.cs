@@ -1,4 +1,6 @@
-﻿namespace UrbanStep.Application.UseCaseDTO.Customer_DTO
+﻿using UrbanStep.Domain.Entity.ECustomer;
+
+namespace UrbanStep.Application.UseCaseDTO.Customer_DTO
 {
     public sealed record CustomerOutputDTO(
      int IDCustomer,
@@ -9,6 +11,8 @@
     string address,
      DateTime Date,
      int IDAccount,
-     string Rank
+     CustomerRank Rank
+
+
     );
 }

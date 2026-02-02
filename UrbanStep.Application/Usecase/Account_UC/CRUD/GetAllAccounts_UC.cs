@@ -3,7 +3,7 @@ using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.Account_DTO;
 using UrbanStep.Domain.Entity.EAccount;
 
-namespace UrbanStep.Application.Usecase.Account_UC
+namespace UrbanStep.Application.Usecase.Account_UC.CRUD
 {
     public sealed class GetAllAccounts_UC
     {

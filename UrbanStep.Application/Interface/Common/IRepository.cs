@@ -20,5 +20,9 @@ namespace UrbanStep.Application.Interface.Common
         );
 
         Task<int> SaveChangesAsync(CancellationToken ct = default);
+
+
+        //Hàm remove những token đã hết hạn khi login
+        void RemoveRange(IEnumerable<TEntity> entities);
     }
 }

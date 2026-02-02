@@ -4,7 +4,7 @@ using UrbanStep.Application.UseCaseDTO.Account_DTO;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.GetAccountByID;
 using UrbanStep.Domain.Entity.EAccount;
 
-namespace UrbanStep.Application.Usecase.Account_UC
+namespace UrbanStep.Application.Usecase.Account_UC.CRUD
 {
     public sealed class GetAccountById_UC
     {

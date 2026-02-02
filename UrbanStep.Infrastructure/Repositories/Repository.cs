@@ -1,10 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Linq.Expressions;
-using System.Text;
-using System.Threading.Tasks;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Infrastructure.Persistence;
 
@@ -46,5 +41,10 @@ namespace UrbanStep.Infrastructure.Repositories
 
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
             => _db.SaveChangesAsync(ct);
+
+        public void RemoveRange(IEnumerable<TEntity> entities)
+        {
+            _db.RemoveRange(entities);
+        }
     }
 }

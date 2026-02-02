@@ -11,6 +11,9 @@ using UrbanStep.Application.Sercurity.JWT.Extensions;
 using UrbanStep.Application.Sercurity.JWT.Interface;
 using UrbanStep.Application.Sercurity.JWT.Respository;
 using UrbanStep.Application.Usecase.Account_UC;
+using UrbanStep.Application.Usecase.Account_UC.Auth;
+using UrbanStep.Application.Usecase.Account_UC.Block;
+using UrbanStep.Application.Usecase.Account_UC.CRUD;
 using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
@@ -27,6 +30,9 @@ using UrbanStep.Infrastructure.AI;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
+using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
+using UrbanStep.Application.Services.Facebook.Interfaces;
+using UrbanStep.Application.Services.Facebook;
 
 namespace UrbanStep.Infrastructure
 {
@@ -78,11 +84,23 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetAccountById_UC>();
             services.AddScoped<GetAccountsByRole_UC>();
             services.AddScoped<GetAllAccounts_UC>();
-            services.AddScoped<Login_UC>();
-            services.AddScoped<Refresh_UC>();
-            services.AddScoped<Register_UC>();
             services.AddScoped<LockAccountUseCase>();
             services.AddScoped<UnlockAccountUseCase>();
+
+            //Authorization
+            services.AddScoped<GoogleLogin_UC>();
+           
+            services.AddScoped<Register_UC>();
+            services.AddScoped<Login_UC>();
+            services.AddScoped<Refresh_UC>();
+            services.AddScoped<Logout_UC>();
+
+            services.AddHttpClient();
+            services.AddScoped<IFacebookAuthService, FacebookAuthService>();
+            services.AddScoped<FacebookLogin_UC>();
+            //Patterm
+            services.AddSingleton<AccountFactory>();
+
 
 
             //Role
@@ -189,9 +207,7 @@ namespace UrbanStep.Infrastructure
  *      git fetch
  *      git pull
  *
-dotnet ef migrations add ThemJWTvaCacTableLienQuan ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
-
-
+dotnet ef migrations add ChinhSuaBangAccountDeLoginFbLan2 ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
 
 
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep

@@ -9,3 +9,14 @@ export const registerApi = async (data) => {
     // data bao gồm: UserName, Email, Password, phone, address, Date...
     return await axios.post('/auth/Register', data);
 };
+
+
+// api/auth.js
+export const googleLoginApi = async (idToken) => {
+    // Truyền idToken xuống backend theo đúng DTO GoogleLoginRequest
+    return await axios.post('/auth/google-login', { idToken });
+};
+
+export const logoutApi = async () => {
+    return await axios.post('/auth/logout');
+};

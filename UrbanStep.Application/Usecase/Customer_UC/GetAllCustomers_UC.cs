@@ -16,12 +16,11 @@ namespace UrbanStep.Application.Usecase.Customer_UC
 
         public async Task<IReadOnlyList<CustomerOutputDTO>> HandleAsync(CancellationToken ct = default)
         {
+            // Rank nằm trong Customer rồi, không cần Include nữa
             var list = await _repo.Query(asNoTracking: true)
-                .Include(x => x.CustomerProperty) // <--- BẮT BUỘC THÊM: Để lấy thông tin Rank
                 .OrderByDescending(x => x.CustomerID)
                 .ToListAsync(ct);
 
-            // Map ở Client side (trong bộ nhớ) để tránh lỗi EF Core không dịch được hàm ToResult
             return list.Select(x => x.ToResult()).ToList();
         }
     }

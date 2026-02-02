@@ -1,10 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UrbanStep.Domain.Entity.Token;
 
 namespace UrbanStep.Infrastructure.Persistence.Configuration
@@ -22,7 +17,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
 
             // Setup khóa ngoại với Account
             builder.HasOne(x => x.Account)
-                   .WithMany() // Hoặc .WithMany(a => a.RefreshTokens) nếu bên Account có list
+                   .WithMany(a => a.RefreshTokens) // Hoặc .WithMany(a => a.RefreshTokens) nếu bên Account có list
                    .HasForeignKey(x => x.AccountId)
                    .OnDelete(DeleteBehavior.Cascade);
         }

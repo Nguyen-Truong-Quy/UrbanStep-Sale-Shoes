@@ -4,6 +4,7 @@ import {
   Typography, Avatar, Divider, IconButton, useTheme, useMediaQuery, Tooltip
 } from '@mui/material';
 
+import useLogout from '../hooks/useLogout';
 // Import Icons từ MUI
 import DashboardIcon from '@mui/icons-material/Dashboard'; 
 import CategoryIcon from '@mui/icons-material/Category';     
@@ -21,9 +22,10 @@ import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 // Định nghĩa độ rộng
 const DRAWER_WIDTH_EXPANDED = 280;
 const DRAWER_WIDTH_COLLAPSED = 88;
-
 const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
   const theme = useTheme();
+  const logout = useLogout();
+
   // Kiểm tra màn hình Desktop (lg trở lên)
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   
@@ -219,25 +221,30 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
           )}
         </Box>
 
-        <Tooltip title={(isDesktop && isCollapsed) ? "Đăng xuất" : ""} placement="right">
-            <IconButton 
-                color="error" 
-                sx={{ 
-                    width: '100%',
-                    borderRadius: 2,
-                    bgcolor: (isDesktop && isCollapsed) ? 'transparent' : '#fff1f2',
-                    '&:hover': { bgcolor: '#ffe4e6' },
-                    justifyContent: (isDesktop && isCollapsed) ? 'center' : 'flex-start',
-                    gap: 2,
-                    px: 2
-                }}
-            >
-                <LogoutIcon sx={{ fontSize: 20 }}/>
-                {(!isDesktop || !isCollapsed) && (
-                    <Typography variant="body2" fontWeight={600} sx={{ color: '#e11d48' }}>Đăng xuất</Typography>
-                )}
-            </IconButton>
-        </Tooltip>
+            <Tooltip title={(isDesktop && isCollapsed) ? "Đăng xuất" : ""} placement="right">
+             <IconButton 
+                      onClick={logout}
+                      color="error" 
+                      sx={{ 
+                          width: (isDesktop && isCollapsed) ? 48 : '100%', // Thu gọn thì để 48px
+                          height: 48,
+                          mx: 'auto', // Căn giữa khi thu gọn
+                          borderRadius: 2,
+                          bgcolor: (isDesktop && isCollapsed) ? 'transparent' : '#fff1f2',
+                          '&:hover': { bgcolor: '#ffe4e6' },
+                          justifyContent: (isDesktop && isCollapsed) ? 'center' : 'flex-start',
+                          gap: 2,
+                          px: (isDesktop && isCollapsed) ? 0 : 2
+                      }}
+                  >
+                      <LogoutIcon sx={{ fontSize: 20 }}/>
+                      {(!isDesktop || !isCollapsed) && (
+                          <Typography variant="body2" fontWeight={600} sx={{ color: '#e11d48' }}>
+                              Đăng xuất
+                          </Typography>
+                      )}
+                  </IconButton>
+            </Tooltip>
       </Box>
     </Box>
   );

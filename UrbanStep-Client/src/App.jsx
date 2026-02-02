@@ -4,7 +4,6 @@ import { AuthProvider } from './Context/AuthProvider';
 
 //authu
 import LoginPage from './pages/Auth/LoginPage'; 
-import RegisterPage from './pages/Auth/RegisterPage'; 
 
 //Account
 import  CustomerManagement from './pages/Admin/Account/CustomerManagement'
@@ -18,6 +17,7 @@ import PersistLogin from './components/PersistLogin';
 import ProductVariantPage from './pages/Admin/Product/ProductVariantPage';   
 import VariantImagesPage from './pages/Admin/Product/VariantImagesPage';
 import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
+import { Login } from '@mui/icons-material';
 
   
 
@@ -30,9 +30,11 @@ export default function App() {
           
           <Routes>
              {/* Default = LoginPage */}
-            <Route path="/" element={<LoginPage />} />
 
-            <Route path="/register" element={<RegisterPage />} />
+             <Route path="/" element={<LoginPage />} />ư
+
+            <Route path="/login" element={<LoginPage />} />
+
             
             <Route element = {<PersistLogin/>}>
 

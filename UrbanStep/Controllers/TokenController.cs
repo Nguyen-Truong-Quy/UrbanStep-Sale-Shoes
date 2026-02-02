@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using UrbanStep.Application.Usecase.Account_UC;
+using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 
 namespace UrbanStep.Controllers
