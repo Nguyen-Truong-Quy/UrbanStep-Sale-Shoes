@@ -1,4 +1,5 @@
-﻿using UrbanStep.Domain.Entity.ECustomer;
+﻿using System.ComponentModel.DataAnnotations.Schema;
+using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.Token;
 
 namespace UrbanStep.Domain.Entity.EAccount
@@ -6,16 +7,19 @@ namespace UrbanStep.Domain.Entity.EAccount
     public class Account
     {
         public int IDAccount { get; set; }
-        public string Email { get; set; }
+        public string? Email { get; set; }
         public string? Pass { get; set; }
+
+        public string? username { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public int IDRole { get; set; }
-        public string? GoogleId { get; set; }
+
+
+       public string? GoogleId { get; set; }
 
         public string AuthProvider { get; set; } = "Local";
-
 
         public bool IsLocked { get; set; } = false;
 
@@ -41,11 +45,11 @@ namespace UrbanStep.Domain.Entity.EAccount
         public virtual ICollection<AccountBlock> AccountBlocks { get; set; } = new List<AccountBlock>();
         public virtual ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
-        public static Account Create(string email, string pass, int idRole, DateTime CreatedAt, string provider = "Local", string? googleId = null)
+        public static Account Create(string userName, string pass, int idRole, DateTime CreatedAt, string provider = "Local", string? googleId = null)
         {
             return new Account
             {
-                Email = email,
+                username = userName,
                 Pass = pass,
                 IDRole = idRole,
                 CreatedAt = CreatedAt,

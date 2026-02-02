@@ -17,7 +17,6 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
 
             //property
             e.Property(x => x.Email)
-                    .IsRequired()
                     .HasMaxLength(150);
 
                 e.Property(x => x.Pass)
@@ -41,6 +40,11 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
 
             e.Property(x => x.LockUpdatedBy)
               .HasColumnType("int");
+
+            e.Property(x => x.username)
+                .HasColumnType("varchar")
+                .HasMaxLength(500);
+                
 
 
 

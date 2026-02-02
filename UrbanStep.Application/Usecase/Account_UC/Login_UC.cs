@@ -32,7 +32,7 @@ namespace UrbanStep.Application.Usecase.Account_UC
         {
             var account = await _repoAccount.Query(asNoTracking: true)
                 .Include(x => x.Role)
-                .FirstOrDefaultAsync(x => x.Email == input.Email, ct);
+                .FirstOrDefaultAsync(x => x.username == input.userName, ct);
 
             if (account == null || account.Pass != input.Password)
                 throw new KeyNotFoundException("Tài khoản hoặc mật khẩu không chính xác.");

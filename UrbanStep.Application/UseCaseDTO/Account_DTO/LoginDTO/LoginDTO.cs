@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO
 {
-    public record LoginInputDTO(string Email, string Password);
+    public record LoginInputDTO(string userName, string Password);
 
    
     public record LoginOutputDTO(
@@ -14,7 +14,7 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO.LoginDTO
         string RefreshTokenRaw,
         DateTime RefreshExpiresAt,
         int AccountId,
-        string Email,
+        string userName,
         string RoleName
     );
 }
