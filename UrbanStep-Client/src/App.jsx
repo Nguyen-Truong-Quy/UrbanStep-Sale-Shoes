@@ -34,8 +34,7 @@ export default function App() {
              <Route path="/" element={<LoginPage />} />ư
 
             <Route path="/login" element={<LoginPage />} />
-
-            
+      
             <Route element = {<PersistLogin/>}>
 
                 {/* Admin Route Path*/}
