@@ -6,8 +6,6 @@ using UrbanStep.Application.Interface.Upload_File;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
-using UrbanStep.Application.Services.Facebook;
-using UrbanStep.Application.Services.Facebook.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +38,7 @@ builder.Services.AddSwaggerGen(option =>
         }
     });
 });
+
 
 // 2. Đăng ký Infrastructure 
 // (Hàm này giờ đã bao gồm cả DB, JWT Authentication, VNPAY, AI...)

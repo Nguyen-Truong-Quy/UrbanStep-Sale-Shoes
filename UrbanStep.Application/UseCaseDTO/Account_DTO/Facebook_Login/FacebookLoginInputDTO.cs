@@ -2,7 +2,6 @@
 {
     public class FacebookLoginInputDTO
     {
-        
         // Chỉ nhận đúng cái chìa khóa này
         public string AccessToken { get; set; }
     }

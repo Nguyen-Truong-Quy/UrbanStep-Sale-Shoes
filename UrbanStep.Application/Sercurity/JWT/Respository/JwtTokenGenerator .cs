@@ -55,6 +55,7 @@ namespace UrbanStep.Application.Sercurity.JWT.Respository
         public JwtGenResult GenerateWithJti(Account account)
         {
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_opt.Key));
+
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             var roleName = account.Role?.TenRole ?? "Customer";
@@ -65,13 +66,23 @@ namespace UrbanStep.Application.Sercurity.JWT.Respository
             {
                 new Claim(JwtRegisteredClaimNames.Sub, account.IDAccount.ToString()),
                 new Claim(ClaimTypes.NameIdentifier, account.IDAccount.ToString()),
-                new Claim(ClaimTypes.Email, account.Email),
                 new Claim(ClaimTypes.Role, roleName),
                 new Claim("rid", account.IDRole.ToString()),
 
-                // ✅ thêm jti
                 new Claim(JwtRegisteredClaimNames.Jti, jti)
             };
+
+            // 2. Kiểm tra và thêm Claim Email (nếu có)
+            if (!string.IsNullOrEmpty(account.Email))
+            {
+                claims.Add(new Claim(ClaimTypes.Email, account.Email));
+            }
+
+            // 3. Kiểm tra và thêm Claim Username (nếu có)
+            if (!string.IsNullOrEmpty(account.username))
+            {
+                claims.Add(new Claim(ClaimTypes.UserData, account.username));
+            }
 
             var token = new JwtSecurityToken(
                 issuer: _opt.Issuer,

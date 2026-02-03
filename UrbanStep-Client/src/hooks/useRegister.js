@@ -12,7 +12,7 @@ const useRegister = () => {
 
     // Form Data tổng hợp
     const [formData, setFormData] = useState({
-        email: '',
+        accountName: '',
         password: '',
         confirmPassword: '',
         userName: '', // Map với Customer Name
@@ -28,9 +28,14 @@ const useRegister = () => {
     // Chuyển sang bước 2 (Validate sơ bộ)
     const nextStep = () => {
         setError('');
-        if (!formData.email || !formData.password || !formData.confirmPassword) {
+        if (!formData.accountName || !formData.password || !formData.confirmPassword) {
             setError('Vui lòng điền đầy đủ thông tin tài khoản');
             return;
+        }
+        // Kiểm tra Username có dấu cách không (UX tốt)
+        if (formData.accountName.includes(' ')) {
+             setError('Username không được chứa khoảng trắng');
+             return;
         }
         if (formData.password !== formData.confirmPassword) {
             setError('Mật khẩu nhập lại không khớp');
@@ -48,13 +53,20 @@ const useRegister = () => {
         try {
             // Chuẩn bị payload đúng với DTO Backend
             const payload = {
-                UserName: formData.userName,
-                Email: formData.email,
-                Password: formData.password,
+                // 1. userName: Tên đăng nhập (lấy từ Step 1)
+                userName: formData.accountName.trim(), 
+
+                // 2. password: Mật khẩu
+                password: formData.password,
+
+                // 3. customerName: Tên hiển thị (lấy từ Step 2 - Full Name)
+                customerName: formData.userName.trim(), 
+
+                // 4. Các trường phụ
                 address: formData.address,
                 phone: formData.phone,
-                Date: formData.date ? new Date(formData.date).toISOString() : null,
-                Description_User: "New User Registration" // Mặc định hoặc cho nhập thêm
+                description_User: "New User", 
+                date: formData.date ? new Date(formData.date).toISOString() : new Date().toISOString()
             };
 
             await registerApi(payload);
@@ -74,16 +86,7 @@ const useRegister = () => {
         }
     };
 
-    return { 
-        step, 
-        formData, 
-        error, 
-        isLoading, 
-        handleChange, 
-        nextStep, 
-        prevStep, 
-        register 
-    };
+    return { step, formData, error, isLoading, handleChange, nextStep, prevStep, register };
 };
 
 export default useRegister;

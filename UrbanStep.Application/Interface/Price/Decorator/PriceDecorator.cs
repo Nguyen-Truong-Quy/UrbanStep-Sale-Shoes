@@ -2,7 +2,7 @@
 {
     public abstract class PriceDecorator : IPriceCalculator
     {
-        protected readonly IPriceCalculator _inner;
+        protected readonly IPriceCalculator _inner; 
         protected PriceDecorator(IPriceCalculator inner)
         {
             _inner = inner;

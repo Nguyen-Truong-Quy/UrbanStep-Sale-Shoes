@@ -1,7 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-using UrbanStep.Domain.Entity.EAccount; // Nhớ using Enum
-
-namespace UrbanStep.Application.UseCaseDTO.Account_DTO
+﻿namespace UrbanStep.Application.UseCaseDTO.Account_DTO
 {
     public sealed record AccountOutputDTO(
         int IDAccount,

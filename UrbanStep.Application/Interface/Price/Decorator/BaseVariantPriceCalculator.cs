@@ -10,7 +10,6 @@ namespace UrbanStep.Application.Interface.Price.Decorator
         {
             _entity = entity;
         }
-
         public decimal CalculatePrice()
         {
             // Giá gốc = Giá niêm yết - Giảm giá cứng trong DB
