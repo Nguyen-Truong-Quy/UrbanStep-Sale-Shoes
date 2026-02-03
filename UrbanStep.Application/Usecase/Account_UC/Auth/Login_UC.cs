@@ -33,8 +33,9 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
             var account = await _repoAccount.Query(asNoTracking: true)
                 .Include(x => x.Role)
                 .FirstOrDefaultAsync(x => x.username == input.userName, ct);
+            
 
-            if (account == null || account.Pass != input.Password)
+            if (account == null || account.Pass != Sha256(input.Password))
                 throw new KeyNotFoundException("Tài khoản hoặc mật khẩu không chính xác.");
 
 
@@ -74,7 +75,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                 rawRefresh,
                 refreshEntity.ExpiryDate,
                 account.IDAccount,
-                account.Email,
+                account.username,
                 account.Role?.TenRole ?? "Customer"
             );
         }
