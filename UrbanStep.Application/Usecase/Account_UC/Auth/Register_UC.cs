@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using UrbanStep.Application.Interface.Common;
@@ -60,7 +61,8 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
 
             //4) Mapper 
-            var account = Account.Create(userName, PasswordHash,2, now);
+
+            var account = _accountFactory.Create(LoginMethodName.Local,userName, PasswordHash,2,null);
 
 
             var customer = Customer.create(

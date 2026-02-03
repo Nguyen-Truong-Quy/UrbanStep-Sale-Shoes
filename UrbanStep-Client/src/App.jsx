@@ -18,6 +18,7 @@ import ProductVariantPage from './pages/Admin/Product/ProductVariantPage';
 import VariantImagesPage from './pages/Admin/Product/VariantImagesPage';
 import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
 import { Login } from '@mui/icons-material';
+import RegisterPage from './pages/Auth/RegisterPage';
 
   
 
@@ -31,10 +32,12 @@ export default function App() {
           <Routes>
              {/* Default = LoginPage */}
 
-             <Route path="/" element={<LoginPage />} />ư
+            <Route path="/" element={<LoginPage />} />
 
             <Route path="/login" element={<LoginPage />} />
-      
+
+            <Route path="/register" element={<RegisterPage />} />
+            
             <Route element = {<PersistLogin/>}>
 
                 {/* Admin Route Path*/}

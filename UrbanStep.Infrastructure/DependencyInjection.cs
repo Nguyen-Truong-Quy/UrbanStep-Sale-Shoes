@@ -98,6 +98,8 @@ namespace UrbanStep.Infrastructure
             services.AddHttpClient();
             services.AddScoped<IFacebookAuthService, FacebookAuthService>();
             services.AddScoped<FacebookLogin_UC>();
+
+
             //Patterm
             services.AddSingleton<AccountFactory>();
 

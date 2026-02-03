@@ -39,6 +39,7 @@ builder.Services.AddSwaggerGen(option =>
     });
 });
 
+
 // 2. Đăng ký Infrastructure 
 // (Hàm này giờ đã bao gồm cả DB, JWT Authentication, VNPAY, AI...)
 builder.Services.AddInfrastructure(builder.Configuration);
