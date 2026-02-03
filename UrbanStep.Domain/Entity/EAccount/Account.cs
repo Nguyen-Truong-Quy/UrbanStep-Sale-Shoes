@@ -38,7 +38,8 @@ namespace UrbanStep.Domain.Entity.EAccount
         public virtual ICollection<AccountBlock> AccountBlocks { get; set; } = new List<AccountBlock>();
         public virtual ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
-        public static Account Create(string userName, string pass, int idRole, DateTime CreatedAt, string provider = "Local", string? googleId = null)
+        // Change 'string provider' to 'LoginMethodName provider'
+        public static Account Create(string userName, string pass, int idRole, DateTime CreatedAt, LoginMethodName provider = LoginMethodName.Local, string? googleId = null)
         {
             return new Account
             {
@@ -46,7 +47,7 @@ namespace UrbanStep.Domain.Entity.EAccount
                 Pass = pass,
                 IDRole = idRole,
                 CreatedAt = CreatedAt,
-                AuthProvider = provider,
+                AuthProvider = provider, // Now types match (Enum to Enum)
                 GoogleId = googleId
             };
         }
