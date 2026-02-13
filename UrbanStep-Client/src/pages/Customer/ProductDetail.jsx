@@ -6,17 +6,14 @@ import Footer from "../../components/Footer";
 
 import useProducts from "../../hooks/useProducts";
 
-// APIs
 import productVariantsApi from "../../api/productVariants";
 import { getImagesByVariantId } from "../../api/variantImages";
 import variantPricesApi from "../../api/variantPrices";
 
-// Icons
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import InventoryIcon from "@mui/icons-material/Inventory";
 
-// 🔥 IMPORTANT — same as Admin page
 const API_HOST = "http://localhost:5000/";
 
 export default function CustomerProductDetail() {
@@ -35,7 +32,6 @@ export default function CustomerProductDetail() {
   const [price, setPrice] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // ---------- Helpers ----------
   const resolveImageUrl = (url) => {
     if (!url) return "";
     return url.startsWith("http") ? url : `${API_HOST}${url}`;
@@ -51,7 +47,6 @@ export default function CustomerProductDetail() {
     });
   };
 
-  // ---------- Load product ----------
   useEffect(() => {
     if (!products || products.length === 0) return;
 
@@ -59,7 +54,6 @@ export default function CustomerProductDetail() {
     setProduct(found || null);
   }, [products, productId]);
 
-  // ---------- Load variants ----------
   useEffect(() => {
     if (!productId) return;
 
@@ -74,21 +68,18 @@ export default function CustomerProductDetail() {
     loadVariants();
   }, [productId]);
 
-  // ---------- Load images + price when variant changes ----------
   useEffect(() => {
     if (!activeVariant) return;
 
     const loadVariantData = async () => {
       setLoading(true);
 
-      // Images
       const imgs = await getImagesByVariantId(activeVariant.id);
       const sortedImgs = [...imgs].sort((a, b) => a.sortOrder - b.sortOrder);
 
       setImages(sortedImgs);
       setActiveImage(sortedImgs[0] || null);
 
-      // Prices
       const priceRes = await variantPricesApi.getAllByVariantId(
         activeVariant.id
       );
