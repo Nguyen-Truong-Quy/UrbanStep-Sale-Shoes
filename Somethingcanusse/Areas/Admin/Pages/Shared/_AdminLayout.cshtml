@@ -1,0 +1,303 @@
+﻿@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Admin</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <style>
+        .sidebar-transition {
+            transition: transform 0.3s ease-in-out;
+        }
+
+        /* Navigation Styles */
+        .nav-item {
+            color: rgba(255,255,255,0.8);
+            position: relative;
+        }
+
+            .nav-item:hover {
+                background-color: rgba(255,255,255,0.1);
+                color: white;
+                transform: translateX(4px);
+            }
+
+            .nav-item.active {
+                background-color: rgba(255,255,255,0.15);
+                color: white;
+                font-weight: 600;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            }
+
+                .nav-item.active::before {
+                    content: '';
+                    position: absolute;
+                    left: 0;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    width: 4px;
+                    height: 60%;
+                    background-color: white;
+                    border-radius: 0 2px 2px 0;
+                }
+
+            .nav-item .icon-container {
+                transition: all 0.2s ease;
+            }
+
+            .nav-item:hover .icon-container {
+                transform: scale(1.1);
+            }
+
+            .nav-item.active .icon-container {
+                transform: scale(1.1);
+            }
+    </style>
+</head>
+
+<body class="bg-gray-100 text-gray-900">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <div id="sidebar" class="text-white w-64 sidebar-transition fixed inset-y-0 left-0 z-50 lg:translate-x-0 -translate-x-full flex flex-col" style="background-color: #002D6A;">
+            <!-- Profile Section -->
+            <div class="p-6 border-b" style="border-color: rgba(255,255,255,0.2);">
+                <div class="flex flex-col items-center">
+                    @using System.Security.Claims
+                    @{
+                        var email = User.FindFirst(ClaimTypes.Email)?.Value ?? User.Identity?.Name ?? "Admin";
+                        var roleName = User.FindFirst(ClaimTypes.Role)?.Value ?? "Admin";
+                        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                        var badgeText = string.IsNullOrWhiteSpace(email) ? "A" : email.Trim()[0].ToString().ToUpper();
+                    }
+                    <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-3">
+                        <span class="text-2xl font-bold" style="color: #002D6A;">@badgeText</span>
+                    </div>
+
+                    @* Role Login Admin *@
+                    <h3 class="text-lg font-semibold">@roleName</h3>
+
+                    @* Email Admin Login *@
+                    <p class="text-sm text-center break-words" style="color: rgba(255,255,255,0.7);">@email</p>
+
+                    @* Edit Profile Admin *@
+                    <a href="#" class="text-sm hover:text-white flex items-center mt-2 transition-colors" style="color: rgba(255,255,255,0.7);">
+                        <i class="fas fa-edit mr-1"></i>
+                        Chỉnh sửa thông tin
+                    </a>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="mt-6 flex-1">
+                <ul class="space-y-1 px-4">
+
+                    <!-- Product Management -->
+                    <li>
+                        <a asp-area="Admin" asp-controller="Product" asp-action="Index"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="products">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-box text-lg"></i>
+                            </div>
+                            <span class="font-medium">Products</span>
+                        </a>
+                    </li>
+
+                    <!-- Create Product -->
+                    <li>
+                        <a asp-area="Admin" asp-page="/Product/Create"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="create-product">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-plus-circle text-lg"></i>
+                            </div>
+                            <span class="font-medium">Create Product</span>
+                        </a>
+                    </li>
+
+                    @* Danh sách sản phẩm có Status IsDelete = true *@
+                    <li>
+                        <a asp-area="Admin" asp-controller="Product" asp-action="DanhSachSanPhamXoa"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="deleted-products">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-trash-alt text-lg"></i>
+                            </div>
+                            <span class="font-medium">Delete Product</span>
+                        </a>
+                    </li>
+
+
+                    <!-- Accessories -->
+                    <li>
+                        <a asp-area="Admin" asp-page="/Accessories/Index"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="accessories">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-puzzle-piece text-lg"></i>
+                            </div>
+                            <span class="font-medium">Accessories</span>
+                        </a>
+                    </li>
+
+                    <!-- Providers -->
+                    <li>
+                        <a asp-area="Admin" asp-controller="Provider" asp-action="Index"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="providers">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-truck text-lg"></i>
+                            </div>
+                            <span class="font-medium">Providers</span>
+                        </a>
+                    </li>
+
+
+                    <!-- Orders -->
+                    <li>
+                        <a asp-area="Admin" asp-page="/Orders/Index"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="orders">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-receipt text-lg"></i>
+                            </div>
+                            <span class="font-medium">Orders</span>
+                        </a>
+                    </li>
+
+                    <!-- Thống kê doanh thu -->
+                    <li>
+                        <a asp-area="Admin" asp-controller="Statistics" asp-action="StatictistHome"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="statistics">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-chart-bar text-lg"></i>
+                            </div>
+                            <span class="font-medium">Thống kê</span>
+                        </a>
+                    </li>
+
+                    <!-- Accounts -->
+                    <li>
+                        <a asp-area="Admin" asp-controller="Accounts" asp-action="Index"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="accounts">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-users text-lg"></i>
+                            </div>
+                            <span class="font-medium">Accounts</span>
+                        </a>
+                    </li>
+
+                    <!-- Account Block Management -->
+                    <li>
+                        <a asp-area="Admin" asp-controller="AccountBlocks" asp-action="IndexAccountBlocks"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200" data-page="accountblock">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-ban text-lg"></i>
+                            </div>
+                            <span class="font-medium">Account Block</span>
+                        </a>
+                    </li>
+
+                    @* Home Page Customer *@
+                    <li>
+                        <a asp-area="" asp-controller="Home" asp-action="Index"
+                           class="nav-item flex items-center px-4 py-3 rounded-lg transition-all duration-200"
+                           data-page="customer-home">
+                            <div class="icon-container w-8 h-8 flex items-center justify-center mr-3">
+                                <i class="fas fa-home text-lg"></i>
+                            </div>
+                            <span class="font-medium">Trang Khách hàng</span>
+                        </a>
+                    </li>
+
+                </ul>
+            </nav>
+
+            <!-- Logout Section -->
+            <div class="p-4 border-t" style="border-color: rgba(255,255,255,0.2);">
+                <form asp-controller="Account" asp-action="Logout" method="post" class="w-full">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="w-full flex items-center px-4 py-3 text-white rounded-lg transition-colors hover:bg-white/10" style="color: rgba(255,255,255,0.8);">
+                        <i class="fas fa-sign-out-alt mr-3"></i>
+                        <span>Đăng xuất</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 lg:ml-64">
+            <!-- Mobile menu button (only visible on mobile) -->
+            <div class="lg:hidden fixed top-4 left-4 z-50">
+                <button id="mobile-menu-btn" class="text-white bg-blue-600 p-3 rounded-lg shadow-lg hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Main Content -->
+            <main class="p-6">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <!-- Mobile overlay -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden hidden"></div>
+
+    <script>
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const mobileOverlay = document.getElementById('mobile-overlay');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+            mobileOverlay.classList.toggle('hidden');
+        });
+
+        mobileOverlay.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            mobileOverlay.classList.add('hidden');
+        });
+
+        // Close sidebar on window resize to desktop
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                sidebar.classList.remove('-translate-x-full');
+                mobileOverlay.classList.add('hidden');
+            }
+        });
+
+
+        // Active navigation state
+        function setActiveNavigation() {
+            const currentPath = window.location.pathname;
+            const navItems = document.querySelectorAll('.nav-item');
+
+            // Remove active class from all items
+            navItems.forEach(item => {
+                item.classList.remove('active');
+            });
+
+            // Set active class based on current path
+            navItems.forEach(item => {
+                const href = item.getAttribute('href');
+                if (href && currentPath.includes(href.replace('/Admin', ''))) {
+                    item.classList.add('active');
+                }
+            });
+
+            // Special cases for exact matches
+            if (currentPath === '/Admin/AdminHome/AdminLayout' || currentPath === '/Admin') {
+                const dashboardItem = document.querySelector('[data-page="dashboard"]');
+                if (dashboardItem) dashboardItem.classList.add('active');
+            }
+        }
+
+        // Set active navigation on page load
+        setActiveNavigation();
+    </script>
+
+    @RenderSection("Scripts", required: false)
+</body>
+
+</html>

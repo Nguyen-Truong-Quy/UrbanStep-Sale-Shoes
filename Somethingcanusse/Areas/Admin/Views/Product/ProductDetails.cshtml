@@ -1,0 +1,263 @@
+﻿@model ComputerSalesProject_MVC.Areas.Admin.Models.ProductVM.ProductDetailsVM
+
+@{
+    ViewData["Title"] = "Chi tiết sản phẩm";
+    Layout = "/Areas/Admin/Pages/Shared/_AdminLayout.cshtml";
+}
+
+<div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+    <!-- 🟦 Header -->
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Chi tiết sản phẩm</h1>
+            <p class="mt-1 text-sm text-gray-500">Quản lý thông tin sản phẩm và các biến thể</p>
+        </div>
+        <a asp-action="Index" class="inline-flex items-center px-4 py-2 rounded-lg transition-colors text-white"
+           style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+            <i class="fas fa-arrow-left mr-2"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    <!-- 🧩 Product Info -->
+    <div class="bg-white shadow-lg rounded-xl overflow-hidden mb-6">
+        <div class="px-6 py-4 cursor-pointer hover:opacity-90 transition-opacity"
+             style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);"
+             onclick="toggleSection('productInfo')">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fas fa-box"></i> Thông tin sản phẩm
+                </h2>
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold @(Model.Status.ToString() == "Active" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800")">
+                        @Model.Status
+                    </span>
+                    <i class="fas fa-chevron-down text-white transition-transform duration-500 transform" id="productInfo-icon"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="collapse-content" id="productInfo-content">
+            <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <div><label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Tên sản phẩm</label><p class="text-lg font-medium text-gray-900">@Model.ShortDescription</p></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Mã sản phẩm</label><p class="text-base text-gray-700">#@Model.ProductID</p></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 uppercase mb-1">SKU</label><p class="text-base font-mono text-gray-700">@Model.SKU</p></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Slug</label><p class="text-base font-mono text-gray-700 break-all">@Model.Slug</p></div>
+                </div>
+                <div class="space-y-4">
+                    <div><label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Nhà cung cấp</label><p><i class="fas fa-truck mr-2" style="color: #002D6A;"></i>@Model.ProviderName</p></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Phụ kiện</label><p><i class="fas fa-puzzle-piece mr-2" style="color: #002D6A;"></i>@Model.AccessoriesName</p></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Mô tả ngắn</label><p class="text-base text-gray-700">@Model.ShortDescription</p></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Tổng số biến thể</label><p><i class="fas fa-layer-group mr-2" style="color: #002D6A;"></i>@Model.Variants.Count biến thể</p></div>
+                </div>
+            </div>
+            <div class="mt-6 pt-6 border-t border-gray-200 flex flex-wrap gap-3 px-6">
+                <a asp-area="Admin" asp-controller="ProductVariant" asp-action="Index" asp-route-productId="@Model.ProductID"
+                   class="btn-primary"
+                   style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                    <i class="fas fa-eye mr-2"></i>Xem biến thể
+                </a>
+                <a asp-area="Admin" asp-controller="Product" asp-action="UpdateProduct" asp-route-id="@Model.ProductID"
+                   class="btn-primary"
+                   style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                    <i class="fas fa-edit mr-2"></i>Chỉnh sửa
+                </a>
+                <a asp-area="Admin" asp-controller="Product" asp-action="DeleteProduct" asp-route-id="@Model.ProductID"
+                   class="btn-primary bg-red-600 hover:bg-red-700">
+                    <i class="fas fa-trash-alt mr-2"></i>Xóa
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🟣 Variants -->
+    <div class="bg-white shadow-lg rounded-xl overflow-hidden mb-6">
+        <div class="px-6 py-4 rounded-t-xl flex justify-between items-center cursor-pointer hover:opacity-90 transition-opacity"
+             style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);"
+             onclick="toggleSection('variants')">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2"><i class="fas fa-layer-group"></i> Biến thể sản phẩm</h2>
+            <i class="fas fa-chevron-down text-white transition-transform duration-500 transform" id="variants-icon"></i>
+        </div>
+
+        <div class="collapse-content" id="variants-content">
+            <div class="p-6">
+                @if (Model.Variants != null && Model.Variants.Any())
+                {
+                    <div class="overflow-x-auto w-full">
+                        <table class="table-auto w-full border-collapse divide-y divide-gray-200">
+                            <thead class="text-white rounded-t-xl"
+                                   style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                                <tr>
+                                    <th class="th">#</th>
+                                    <th class="th">Tên biến thể</th>
+                                    <th class="th">SKU</th>
+                                    <th class="th">Số lượng</th>
+                                    <th class="th">Trạng thái</th>
+                                    <th class="th text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var v in Model.Variants)
+                                {
+                                    <tr class="hover:bg-blue-50 transition-all">
+                                        <td class="td text-gray-900 font-semibold">#@v.Id</td>
+                                        <td class="td">@v.VariantName</td>
+                                        <td class="td font-mono bg-gray-50 px-2 py-1 rounded">@v.SKU</td>
+                                        <td class="td">@v.Quantity</td>
+                                        <td class="td">
+                                            <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold @(v.Status.ToString() == "Active" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")">@v.Status</span>
+                                        </td>
+                                        <td class="td text-right">
+                                            <a asp-area="Admin" asp-controller="ProductVariant" asp-action="Index" asp-route-productId="@Model.ProductID"
+                                               class="inline-flex items-center px-3 py-2 rounded-lg transition-colors"
+                                               style="background-color: rgba(2, 45, 106, 0.1); color: #002D6A;"
+                                               onmouseover="this.style.backgroundColor='rgba(2, 45, 106, 0.2)'"
+                                               onmouseout="this.style.backgroundColor='rgba(2, 45, 106, 0.1)'">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-12">
+                        <div class="mx-auto w-20 h-20 rounded-full flex items-center justify-center mb-4"
+                             style="background-color: rgba(2, 45, 106, 0.1);">
+                            <i class="fas fa-layer-group text-2xl" style="color: #002D6A;"></i>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">Chưa có biến thể</h3>
+                        <p class="text-gray-500 mb-6">Tạo biến thể để quản lý các phiên bản khác nhau của sản phẩm.</p>
+                        <a asp-area="Admin" asp-controller="Product" asp-action="CreateVariant" asp-route-productId="@Model.ProductID"
+                           class="btn-primary"
+                           style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                            <i class="fas fa-plus mr-2"></i> Tạo biến thể đầu tiên
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- 🟢 Overview -->
+    <div class="bg-white shadow-lg rounded-xl overflow-hidden">
+        <div class="px-6 py-4 rounded-t-xl flex justify-between items-center cursor-pointer hover:opacity-90 transition-opacity"
+             style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);"
+             onclick="toggleSection('overviews')">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2"><i class="fas fa-file-alt"></i> Product Overview</h2>
+            <i class="fas fa-chevron-down text-white transition-transform duration-500 transform" id="overviews-icon"></i>
+        </div>
+
+        <div class="collapse-content" id="overviews-content">
+            <div class="p-6">
+                @if (Model.ProductOverviews.Any())
+                {
+                    @foreach (var o in Model.ProductOverviews)
+                    {
+                        <div class="border border-gray-200 rounded-xl p-4 mb-4 hover:shadow-md transition-all">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-semibold text-gray-800">Overview #@o.ProductOverviewId</span>
+                                <span class="text-xs text-gray-400">@o.CreateDate.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                            <p class="text-gray-700 whitespace-pre-wrap">@o.TextContent</p>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-12">
+                        <div class="mx-auto w-20 h-20 rounded-full flex items-center justify-center mb-4"
+                             style="background-color: rgba(2, 45, 106, 0.1);">
+                            <i class="fas fa-file-alt text-2xl" style="color: #002D6A;"></i>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">Chưa có Product Overview</h3>
+                        <p class="text-gray-500 mb-6">Tạo overview để mô tả chi tiết sản phẩm.</p>
+                        <a asp-area="Admin" asp-controller="ProductOverviews" asp-action="ProductOverViewsCreate" asp-route-productId="@Model.ProductID"
+                           class="btn-primary"
+                           style="background: linear-gradient(135deg, #002D6A 0%, #0b2f63 100%);">
+                            <i class="fas fa-plus mr-2"></i> Tạo Overview
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .collapse-content {
+        max-height: 0;
+        opacity: 0;
+        overflow: hidden;
+        transform: translateY(-10px);
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+        .collapse-content.expanded {
+            max-height: 5000px;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.6rem 1.2rem;
+        color: white;
+        font-size: 0.9rem;
+        font-weight: 500;
+        border-radius: 0.5rem;
+        transition: all 0.2s;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+    .th {
+        padding: 0.75rem 1.5rem;
+        text-align: left;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+    }
+
+    .td {
+        padding: 0.75rem 1.5rem;
+        font-size: 0.875rem;
+        color: #374151;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        toggleSection("productInfo", true);
+    });
+
+    function toggleSection(id, forceOpen = false) {
+        const content = document.getElementById(id + "-content");
+        const icon = document.getElementById(id + "-icon");
+        if (!content || !icon) return;
+
+        const isExpanded = content.classList.contains("expanded");
+        if (forceOpen && !isExpanded) {
+            content.classList.add("expanded");
+            icon.style.transform = "rotate(180deg)";
+            return;
+        }
+
+        if (isExpanded) {
+            content.classList.remove("expanded");
+            icon.style.transform = "rotate(0deg)";
+        } else {
+            content.classList.add("expanded");
+            icon.style.transform = "rotate(180deg)";
+        }
+    }
+</script>

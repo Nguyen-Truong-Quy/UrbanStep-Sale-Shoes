@@ -1,0 +1,48 @@
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.vcxproj.user
+
+# VS / MSBuild cache
+*.dtbcache.v2
+
+# Build outputs
+[Bb]in/
+[Oo]bj/
+**/[Bb]in/
+**/[Oo]bj/
+
+# Publish outputs
+**/publish/
+**/Publish/
+*.publishproj
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# VS Code
+.vscode/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# App settings (secrets)
+appsettings.Development.json
+appsettings.*.Development.json
+appsettings.Local.json
+appsettings.*.Local.json
