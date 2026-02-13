@@ -20,6 +20,9 @@ import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
 import { Login } from '@mui/icons-material';
 import RegisterPage from './pages/Auth/RegisterPage';
 
+//Customer
+import CustomerHome from './pages/Customer/Home';
+import CustomerProductDetail from './pages/Customer/ProductDetail';
   
 
 export default function App() {
@@ -53,6 +56,11 @@ export default function App() {
                 <Route path="/admin-dashboard" element={<AdminDashboard />} />  
                
                 <Route path="/admin/customers" element={<CustomerManagement />} />
+
+                {/* CUSTOMER */}
+                <Route path="/home" element={<CustomerHome />} />
+
+                <Route path="/productdetail" element={<CustomerProductDetail />} />
 
             </Route>
 
