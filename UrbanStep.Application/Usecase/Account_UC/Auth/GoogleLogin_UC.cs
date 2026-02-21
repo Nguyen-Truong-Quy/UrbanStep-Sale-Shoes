@@ -40,133 +40,103 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
         public async Task<LoginOutputDTO> HandleAsync(GoogleLoginInputDTO input, CancellationToken ct)
         {
-            //kiểm tra tồn tại account theo Email
-            var account = await _repoAccount.Query()
-            .Include(x => x.Role)
-            .Include(x => x.Customer)
-            .FirstOrDefaultAsync(x => x.Email == input.Email, ct);
-
-            
-
-            string avatarUrl = input.AvatarUrl;
+            var email = input.Email.Trim().ToLowerInvariant();
 
             await _unitOfWork.BeginTransactionAsync(ct);
             try
             {
+                var account = await _repoAccount.Query()
+                    .Include(x => x.Role)
+                    .Include(x => x.Customer)
+                    .FirstOrDefaultAsync(x => x.Email == email, ct);
+
                 if (account == null)
                 {
                     account = _accountFactory.Create(
-                      LoginMethodName.Google,
-                        input.Email,
-                        null, // Pass null
-                        2, //enum ở đây là phương thức của google
-                        input.GoogleId 
-                     );
+                        LoginMethodName.Google,
+                        email,
+                        null,
+                        "abc_google",
+                        2,
+                        input.GoogleId
+                    );
 
-                    await _repoAccount.AddAsync(account);
-
+                    await _repoAccount.AddAsync(account, ct);
 
                     await _unitOfWork.SaveChangesAsync(ct);
 
-
-                    var accountid = account.IDAccount;
-
-
-                    //Tạo Customer kèm Avatar từ Google
                     var newCustomer = Customer.create(
                         img: input.AvatarUrl,
                         name: input.FullName,
                         description: "Google Login",
                         address: "Đang cập nhật",
-                        sdt: "02288",
+                        sdt: "",
                         date: DateTime.UtcNow,
                         idAccount: account.IDAccount
-                        
                     );
-
-                
 
                     await _repoCustomer.AddAsync(newCustomer, ct);
 
                     await _unitOfWork.SaveChangesAsync(ct);
-
-                    await _unitOfWork.CommitAsync(ct);
                 }
                 else
                 {
-                    // Kiểm tra logic Block/Lock
+                    // lock check 
                     if (account.IsLocked)
                     {
-                        // Trường hợp 1: Có thời hạn khóa và thời hạn đó CHƯA trôi qua (Vẫn còn bị khóa)
                         if (account.LockedUntilUtc.HasValue && account.LockedUntilUtc.Value > DateTime.UtcNow)
-                        {
-                            var reason = account.LockReason ?? "Vi phạm chính sách";
-                            var dateLocal = account.LockedUntilUtc.Value.ToLocalTime();
-                            throw new InvalidOperationException($"Tài khoản bị khóa đến {dateLocal}. Lý do: {reason}");
-                        }
+                            throw new InvalidOperationException("Tài khoản đang bị khóa.");
+                    }
 
-                        // Trường hợp 2: Có thời hạn khóa nhưng thời hạn ĐÃ trôi qua -> Tự động mở khóa (Self-healing)
-                        else if (account.LockedUntilUtc.HasValue && account.LockedUntilUtc.Value <= DateTime.UtcNow)
-                        {
-                            account.IsLocked = false;
-                            account.LockedUntilUtc = null;
-                            account.LockReason = null;
 
-                            // Không cần gọi SaveChanges ngay lập tức ở đây 
-                            // vì cuối hàm bạn đã có _unitOfWork.SaveChangesAsync(ct);
-                        }
-
-                        // Trường hợp 3: IsLocked = true nhưng LockedUntilUtc = null (Khóa vĩnh viễn)
-                        else
-                        {
-                            var reason = account.LockReason ?? "Vi phạm nghiêm trọng";
-                            throw new InvalidOperationException($"Tài khoản bị khóa vĩnh viễn. Lý do: {reason}");
-                        }
+                    // Link GoogleId nếu chưa có (Có thể đăng kí bằng Local sau đó link)
+                    if (string.IsNullOrEmpty(account.GoogleId))
+                    {
+                        account.GoogleId = input.GoogleId;
+                        await _unitOfWork.SaveChangesAsync(ct);
                     }
                 }
+
+                var jwt = _jwtGenerator.GenerateWithJti(account);
+                var rawRefresh = GenerateRefreshTokenString();
+                var refreshHash = Sha256(rawRefresh);
+
+                var refreshEntity = new RefreshToken
+                {
+                    Id = Guid.NewGuid(),
+                    JwtId = jwt.Jti,
+                    Token = refreshHash,
+                    CreationDate = DateTime.UtcNow,
+                    ExpiryDate = DateTime.UtcNow.AddDays(7),
+                    Used = false,
+                    Invalidated = false,
+                    AccountId = account.IDAccount
+                };
+
+                await _repoRefreshToken.AddAsync(refreshEntity, ct);
+
+                await _unitOfWork.SaveChangesAsync(ct);
+
+                await _unitOfWork.CommitAsync(ct);
+
+                return new LoginOutputDTO(
+                    AccessToken: jwt.AccessToken,
+                    RefreshTokenRaw: rawRefresh,
+                    RefreshExpiresAt: refreshEntity.ExpiryDate,
+                    AccountId: account.IDAccount,
+                    Email: account.Email,
+                    RoleName: account.Role?.TenRole ?? "Customer",
+                    Avatar: input.AvatarUrl
+                );
             }
-            catch(Exception)
+            catch
             {
-                _unitOfWork.RollbackAsync();
-            };
-            
-
-            var jwt = _jwtGenerator.GenerateWithJti(account);
-
-            //Tạo Refresh Token
-            var rawRefresh = GenerateRefreshTokenString();
-
-            var refreshHash = Sha256(rawRefresh);
-
-            //lưu thông tin vào bảng RefreshToken
-            var refreshEntity = new RefreshToken
-            {
-                Id = Guid.NewGuid(),
-                JwtId = jwt.Jti,
-                Token = refreshHash,
-                CreationDate = DateTime.UtcNow,
-                ExpiryDate = DateTime.UtcNow.AddDays(7),
-                Used = false,
-                Invalidated = false,
-                AccountId = account.IDAccount
-            };
-
-            await _repoRefreshToken.AddAsync(refreshEntity, ct);
-
-            //lưu toàn bộ vào db
-            await _unitOfWork.SaveChangesAsync(ct);
-
-            return new LoginOutputDTO(
-                AccessToken: jwt.AccessToken,
-                RefreshTokenRaw: rawRefresh,
-                RefreshExpiresAt: refreshEntity.ExpiryDate,
-                AccountId: account.IDAccount,
-                Email: account.Email,
-                RoleName: account.Role?.TenRole ?? "Customer",
-                Avatar: avatarUrl
-            );
-
+                await _unitOfWork.RollbackAsync(ct);
+                throw;
+            }
         }
+
+
         private string GenerateRefreshTokenString()
         {
             var randomNumber = new byte[32];

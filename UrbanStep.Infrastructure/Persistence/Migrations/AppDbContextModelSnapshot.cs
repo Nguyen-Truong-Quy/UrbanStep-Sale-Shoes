@@ -369,6 +369,59 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("Customer", (string)null);
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EOTP.OtpToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("ExpiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ResetTokenExpiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResetTokenHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("UsedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiredAtUtc");
+
+                    b.HasIndex("ResetTokenExpiredAtUtc");
+
+                    b.HasIndex("Email", "Purpose", "UsedAtUtc");
+
+                    b.ToTable("otp_tokens", (string)null);
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionalValue", b =>
                 {
                     b.Property<int>("Id")

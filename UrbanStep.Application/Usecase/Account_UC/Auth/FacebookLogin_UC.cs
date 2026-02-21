@@ -68,6 +68,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
                     account = _accountFactory.Create(
                         LoginMethodName.Facebook,
+                        "abc_fb",
                         emailToSave,
                         null,
                         2,

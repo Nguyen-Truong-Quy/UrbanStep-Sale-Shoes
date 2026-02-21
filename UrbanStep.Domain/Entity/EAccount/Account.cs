@@ -9,6 +9,7 @@ namespace UrbanStep.Domain.Entity.EAccount
         Local = 0,
         Google = 1,
         Facebook = 2,
+        LocalandGoogle=3,
     }
 
     public class Account

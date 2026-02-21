@@ -30,12 +30,20 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
         public async Task<LoginOutputDTO> HandleAsync(LoginInputDTO input, CancellationToken ct)
         {
-            var account = await _repoAccount.Query(asNoTracking: true)
-                .Include(x => x.Role)
-                .FirstOrDefaultAsync(x => x.username == input.userName, ct);
-            
+            var identifier = input.identifier.Trim().ToLowerInvariant();
 
-            if (account == null || account.Pass != Sha256(input.Password))
+
+            var account = await _repoAccount.Query(asNoTracking: false)
+                .Include(x => x.Role)
+                .FirstOrDefaultAsync(x =>
+                    (x.username != null && x.username.ToLower() == identifier) ||
+                    (x.Email != null && x.Email.ToLower() == identifier), ct);
+
+            if (string.IsNullOrEmpty(account.Pass))
+                throw new KeyNotFoundException("Tài khoản này đăng nhập bằng Google. Hãy dùng Google Login hoặc đặt mật khẩu.");
+
+
+            if (account == null || !BCrypt.Net.BCrypt.Verify(input.Password, account.Pass))
                 throw new KeyNotFoundException("Tài khoản hoặc mật khẩu không chính xác.");
 
 
@@ -66,6 +74,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
             //Add Refresh Token to DB
             await _repoRefreshToken.AddAsync(refreshEntity, ct);
+
             await _repoRefreshToken.SaveChangesAsync(ct);
 
 
@@ -75,7 +84,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                 rawRefresh,
                 refreshEntity.ExpiryDate,
                 account.IDAccount,
-                account.username,
+                identifier,
                 account.Role?.TenRole ?? "Customer"
             );
         }

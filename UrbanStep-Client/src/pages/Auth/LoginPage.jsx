@@ -1,199 +1,219 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-
-// 1. Dùng thư viện mới này để fix lỗi React 19 và lỗi HTTP
-import FacebookLogin from '@greatsumini/react-facebook-login'; 
-
+import FacebookLogin from '@greatsumini/react-facebook-login';
 import useLogin from '../../hooks/useLogin';
+import { motion } from 'framer-motion';
 import useAutoLogin from '../../hooks/useAutoLogin';
 import FacebookIcon from '@mui/icons-material/Facebook';
 
+// --- HOOK KIỂM TRA NGÀY/ĐÊM ---
+const useDayNightCycle = () => {
+  const [isDayTime, setIsDayTime] = useState(true);
+  useEffect(() => {
+    const checkTime = () => {
+      const currentHour = new Date().getHours();
+      setIsDayTime(currentHour >= 6 && currentHour < 18);
+    };
+    checkTime();
+    const intervalId = setInterval(checkTime, 60000);
+    return () => clearInterval(intervalId);
+  }, []);
+  return isDayTime;
+};
+
 const LoginPage = () => {
   const isChecking = useAutoLogin();
+  const { login, loginWithGoogle, loginWithFacebook, isLoading, error, setError } = useLogin();
   
-  const { login, loginWithGoogle, loginWithFacebook, isLoading, error,setError } = useLogin(); 
+  // Lấy trạng thái sáng/tối
+  const isDayTime = useDayNightCycle();
 
-  
-  // State quản lý màn hình: 'select' (chọn phương thức) hoặc 'email' (nhập form)
-  const [view, setView] = useState('select'); 
+  const MotionDiv = motion.div;
 
-  const [userName, setUserName] = useState('');
+  const [view, setView] = useState('select');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
 
-  // Xử lý Local Login
   const handleLocalSubmit = (e) => {
     e.preventDefault();
-    login(userName, password);
+    login(identifier, password);
   };
 
   if (isChecking) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-100">
+      <div className="flex items-center justify-center min-h-screen bg-slate-50">
         <p className="font-bold text-gray-500 animate-pulse">Checking authentication...</p>
       </div>
     );
   }
+
   return (
-    <GoogleOAuthProvider clientId="491918035731-072h34d4osct6ge274f0l6sh95pjb56s.apps.googleusercontent.com">
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-fuchsia-600 to-blue-600">
-        <div className="w-full max-w-sm p-8 transition-all duration-300 bg-white shadow-2xl rounded-2xl">
+    <GoogleOAuthProvider clientId="491918035731-072h34d4osct6ge274f0l6sh95pjb56s.apps.googleusercontent.com" hl="en">
+        <MotionDiv
+            initial={{ opacity: 0, x: 100 }}   // Lúc mới vào: Mờ và nằm lệch sang phải 100px
+            animate={{ opacity: 1, x: 0 }}     // Lúc đã vào: Rõ nét và nằm đúng vị trí giữa (x: 0)
+            exit={{ opacity: 0, x: -100 }}     // Lúc chuyển trang khác: Mờ dần và trượt sang trái 100px
+            transition={{ duration: 0.4, ease: "easeInOut" }} // Thời gian trượt 0.4 giây
           
-          <h2 className="mb-2 text-3xl font-bold tracking-widest text-center text-gray-800">URBAN STEP</h2>
-          <p className="mb-8 text-sm text-center text-gray-500">Welcome Back</p>
+            className={`flex items-center justify-center min-h-screen p-4 sm:p-8 transition-colors duration-1000 ease-in-out ${isDayTime ? 'bg-slate-100' : 'bg-slate-900'}`}
+        >
+            
+        {/* KHỐI CARD CHÍNH:
+                  - Luôn luôn bo tròn (rounded-3xl) và có bóng đổ (shadow-2xl) trên mọi thiết bị
+                */}
+                <div className="relative flex w-full max-w-5xl overflow-hidden bg-white shadow-2xl rounded-3xl md:rounded-[2rem] min-h-[600px] animate-fade-in-up">
+                  
+                  {/* --- CỘT TRÁI: BANNER TÍM (Vẫn chỉ hiện trên màn hình PC - md:flex) --- */}
+                  <div className="relative flex-col justify-center hidden w-1/2 p-12 overflow-hidden text-white bg-gradient-to-br from-purple-600 via-purple-500 to-indigo-800 md:flex">
+                    
+                    {/* CÁC HỌA TIẾT TRANG TRÍ CSS */}
+                    <div className="absolute top-[-10%] left-[-10%] w-64 h-64 border-[30px] border-white/10 rounded-full"></div>
+                    <div className="absolute bottom-[-10%] right-[-5%] w-80 h-80 border-[40px] border-white/5 rounded-full"></div>
+                    <div className="absolute top-[40%] right-[10%] w-8 h-8 bg-white/20 rounded-full animate-pulse"></div>
+                    <div className="absolute bottom-[20%] left-[15%] w-4 h-4 bg-white/30 rounded-full"></div>
+                    
+                    <div className="relative z-10">
+                      <h1 className="mb-4 text-5xl font-extrabold tracking-tight drop-shadow-md">
+                        {isDayTime ? "Good Morning!" : "Good Evening!"}
+                      </h1>
+                      <p className="text-lg leading-relaxed text-purple-100 drop-shadow">
+                        Welcome back to Urban Step. <br />
+                        Sign in to access your existing account and discover new collections.
+                      </p>
+                    </div>
+                  </div>
 
-          {error && (
-            <div className="p-3 mb-4 text-sm font-medium text-center text-red-600 bg-red-100 border border-red-200 rounded-lg">
-              {error}
-            </div>
-          )}
+                  {/* --- CỘT PHẢI: FORM ĐĂNG NHẬP (Luôn màu trắng để dễ đọc) --- */}
+                  <div className="flex flex-col justify-center w-full p-8 bg-white md:w-1/2 md:p-14">
+                    <h2 className="mb-8 text-4xl font-bold text-gray-800">Sign In</h2>
+                    
+                    {error && (
+                      <div className="p-3 mb-6 text-sm font-medium text-center text-red-600 bg-red-100 border border-red-200 rounded-lg">
+                        {error}
+                      </div>
+                    )}
 
-          {/* --- VIEW 1: CHỌN PHƯƠNG THỨC --- */}
-          {view === 'select' && (
-            <div className="space-y-4 animate-fade-in">
-              {/* SỬA 2: Đổi text hiển thị nút này */}
-              <button
-                onClick={() => setView('local')} // Đổi tên view thành 'local' cho dễ hiểu
-                className="relative flex items-center justify-center w-full py-3 font-semibold text-gray-700 transition bg-gray-100 rounded-lg hover:bg-gray-200 group"
-              >
-                {/* Icon User thay vì Email */}
-                <span className="mr-2">👤</span> Login with Username
-              </button>
+                    {/* VIEW 1: CHỌN PHƯƠNG THỨC */}
+                    {view === 'select' && (
+                      <div className="space-y-4 animate-fade-in">
+                        <button
+                          onClick={() => setView('local')} 
+                          className="flex items-center justify-center w-full py-3.5 font-semibold text-gray-700 transition bg-white border-2 border-gray-200 rounded-full hover:bg-gray-50 hover:border-purple-400 group"
+                        >
+                          <span className="mr-2 text-xl">👤</span> Continue with Username / Email
+                        </button>
 
-              <div className="relative flex items-center py-2">
-                <div className="flex-grow border-t border-gray-200"></div>
-                <span className="flex-shrink mx-4 text-xs text-gray-400 uppercase">or social</span>
-                <div className="flex-grow border-t border-gray-200"></div>
-              </div>
+                        <div className="relative flex items-center py-4">
+                          <div className="flex-grow border-t border-gray-200"></div>
+                          <span className="flex-shrink mx-4 text-xs tracking-wider text-gray-400 uppercase">or social</span>
+                          <div className="flex-grow border-t border-gray-200"></div>
+                        </div>
 
-              {/* Nút Google Login giữ nguyên */}
-              <div className="flex justify-center w-full">
-                 <GoogleLogin
-                    onSuccess={(credentialResponse) => {
-                      loginWithGoogle(credentialResponse.credential);
-                    }}
-                    onError={() => console.log('Google Login Failed')}
-                    useOneTap={false} 
-                    theme="outline"
-                    shape="pill"
-                    width="320" 
-                    text="continue_with"
-                  />
-              </div>
-            </div>
-          )}
+                        <div className="flex justify-center w-full">
+                          <GoogleLogin
+                              onSuccess={(res) => loginWithGoogle(res.credential)}
+                              onError={() => console.log('Google Login Failed')}
+                              useOneTap={false} theme="outline" shape="pill" width="300" text='Continue with google' locale="en" logo_alignment="center"
+                            />
+                        </div>
 
-          {/* --- VIEW 2: FORM USERNAME/PASSWORD --- */}
-          {view === 'local' && ( // Sửa điều kiện view
-            <form onSubmit={handleLocalSubmit} className="animate-fade-in-up">
-              <div className="mb-4">
-                {/* SỬA 3: Label Username */}
-                <label className="block mb-1 text-xs font-bold text-gray-500 uppercase">Username</label>
-                <input
-                  // SỬA 4: Type="text" để nhập được tên bất kỳ (không bắt buộc định dạng email)
-                  className="w-full p-3 transition border border-gray-200 rounded-lg bg-gray-50 focus:ring-2 focus:ring-fuchsia-500 focus:outline-none"
-                  type="text" 
-                  value={userName}
-                  onChange={(e) => setUserName(e.target.value)} 
-                  placeholder="Enter your username"
-                  required
-                  autoFocus
-                />
-              </div>
-              
-              <div className="mb-6">
-                <label className="block mb-1 text-xs font-bold text-gray-500 uppercase">Password</label>
-                <input
-                  className="w-full p-3 transition border border-gray-200 rounded-lg bg-gray-50 focus:ring-2 focus:ring-fuchsia-500 focus:outline-none"
-                  type="password" 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)} 
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
+                        <div className="flex justify-center w-full mt-3">
+                          <FacebookLogin
+                            appId="25020990954241141" // Thay APP ID của bạn vào đây
+                            onSuccess={(response) => loginWithFacebook(response.accessToken)}
+                            onFail={(error) => console.log('Login Failed!', error)}
+                            render={({ onClick }) => (
+                              <button 
+                                onClick={onClick}
+                                disabled={isLoading}
+                                className="flex items-center justify-center w-[300px] h-[40px] text-sm font-medium text-[#3c4043] transition bg-white border border-[#dadce0] rounded-full hover:bg-gray-50"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <FacebookIcon className="text-[#1877F2]" fontSize="small" />
+                                  <span className="font-roboto">Continue with Facebook</span>
+                                </span>
+                              </button>
+                            )}
+                          />
+                        </div>
+                      </div>
+                    )}
 
-          {/* Divider */}
-          <div className="relative flex items-center py-5">
-            <div className="flex-grow border-t border-gray-300"></div>
-            <span className="flex-shrink mx-4 text-gray-400 text-sm">OR</span>
-            <div className="flex-grow border-t border-gray-300"></div>
-          </div>
+                    {/* VIEW 2: FORM NHẬP LOCAL */}
+                    {view === 'local' && (
+                      <form onSubmit={handleLocalSubmit} className="animate-fade-in">
+                        <div className="mb-5">
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">👤</span>
+                            <input
+                              className="w-full py-3.5 pl-12 pr-4 text-gray-700 transition bg-white border border-gray-300 rounded-full focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                              type="text" 
+                              value={identifier}
+                              onChange={(e) => setIdentifier(e.target.value)} 
+                              placeholder="Username or email"
+                              required
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+                        
+                        <div className="mb-4">
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">🔒</span>
+                            <input
+                              className="w-full py-3.5 pl-12 pr-4 text-gray-700 transition bg-white border border-gray-300 rounded-full focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                              type="password" 
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)} 
+                              placeholder="Password"
+                              required
+                            />
+                          </div>
+                        </div>
 
-          <div className="flex flex-col gap-3">
-            {/* GOOGLE LOGIN */}
-            <div className="flex justify-center w-full">
-              <GoogleLogin
-                onSuccess={(credentialResponse) => {
-                  loginWithGoogle(credentialResponse.credential);
-                }}
-                onError={() => {
-                  console.log('Login Failed');
-                }}
-                useOneTap
-                theme="outline"
-                shape="rectangular"
-                width="300"
-              />
-            </div>
+                        <div className="flex items-center justify-between mb-8 text-sm">
+                          <label className="flex items-center text-gray-600 cursor-pointer">
+                            <input type="checkbox" className="w-4 h-4 mr-2 text-purple-600 border-gray-300 rounded focus:ring-purple-500" />
+                            Remember me
+                          </label>
+                          <Link to="/forgot-password" className="font-medium text-gray-500 transition hover:text-purple-700 hover:underline">
+                            Forgot password?
+                          </Link>
+                        </div>
 
-            {/* FACEBOOK LOGIN (Đã cập nhật thư viện mới) */}
-            <FacebookLogin
-              appId="25020990954241141"
-              
-              // Thư viện mới dùng onSuccess thay vì callback
-              onSuccess={(response) => {
-                loginWithFacebook(response.accessToken);
-              }}
-              
-              onFail={(error) => {
-                console.log('Login Failed!', error);
-              }}
+                        <button
+                          className="w-full py-4 mb-4 font-bold text-white transition bg-purple-600 rounded-full shadow-lg hover:bg-purple-700 hover:shadow-purple-500/30 active:scale-95"
+                          type="submit" 
+                          disabled={isLoading}
+                        >
+                          {isLoading ? 'Processing...' : 'Sign In'}
+                        </button>
 
-              // Render prop của thư viện mới nhận vào { onClick } trực tiếp
-              render={({ onClick }) => (
-                <button 
-                  onClick={onClick}
-                  disabled={isLoading}
-                  className="w-full flex items-center justify-center px-4 py-2 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 transition text-gray-700 font-medium"
-                  style={{ height: '40px' }} 
-                >
-                  <FacebookIcon className="text-blue-600" fontSize="medium" />
-                  <span className="ml-2">Đăng nhập với Facebook</span>
-                </button>
-              )}
-            />
-          </div>
-              <button
-                className="w-full py-3 mb-3 font-bold text-white uppercase transition transform bg-pink-600 rounded-lg shadow-lg hover:bg-pink-700 active:scale-95"
-                type="submit" 
-                disabled={isLoading}
-              >
-                {isLoading ? 'Processing...' : 'Sign In'}
-              </button>
+                        <button
+                          type="button"
+                          onClick={() => { setView('select'); setError(''); }}
+                          className="w-full py-2 text-sm font-semibold text-gray-500 transition hover:text-gray-800"
+                        >
+                          ← Back to methods
+                        </button>
+                      </form>
+                    )}
 
-              <button
-                type="button"
-                onClick={() => { setView('select'); setError(''); }}
-                className="w-full py-2 text-sm font-semibold text-gray-500 transition hover:text-gray-700"
-              >
-                ← Back to methods
-              </button>
-            </form>
-          )}
-
-          {/* Footer chung */}
-          <div className="pt-6 mt-8 text-center border-t border-gray-100">
-            <p className="text-sm text-gray-500">
-              Don't have an account?{' '}
-              <Link to="/register" className="font-bold text-pink-600 hover:underline">Sign up</Link>
-            </p>
-          </div>
-
-        </div>
-      </div>
+                    {/* Nút tạo tài khoản mới */}
+                    <div className="pt-6 mt-6 text-sm text-center border-t border-gray-100">
+                      <span className="text-gray-500">New here? </span>
+                      <Link to="/register" className="font-semibold text-purple-600 hover:underline">
+                        Create an Account
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+        </MotionDiv>
     </GoogleOAuthProvider>
   );
 };
 
 export default LoginPage;
+
+

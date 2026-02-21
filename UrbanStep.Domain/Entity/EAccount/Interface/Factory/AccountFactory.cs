@@ -29,7 +29,7 @@ namespace UrbanStep.Domain.Entity.EAccount.Interface.Factory
 
 
         //External
-        public Account Create(LoginMethodName provider, string email, string? pass, int idRole, string? externalId)
+        public Account Create(LoginMethodName provider, string username, string email, string? pass, int idRole, string? externalId)
         {
             if (!_strategies.ContainsKey(provider))
             {
@@ -41,7 +41,7 @@ namespace UrbanStep.Domain.Entity.EAccount.Interface.Factory
                 throw new ArgumentException($"Đăng nhập bằng {provider} yêu cầu bắt buộc phải có External ID.");
             }
 
-            return _strategies[provider].CreateAccount(email, pass, idRole, externalId);
+            return _strategies[provider].CreateAccount(username, email, pass, idRole, externalId);
         }
     }
 }

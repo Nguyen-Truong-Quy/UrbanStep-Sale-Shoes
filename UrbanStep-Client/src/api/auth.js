@@ -1,8 +1,7 @@
 import axios from '../config/axios';
 
-export const loginApi = async (userName, password) => {
-    // Chỉ return promise, không xử lý lỗi ở đây để hook xử lý
-    return await axios.post('/auth/login', { userName, password });
+export const loginApi = async (identifier, password) => {
+    return await axios.post('/auth/login', { identifier, password });
 };
 
 export const registerApi = async (data) => {

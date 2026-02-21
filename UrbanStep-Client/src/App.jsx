@@ -1,64 +1,57 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
 import { AuthProvider } from './Context/AuthProvider'; 
 
-//authu
+// Auth
 import LoginPage from './pages/Auth/LoginPage'; 
+import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage';
+import RegisterPage from './pages/Auth/RegisterPage';
 
-//Account
-import  CustomerManagement from './pages/Admin/Account/CustomerManagement'
+// Account
+import CustomerManagement from './pages/Admin/Account/CustomerManagement';
 
-//Dashbroadd
+// Dashboard
 import AdminDashboard from './pages/Admin/Dashbroad/AdminDashboard';
-
 import PersistLogin from './components/PersistLogin';
 
-//Product
+// Product
 import ProductVariantPage from './pages/Admin/Product/ProductVariantPage';   
 import VariantImagesPage from './pages/Admin/Product/VariantImagesPage';
 import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
-import { Login } from '@mui/icons-material';
-import RegisterPage from './pages/Auth/RegisterPage';
 
-  
+// --- COMPONENT CHỨA LOGIC CHUYỂN TRANG ---
+const AppRoutes = () => {
+  const location = useLocation();
+
+  return (
+    // mode="wait" giúp trang cũ biến mất xong mới hiện trang mới
+    <AnimatePresence mode="wait">
+      {/* Quan trọng: Phải truyền location và key vào Routes */}
+      <Routes location={location} key={location.pathname}>
+        <Route path="/" element={<LoginPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        
+        <Route element={<PersistLogin />}>
+          <Route path="/admin-dashboard" element={<AdminDashboard />} />  
+          <Route path="/product-variants" element={<ProductVariantPage />} />
+          <Route path="/variants/:variantId/images" element={<VariantImagesPage />} />
+          <Route path="/variants/:variantId/price-manager" element={<VariantPriceManager />} />
+          <Route path="/admin/customers" element={<CustomerManagement />} />
+        </Route>
+      </Routes>
+    </AnimatePresence>
+  );
+};
 
 export default function App() {
   return (
-    // 1. Phải có Router bọc ngoài cùng để dùng useNavigate
     <BrowserRouter>
-      {/* 2. Phải có AuthProvider để dùng context lưu token */}
-        <AuthProvider>
-          
-          <Routes>
-             {/* Default = LoginPage */}
-
-            <Route path="/" element={<LoginPage />} />
-
-            <Route path="/login" element={<LoginPage />} />
-
-            <Route path="/register" element={<RegisterPage />} />
-            
-            <Route element = {<PersistLogin/>}>
-
-                {/* Admin Route Path*/}
-               <Route path="/admin-dashboard" element={<AdminDashboard />} />  
-
-               {/* Product Variant Route Path */}
-               <Route path="/product-variants" element={<ProductVariantPage />} />
-
-               <Route path="/variants/:variantId/images" element={<VariantImagesPage />} />
-
-                <Route path="/variants/:variantId/price-manager" element={<VariantPriceManager />} />
-
-                <Route path="/admin-dashboard" element={<AdminDashboard />} />  
-               
-                <Route path="/admin/customers" element={<CustomerManagement />} />
-
-            </Route>
-
-          </Routes>
-
-        </AuthProvider>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
     </BrowserRouter>
   );
 }

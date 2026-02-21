@@ -33,6 +33,10 @@ using UrbanStep.Infrastructure.Repositories.UnitOfWork;
 using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
 using UrbanStep.Application.Services.Facebook.Interfaces;
 using UrbanStep.Application.Services.Facebook;
+using UrbanStep.Application.UseCaseDTO.EmailDTO;
+using UrbanStep.Infrastructure.Repositories.Email;
+using UrbanStep.Application.Interface.Email;
+using UrbanStep.Application.Usecase.OTP_UC;
 
 namespace UrbanStep.Infrastructure
 {
@@ -70,15 +74,24 @@ namespace UrbanStep.Infrastructure
             services.AddGemini(config);
 
 
+            //Email
+            services.Configure<SmtpOptions>(config.GetSection("Smtp"));
+
+
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+
+            //OTP
+            services.Configure<OtpSettings>(config.GetSection("Otp"));
+
+
+
             services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
             return services;
         }
 
         public static IServiceCollection AddApplicationUseCase(this IServiceCollection services)
         {
-
-            //=======================================================================================================================
-            services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
 
             //Account 
             services.AddScoped<GetAccountById_UC>();
@@ -96,8 +109,13 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<Logout_UC>();
 
             services.AddHttpClient();
+
             services.AddScoped<IFacebookAuthService, FacebookAuthService>();
+
             services.AddScoped<FacebookLogin_UC>();
+
+
+            services.AddScoped<IResetPasswordUseCase, ResetPassword_UC>();
 
 
             //Patterm
@@ -199,6 +217,11 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateOrderDetail_UC>();
             services.AddScoped<DeleteOrderDetail_UC>();
 
+            //OTP
+            services.AddScoped<IOtpService, OtpService>();
+
+            services.AddScoped<IOTP_Verify_UC,OTP_Verify_UC>();
+
             return services;
         }
     }
@@ -209,7 +232,7 @@ namespace UrbanStep.Infrastructure
  *      git fetch
  *      git pull
  *
-dotnet ef migrations add ChinhSuaBangAccountDeLoginFbLan2 ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+dotnet ef migrations add AddResetTokenFieldsToOtpToken ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
 
 
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep

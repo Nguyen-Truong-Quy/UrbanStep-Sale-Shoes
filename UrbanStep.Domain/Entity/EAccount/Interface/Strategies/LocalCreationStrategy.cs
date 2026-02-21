@@ -4,15 +4,16 @@
     {
         public LoginMethodName ProviderName => LoginMethodName.Local;
 
-        public Account CreateAccount(string username, string? pass, int idRole, string? externalId)
+        public Account CreateAccount(string username, string? email, string? pass, int idRole, string? externalId)
         {
             return new Account
             {
                 username = username,
-                Pass = pass, // Local bắt buộc phải có pass
+                Email = email,
+                Pass = pass,
+                AuthProvider = LoginMethodName.Local,
                 IDRole = idRole,
-                CreatedAt = DateTime.UtcNow,
-                AuthProvider = LoginMethodName.Local
+                CreatedAt = DateTime.UtcNow
             };
         }
     }
