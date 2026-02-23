@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Context/AuthProvider';
 import { loginApi, googleLoginApi, facebookLoginAPI } from '../api/auth';
-
 const useLogin = () => {
     const { setAuth } = useAuth();
     const navigate = useNavigate();

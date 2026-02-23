@@ -100,8 +100,10 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UnlockAccountUseCase>();
 
             //Authorization
+
+            //google login
             services.AddScoped<GoogleLogin_UC>();
-           
+
             services.AddScoped<Register_UC>();
             services.AddScoped<Login_UC>();
             services.AddScoped<Refresh_UC>();
@@ -109,6 +111,7 @@ namespace UrbanStep.Infrastructure
 
             services.AddHttpClient();
 
+            //facebook login
             services.AddScoped<IFacebookAuthService, FacebookAuthService>();
 
             services.AddScoped<FacebookLogin_UC>();
@@ -133,7 +136,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetAllCustomers_UC>();
             services.AddScoped<GetCustomerById_UC>();
             services.AddScoped<GetCustomerByUserId_UC>();
-               
+
 
             /********************Product**************************/
             services.AddScoped<CreateProduct_UC>();
@@ -141,7 +144,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetProductById_UC>();
             services.AddScoped<UpdateProduct_UC>();
             services.AddScoped<DeleteProduct_UC>();
-           
+
             //Provider
             services.AddScoped<CreateProvider_UC>();
             services.AddScoped<GetAllProviders_UC>();
@@ -192,7 +195,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateOptionalValue_UC>();
             services.AddScoped<DeleteOptionalValue_UC>();
 
-    
+
 
             //OptionValue
             services.AddScoped<CreateVariantOptionValue_UC>();
@@ -211,7 +214,7 @@ namespace UrbanStep.Infrastructure
             //OTP
             services.AddScoped<IOtpService, OtpService>();
 
-            services.AddScoped<IOTP_Verify_UC,OTP_Verify_UC>();
+            services.AddScoped<IOTP_Verify_UC, OTP_Verify_UC>();
 
             return services;
         }

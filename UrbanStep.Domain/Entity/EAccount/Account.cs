@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
-using UrbanStep.Domain.Entity.ECustomer;
+﻿using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.Token;
 
 namespace UrbanStep.Domain.Entity.EAccount
