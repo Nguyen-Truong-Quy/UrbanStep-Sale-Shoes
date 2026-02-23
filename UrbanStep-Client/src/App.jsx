@@ -24,14 +24,12 @@ import RegisterPage from './pages/Auth/RegisterPage';
 
 export default function App() {
   return (
-    // 1. Phải có Router bọc ngoài cùng để dùng useNavigate
     <BrowserRouter>
-      {/* 2. Phải có AuthProvider để dùng context lưu token */}
         <AuthProvider>
           
           <Routes>
              {/* Default = LoginPage */}
-
+            <Route path="/home" element={<LoginPage />} />
             <Route path="/" element={<LoginPage />} />
 
             <Route path="/login" element={<LoginPage />} />
@@ -39,7 +37,7 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             
             <Route element = {<PersistLogin/>}>
-
+              <Route path="/home" element={<LoginPage />} />
                 {/* Admin Route Path*/}
                <Route path="/admin-dashboard" element={<AdminDashboard />} />  
 

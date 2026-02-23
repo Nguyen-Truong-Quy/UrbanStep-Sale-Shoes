@@ -5,44 +5,48 @@ import { loginApi, googleLoginApi, facebookLoginAPI } from '../api/auth';
 
 const useLogin = () => {
     const { setAuth } = useAuth();
-
     const navigate = useNavigate();
-    
     const [isLoading, setIsLoading] = useState(false);
-
     const [error, setError] = useState('');
 
-    // --- Xử lý kết quả trả về chung ---
-    const handleAuthEmailSuccess = (data) => {
-        setAuth({ 
-            accessToken: data.accessToken, 
-            role: data.roleName || data.role, // Backend trả về RoleName hoặc role
-            user: data.email,
-            avatar: data.avatar 
-        });
+  const finalizeLogin = (data) => {
+    const userRole = data.roleName || data.role;
+    
+    setAuth({
+        accessToken: data.accessToken,
+        role: userRole,
+        user: data.username || data.email,
+        accountId: data.accountId,
+        avatar: data.avatar // Cập nhật avatar vào đây
+    });
 
-        if (data.roleName === 'Admin' || data.role === 'Admin') navigate('/admin-dashboard');
-        else navigate('/home');
+    if (userRole === 'Admin') {
+        navigate('/admin-dashboard');
+        // XÓA DÒNG "avatar: data.avatar" Ở ĐÂY - NÓ ĐANG GÂY LỖI CÚ PHÁP
+    } else if (userRole === 'Customer') {
+        navigate('/home'); 
+    } else {
+        navigate('/');
+    }
+};
+
+    const handleError = (err) => {
+        console.error("Full Error Object:", err); 
+        if (!err?.response) {
+            setError('Không có phản hồi từ Server (Kiểm tra lại Backend)');
+        } else {
+            // Log mã lỗi (401, 500, v.v.) để dễ debug
+            console.log("Status:", err.response.status);
+            setError(err.response?.data?.message || 'Đăng nhập thất bại');
+        }
     };
 
-    const handleAuthLocalSuccess = (data) => {
-        setAuth({ 
-            accessToken: data.accessToken, 
-            role: data.roleName || data.role, // Backend trả về RoleName hoặc role
-            user: data.username,
-        });
-
-        if (data.roleName === 'Admin' || data.role === 'Admin') navigate('/admin-dashboard');
-        else navigate('/home');
-    };
-
-    // 1. LOCAL LOGIN
     const login = async (userName, password) => {
         setIsLoading(true);
         setError('');
         try {
             const response = await loginApi(userName, password);
-            handleAuthLocalSuccess(response.data);
+            finalizeLogin(response.data);
         } catch (err) {
             handleError(err);
         } finally {
@@ -54,60 +58,31 @@ const useLogin = () => {
         setIsLoading(true);
         setError('');
         try {
-            // GoogleLogin_UC cần thông tin từ idToken (hoặc DTO từ backend parse ra)
             const response = await googleLoginApi(idToken);
-            handleAuthEmailSuccess(response.data);
+            const data = response.data;
+            // SỬA TÊN HÀM Ở ĐÂY: Thay handleAuthEmailSuccess bằng finalizeLogin
+            finalizeLogin(data); 
         } catch (err) {
             handleError(err);
         } finally {
             setIsLoading(false);
         }
     };
-    // Hàm báo lỗi chung
-    const handleError = (err) => {
-        if (!err?.response) {
-            setError('Không có phản hồi từ Server');
-        } else {
-            setError(err.response?.data?.message || 'Đăng nhập thất bại');
-        }
-    };
 
     const loginWithFacebook = async (accessToken) => {
         setIsLoading(true);
-        setError(null);
+        setError('');
         try {
             const response = await facebookLoginAPI(accessToken);
-            
-            const data = response.data;
-            
-            // 1. Lưu thông tin User
-            setAuth({ 
-                accessToken: data.accessToken, 
-                role: data.role, 
-                accountId: data.accountId,
-                avatar: data.avatar 
-            });
-            
-
-            // 2. SỬA LẠI ĐOẠN NÀY: Kiểm tra Role để điều hướng đúng
-            if (data.role === 'Admin') {
-                navigate('/admin-dashboard');
-            } else if (data.role === 'Customer') {
-                navigate('/home');
-            } else {
-                navigate('/');
-            }
-
+            finalizeLogin(response.data);
         } catch (err) {
-            console.error("Lỗi:", err);
-            setError(err.response?.data?.message || "Đăng nhập Facebook thất bại.");
+            handleError(err);
         } finally {
             setIsLoading(false);
         }
     };
-    // Return ra những thứ Component cần dùng
-    return { login,loginWithGoogle,loginWithFacebook, isLoading, error };
-};
 
+    return { login, loginWithGoogle, loginWithFacebook, isLoading, error };
+};
 
 export default useLogin;
