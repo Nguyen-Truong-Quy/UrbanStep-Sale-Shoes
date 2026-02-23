@@ -88,6 +88,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UnlockAccountUseCase>();
 
             //Authorization
+
+            //google login
             services.AddScoped<GoogleLogin_UC>();
            
             services.AddScoped<Register_UC>();
@@ -96,6 +98,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<Logout_UC>();
 
             services.AddHttpClient();
+
+            //facebook login
             services.AddScoped<IFacebookAuthService, FacebookAuthService>();
             services.AddScoped<FacebookLogin_UC>();
 

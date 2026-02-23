@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Context/AuthProvider';
 import { loginApi, googleLoginApi, facebookLoginAPI } from '../api/auth';
-
 const useLogin = () => {
     const { setAuth } = useAuth();
 
@@ -71,13 +70,14 @@ const useLogin = () => {
             setError(err.response?.data?.message || 'Đăng nhập thất bại');
         }
     };
-
     const loginWithFacebook = async (accessToken) => {
         setIsLoading(true);
         setError(null);
         try {
+            console.log("Đang gửi token xuống Backend...", accessToken);
             const response = await facebookLoginAPI(accessToken);
             
+            console.log("Backend trả về:", response.data);
             const data = response.data;
             
             // 1. Lưu thông tin User
@@ -88,6 +88,7 @@ const useLogin = () => {
                 avatar: data.avatar 
             });
             
+            console.log("Đang chuyển hướng theo Role:", data.role);
 
             // 2. SỬA LẠI ĐOẠN NÀY: Kiểm tra Role để điều hướng đúng
             if (data.role === 'Admin') {
@@ -97,7 +98,7 @@ const useLogin = () => {
             } else {
                 navigate('/');
             }
-
+            console.clear();
         } catch (err) {
             console.error("Lỗi:", err);
             setError(err.response?.data?.message || "Đăng nhập Facebook thất bại.");
