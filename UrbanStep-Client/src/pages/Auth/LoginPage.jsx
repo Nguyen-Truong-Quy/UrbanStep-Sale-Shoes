@@ -42,8 +42,50 @@ const LoginPage = () => {
 
   if (isChecking) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-50">
-        <p className="font-bold text-gray-500 animate-pulse">Checking authentication...</p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-white">
+        
+        {/* 1. GIF MONSTER (Thêm hiệu ứng trồi lên nhẹ nhàng) */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+          className="mb-8"
+        >
+          <img 
+            src="https://media2.giphy.com/media/3dq2yI4XRZs3Y1ti8p/source.gif" 
+            alt="Loading..." 
+            className="w-48 h-auto drop-shadow-xl"
+          />
+        </motion.div>
+
+        {/* 2. THANH LOADING CHẠM RÃI (10 GIÂY) */}
+        <div className="w-72 h-1.5 bg-purple-50 rounded-full overflow-hidden relative mb-6 shadow-inner">
+          <motion.div 
+            className="absolute top-0 left-0 h-full rounded-full bg-gradient-to-r from-purple-400 via-purple-600 to-indigo-500"
+            initial={{ width: "0%" }}
+            animate={{ width: "100%" }}
+            transition={{ 
+              duration: 5, // Đã đổi thành 10 giây theo ý bạn
+              repeat: Infinity, 
+              ease: "linear" // Dùng linear để thanh chạy đều, không bị khựng hay nhanh dần
+            }}
+          />
+        </div>
+
+        {/* 3. CHỮ THÔNG BÁO TINH TẾ */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0.3, 1, 0.3] }}
+          transition={{ duration: 3, repeat: Infinity }}
+          className="flex flex-col items-center gap-1"
+        >
+          <p className="text-[10px] font-black text-purple-400 uppercase tracking-[0.5em] pl-[0.5em]">
+            Checking authentication
+          </p>
+          <p className="text-[9px] text-slate-300 italic font-medium">
+            Please wait a moment while we secure your session...
+          </p>
+        </motion.div>
       </div>
     );
   }
