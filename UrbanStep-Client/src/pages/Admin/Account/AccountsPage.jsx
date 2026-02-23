@@ -160,7 +160,7 @@ const AccountsPage = () => {
                             <tr key={acc.idAccount} className="hover:bg-gray-50">
                                 <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">#{acc.idAccount}</td>
                                 <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm font-medium text-gray-900">{acc.email}</div>
+                                    <div className="text-sm font-medium text-gray-900">{acc.email || acc.username}</div>
                                 </td>
                                 <td className="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">
                                     {acc.tenRole || 'Customer'}

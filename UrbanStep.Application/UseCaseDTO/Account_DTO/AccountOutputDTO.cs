@@ -3,6 +3,7 @@
     public sealed record AccountOutputDTO(
         int IDAccount,
         string Email,
+        string username,
         int IDRole,
         string TenRole,
         bool islocked,

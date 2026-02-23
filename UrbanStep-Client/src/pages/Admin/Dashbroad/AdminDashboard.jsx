@@ -6,6 +6,7 @@ import AccountsPage from "../Account/AccountsPage";
 import RolesPage from "../Account/RolesPage";
 import ProductPage from "../Product/ProductPage";
 import CustomerManagement from "../Account/CustomerManagement";
+import OrderManagement from "../Order/OrderManagement";
 
 // --- 1. KHAI BÁO DỮ LIỆU TĨNH ---
 // (Giữ nguyên phần khai báo dữ liệu của bạn ở đây để code gọn)
@@ -334,16 +335,10 @@ export default function AdminDashboard() {
       case "roles":
 
         return <RolesPage />;
+
       case "orders":
 
-        return (
-          <div className="p-6">
-            <h2 className="mb-4 text-2xl font-bold">Quản lý Đơn hàng</h2>
-            <div className="p-10 text-center bg-white border border-dashed border-slate-300 rounded-xl text-slate-400">
-              Chức năng đang phát triển...
-            </div>
-          </div>
-        );
+        return <OrderManagement />
 
       case "customers":
         

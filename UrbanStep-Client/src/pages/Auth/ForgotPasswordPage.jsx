@@ -43,7 +43,7 @@ const ForgotPasswordPage = () => {
                     initial={{ opacity: 0, x: 100 }}   // Lúc mới vào: Mờ và nằm lệch sang phải 100px
                     animate={{ opacity: 1, x: 0 }}     // Lúc đã vào: Rõ nét và nằm đúng vị trí giữa (x: 0)
                     exit={{ opacity: 0, x: -100 }}     // Lúc chuyển trang khác: Mờ dần và trượt sang trái 100px
-                    transition={{ duration: 0.4, ease: "easeInOut" }} // Thời gian trượt 0.4 giây
+                    transition={{ duration: 0.8, ease: "easeInOut" }} // Thời gian trượt 0.4 giây
                   
                     className={`flex items-center justify-center min-h-screen p-4 sm:p-8 transition-colors duration-1000 ease-in-out ${isDayTime ? 'bg-slate-100' : 'bg-slate-900'}`}
         >

@@ -43,7 +43,7 @@ const RegisterPage = () => {
         initial={{ opacity: 0, x: 100 }}
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: 0, x: -100 }}
-        transition={{ duration: 0.4, ease: "easeInOut" }}
+        transition={{ duration: 0.8, ease: "easeInOut" }}
         className={`flex items-center justify-center min-h-screen p-4 sm:p-8 transition-colors duration-1000 ease-in-out ${isDayTime ? 'bg-slate-100' : 'bg-slate-900'}`}
     >
       <div className="relative flex w-full max-w-5xl overflow-hidden bg-white shadow-2xl rounded-3xl md:rounded-[2rem] min-h-[600px] animate-fade-in-up">
