@@ -157,6 +157,7 @@ namespace UrbanStep.Controllers
         }
 
         [HttpPost("login-facebook")]
+        [AllowAnonymous]
         public async Task<IActionResult> LoginFacebook([FromBody] FacebookLoginInputDTO input)
         {
             try
