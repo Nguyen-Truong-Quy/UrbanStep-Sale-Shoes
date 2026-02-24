@@ -13,7 +13,8 @@ const useRefreshToken = () => {
             return { 
                 ...prev, 
                 accessToken: response.data.accessToken, 
-                role: response.data.role
+                role: response.data.role,
+                user: response.data.user
             }
         });
         

@@ -23,7 +23,3 @@ export const facebookLoginAPI = async (accessToken) => {
 export const logoutApi = async () => {
     return await axios.post('/auth/logout');
 };
-
-export const facebookLoginAPI = async (accessToken) => {
-    return await axios.post('/auth/login-facebook', { accessToken });
-};

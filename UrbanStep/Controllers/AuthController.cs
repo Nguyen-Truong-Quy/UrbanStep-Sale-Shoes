@@ -131,6 +131,7 @@ namespace UrbanStep.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
         [HttpPost("logout")]
         public async Task<IActionResult> Logout(CancellationToken ct)
         {

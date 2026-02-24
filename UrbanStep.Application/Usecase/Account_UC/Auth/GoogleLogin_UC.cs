@@ -54,9 +54,9 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                 {
                     account = _accountFactory.Create(
                         LoginMethodName.Google,
+                        "abc_google",
                         email,
                         null,
-                        "abc_google",
                         2,
                         input.GoogleId
                     );

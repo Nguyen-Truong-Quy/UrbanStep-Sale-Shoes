@@ -87,25 +87,25 @@ export default function BannerPage() {
       <Header />
 
       <section className="relative overflow-hidden bg-gradient-to-r from-blue-50 to-indigo-100">
-        <div className="relative max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+        <div className="relative grid items-center grid-cols-1 gap-12 px-6 py-16 mx-auto max-w-7xl md:grid-cols-2">
 
           <div>
-            <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-6">
+            <h1 className="mb-6 text-4xl font-extrabold leading-tight text-gray-900 md:text-5xl">
               Bước chân thành thị<br />
               <span className="text-blue-600">Phong cách UrbanStep</span>
             </h1>
 
-            <p className="text-lg text-gray-600 mb-8 max-w-xl">
+            <p className="max-w-xl mb-8 text-lg text-gray-600">
               Khám phá những mẫu giày hiện đại, bền bỉ và thoải mái –
               được thiết kế cho nhịp sống năng động mỗi ngày.
             </p>
           </div>
 
-          <div className="hidden md:flex justify-center">
+          <div className="justify-center hidden md:flex">
             <img
               src={BannerImage}
               alt="UrbanStep Banner"
-              className="w-full max-w-md h-auto rounded-2xl shadow-xl"
+              className="w-full h-auto max-w-md shadow-xl rounded-2xl"
             />
           </div>
 
@@ -113,32 +113,31 @@ export default function BannerPage() {
       </section>
 
 
-      <section className="max-w-7xl mx-auto px-6 py-16">
+      <section className="px-6 py-16 mx-auto max-w-7xl">
         <div className="mb-10">
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
+          <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">
             Gợi ý dành cho bạn
           </h2>
-          <p className="text-gray-500 mt-1">
+          <p className="mt-1 text-gray-500">
             Những sản phẩm nổi bật được UrbanStep chọn lọc
           </p>
         </div>
 
         {(productsLoading || loading) ? (
-          <div className="text-center text-gray-400 py-20">
+          <div className="py-20 text-center text-gray-400">
             Đang tải sản phẩm...
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {displayProducts.map(product => (
               <div
                 key={product.id}
-                className="group bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition overflow-hidden relative"
+                className="relative overflow-hidden transition bg-white border border-gray-200 shadow-sm group rounded-xl hover:shadow-md"
               >
 
-                <div className="aspect-square bg-gray-100 overflow-hidden relative">
+                <div className="relative overflow-hidden bg-gray-100 aspect-square">
                   <button
-                    className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white shadow-md
-                               opacity-0 group-hover:opacity-100 transition"
+                    className="absolute z-10 p-2 transition bg-white rounded-full shadow-md opacity-0 top-3 right-3 group-hover:opacity-100"
                     title="Theo dõi sản phẩm"
                   >
                     <FavoriteBorderIcon fontSize="small" className="text-red-500" />
@@ -151,7 +150,7 @@ export default function BannerPage() {
                     <img
                       src={product.image}
                       alt={product.name}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                      className="object-cover w-full h-full transition-transform duration-300 hover:scale-105"
                       onError={(e) => {
                         e.target.src = "https://via.placeholder.com/400x400?text=No+Image";
                       }}
@@ -163,17 +162,16 @@ export default function BannerPage() {
                 <div className="p-4">
                   <Link
                     to={`/productdetail?id=${product.id}`}
-                    className="block text-sm font-semibold text-gray-800 truncate hover:text-blue-600 transition"
+                    className="block text-sm font-semibold text-gray-800 truncate transition hover:text-blue-600"
                   >
                     {product.name}
                   </Link>
 
-                  <p className="text-blue-600 font-bold mt-1">
+                  <p className="mt-1 font-bold text-blue-600">
                     {product.price}
                   </p>
 
-                  <button className="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white text-sm py-2 rounded-lg transition
-                                     flex items-center justify-center gap-2">
+                  <button className="flex items-center justify-center w-full gap-2 py-2 mt-3 text-sm text-white transition bg-blue-600 rounded-lg hover:bg-blue-700">
                     <ShoppingCartIcon fontSize="small" />
                     Thêm vào giỏ
                   </button>

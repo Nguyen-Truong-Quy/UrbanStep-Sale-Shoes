@@ -20,6 +20,11 @@ import ProductVariantPage from './pages/Admin/Product/ProductVariantPage';
 import VariantImagesPage from './pages/Admin/Product/VariantImagesPage';
 import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
 
+
+//Customer
+import Home from './pages/Customer/Home';
+import Cart from './pages/Customer/Cart';
+
 // --- COMPONENT CHỨA LOGIC CHUYỂN TRANG ---
 const AppRoutes = () => {
   const location = useLocation();
@@ -35,6 +40,11 @@ const AppRoutes = () => {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         
         <Route element={<PersistLogin />}>
+        {/* TRANG CUSTOMER */}
+        <Route path="/home" element={<Home />} />
+        <Route path="/cart" element={<Cart />} />
+
+        {/* Các trang Admin ... */}
           <Route path="/admin-dashboard" element={<AdminDashboard />} />  
           <Route path="/product-variants" element={<ProductVariantPage />} />
           <Route path="/variants/:variantId/images" element={<VariantImagesPage />} />
