@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
-using UrbanStep.Domain.Entity.ECustomer;
+﻿using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.Token;
 
 namespace UrbanStep.Domain.Entity.EAccount
@@ -9,6 +8,7 @@ namespace UrbanStep.Domain.Entity.EAccount
         Local = 0,
         Google = 1,
         Facebook = 2,
+        LocalandGoogle=3,
     }
 
     public class Account

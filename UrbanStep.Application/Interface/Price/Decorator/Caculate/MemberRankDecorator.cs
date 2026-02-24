@@ -1,21 +1,22 @@
-﻿namespace UrbanStep.Application.Interface.Price.Decorator.Caculate
+namespace UrbanStep.Application.Interface.Price.Decorator.Caculate
 {
     public class MemberRankDecorator : PriceDecorator
     {
-        private readonly decimal _discountRate; // Tỷ lệ giảm (VD: 0.03 cho 3%)
+        private readonly decimal _discountRate; // Ti le giam (VD: 0.03 cho 3%)
 
         public MemberRankDecorator(IPriceCalculator inner, decimal discountRate) : base(inner)
         {
+            if (discountRate < 0m || discountRate > 1m)
+                throw new ArgumentOutOfRangeException(nameof(discountRate), "discountRate phai nam trong khoang [0..1].");
+
             _discountRate = discountRate;
         }
 
         public override decimal CalculatePrice()
         {
             var price = base.CalculatePrice();
-
-            // Logic: Giá sau giảm = Giá hiện tại - (Giá hiện tại * % Giảm)
-            // Ví dụ: 100k - (100k * 0.03) = 97k
-            return price - price * _discountRate;
+            var finalPrice = price - price * _discountRate;
+            return finalPrice < 0m ? 0m : finalPrice;
         }
     }
 }

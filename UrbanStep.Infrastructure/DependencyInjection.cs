@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.Interface.Email;
 using UrbanStep.Application.Interface.Upload_File;
 using UrbanStep.Application.Payment.Interface;
 using UrbanStep.Application.Payment.VNPAY.Respository;
@@ -10,6 +11,9 @@ using UrbanStep.Application.Sercurity.JWT.Enity;
 using UrbanStep.Application.Sercurity.JWT.Extensions;
 using UrbanStep.Application.Sercurity.JWT.Interface;
 using UrbanStep.Application.Sercurity.JWT.Respository;
+using UrbanStep.Application.Services.Facebook;
+using UrbanStep.Application.Services.Facebook.Interfaces;
+using UrbanStep.Application.Interface.Price.Strategy;
 using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Application.Usecase.Account_UC.Block;
@@ -18,7 +22,7 @@ using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Order_UC;
-using UrbanStep.Application.Usecase.OrderDetail_UC;
+using UrbanStep.Application.Usecase.OTP_UC;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
@@ -26,13 +30,13 @@ using UrbanStep.Application.Usecase.Role_UC;
 using UrbanStep.Application.Usecase.VariantImage_UC;
 using UrbanStep.Application.Usecase.VariantOptionValue_UC;
 using UrbanStep.Application.Usecase.VariantPrice_UC;
+using UrbanStep.Application.UseCaseDTO.EmailDTO;
+using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
 using UrbanStep.Infrastructure.AI;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
+using UrbanStep.Infrastructure.Repositories.Email;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
-using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
-using UrbanStep.Application.Services.Facebook.Interfaces;
-using UrbanStep.Application.Services.Facebook;
 
 namespace UrbanStep.Infrastructure
 {
@@ -70,15 +74,24 @@ namespace UrbanStep.Infrastructure
             services.AddGemini(config);
 
 
+            //Email
+            services.Configure<SmtpOptions>(config.GetSection("Smtp"));
+
+
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+
+            //OTP
+            services.Configure<OtpSettings>(config.GetSection("Otp"));
+
+
+
             services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
             return services;
         }
 
         public static IServiceCollection AddApplicationUseCase(this IServiceCollection services)
         {
-
-            //=======================================================================================================================
-            services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
 
             //Account 
             services.AddScoped<GetAccountById_UC>();
@@ -88,16 +101,24 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UnlockAccountUseCase>();
 
             //Authorization
+
+            //google login
             services.AddScoped<GoogleLogin_UC>();
-           
+
             services.AddScoped<Register_UC>();
             services.AddScoped<Login_UC>();
             services.AddScoped<Refresh_UC>();
             services.AddScoped<Logout_UC>();
 
             services.AddHttpClient();
+
+            //facebook login
             services.AddScoped<IFacebookAuthService, FacebookAuthService>();
+
             services.AddScoped<FacebookLogin_UC>();
+
+
+            services.AddScoped<IResetPasswordUseCase, ResetPassword_UC>();
 
 
             //Patterm
@@ -116,7 +137,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetAllCustomers_UC>();
             services.AddScoped<GetCustomerById_UC>();
             services.AddScoped<GetCustomerByUserId_UC>();
-               
+
 
             /********************Product**************************/
             services.AddScoped<CreateProduct_UC>();
@@ -124,7 +145,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetProductById_UC>();
             services.AddScoped<UpdateProduct_UC>();
             services.AddScoped<DeleteProduct_UC>();
-           
+
             //Provider
             services.AddScoped<CreateProvider_UC>();
             services.AddScoped<GetAllProviders_UC>();
@@ -163,8 +184,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateVariantPrice_UC>();
             services.AddScoped<GetAllPriceByVariantId_UC>();
 
-
-            // VariantPrice Strategies
+            // VariantPrice pricing strategies/selectors
+            services.AddScoped<IPriceStrategySelector, DefaultPriceStrategySelector>();
 
 
             //Option Value`
@@ -175,7 +196,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateOptionalValue_UC>();
             services.AddScoped<DeleteOptionalValue_UC>();
 
-    
+
 
             //OptionValue
             services.AddScoped<CreateVariantOptionValue_UC>();
@@ -185,19 +206,16 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteVariantOptionValueById_UC>();
 
             //Order
-            services.AddScoped<CreateOrder_UC>();
-            services.AddScoped<GetOrderById_UC>();
-            services.AddScoped<GetOrdersList_UC>();
-            services.AddScoped<UpdateOrderByIdOrderCustomer_UC>();
-            services.AddScoped<DeleteOrderById_UC>();
-            services.AddScoped<CancelOrder_UC>();
+            services.AddScoped<GetOrderDetailsUc>();
+            services.AddScoped<UpdateOrderStatusUc>();
+            services.AddScoped<CancelOrderUC>();
+            services.AddScoped<GetOrdersUc>();
 
-            //Order Details
-            services.AddScoped<CreateOrderDetail_UC>();
-            services.AddScoped<GetOrderDetailById_UC>();
-            services.AddScoped<GetOrderDetailsByOrderId_UC>();
-            services.AddScoped<UpdateOrderDetail_UC>();
-            services.AddScoped<DeleteOrderDetail_UC>();
+
+            //OTP
+            services.AddScoped<IOtpService, OtpService>();
+
+            services.AddScoped<IOTP_Verify_UC, OTP_Verify_UC>();
 
             return services;
         }
@@ -209,7 +227,7 @@ namespace UrbanStep.Infrastructure
  *      git fetch
  *      git pull
  *
-dotnet ef migrations add ChinhSuaBangAccountDeLoginFbLan2 ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+dotnet ef migrations add ChinhSuaBangRoleThemThuocTinhMacDinhEnum ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
 
 
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep

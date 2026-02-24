@@ -1,86 +1,129 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using UrbanStep.Application.UseCaseDTO.Order_DTO;
-using UrbanStep.Application.UseCaseDTO.Order_DTO.CancelOrder;
-using UrbanStep.Application.UseCaseDTO.Order_DTO.DeleteOrder;
-using UrbanStep.Application.UseCaseDTO.Order_DTO.GetOrderByID;
-using UrbanStep.Application.UseCaseDTO.Order_DTO.GetOrdersList;
-using UrbanStep.Application.UseCaseDTO.Order_DTO.UpdateOrder;
 using UrbanStep.Application.Usecase.Order_UC;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Domain.Entity.E_Order;
 
-namespace UrbanStep.Api.Controllers
+namespace UrbanStep.Controllers
 {
     [ApiController]
     [Route("api/orders")]
-    public sealed class OrdersController : ControllerBase
+    public class OrdersController : ControllerBase
     {
-        [HttpGet]
-        [HttpGet]
-        public async Task<IActionResult> GetList(
-        [FromServices] GetOrdersList_UC uc,
-        CancellationToken ct,
-        [FromQuery] OrderStatus? statusFilter,
-        [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 10)
+        private readonly GetOrderDetailsUc _getDetailsUc;
+        private readonly UpdateOrderStatusUc _updateStatusUc;
+        private readonly CancelOrderUC _cancelUc;
+        private readonly GetOrdersUc _getOrdersUc;
+
+        public OrdersController(
+            GetOrdersUc getOrdersUc,
+            GetOrderDetailsUc getDetailsUc,
+            UpdateOrderStatusUc updateStatusUc,
+            CancelOrderUC cancelUc)
         {
-            var result = await uc.HandleAsync(new InputGetOrdersList(statusFilter, pageNumber, pageSize), ct);
-            return Ok(result);
+            _getOrdersUc = getOrdersUc;
+            _getDetailsUc = getDetailsUc;
+            _updateStatusUc = updateStatusUc;
+            _cancelUc = cancelUc;
         }
 
+        [HttpGet]
+        public async Task<IActionResult> GetAll([FromQuery] GetOrdersQuery query, CancellationToken ct)
+        {
+            var res = await _getOrdersUc.ExecuteAsync(query, ct);
+            return Ok(res);
+        }
 
+        // GET: /api/orders/{id}
         [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetById(
+        public async Task<IActionResult> GetDetails([FromRoute] int id, CancellationToken ct)
+        {
+            try
+            {
+                var order = await _getDetailsUc.ExecuteAsync(id, ct);
+                return Ok(order); // bạn muốn DTO thì đổi UC trả DTO
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
+
+        // PUT: /api/orders/{id}/status
+        [HttpPut("{id:int}/status")]
+        public async Task<IActionResult> UpdateStatus(
             [FromRoute] int id,
-            [FromServices] GetOrderById_UC uc,
-            CancellationToken ct = default)
+            [FromBody] UpdateOrderStatusBody body,
+            CancellationToken ct)
         {
-            var result = await uc.HandleAsync(new InputGetOrderByID(id), ct);
-            return Ok(result);
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+            try
+            {
+                await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
+                {
+                    OrderID = id,
+                    NewStatus = body.NewStatus,
+                    Note = body.Note
+                }, ct);
+
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(
-            [FromBody] OrderInputDTO input,
-            [FromServices] CreateOrder_UC uc,
-            CancellationToken ct = default)
-        {
-            var result = await uc.HandleAsync(input, ct);
-            return CreatedAtAction(nameof(GetById), new { id = result.OrderID }, result);
-        }
-
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(
-            [FromRoute] int id,
-            [FromBody] InputUpdateOrderByIdOrderCustomer input,
-            [FromServices] UpdateOrderByIdOrderCustomer_UC uc,
-            CancellationToken ct = default)
-        {
-            if (input.OrderID != id)
-                input = input with { OrderID = id };
-
-            var result = await uc.HandleAsync(input, ct);
-            return Ok(result);
-        }
-
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(
-            [FromRoute] int id,
-            [FromServices] DeleteOrderById_UC uc,
-            CancellationToken ct = default)
-        {
-            var ok = await uc.HandleAsync(new InputDeleteOrderByID(id), ct);
-            return ok ? NoContent() : NotFound();
-        }
-
-        [HttpPost("{id:int}/cancel")]
+        // PUT: /api/orders/{id}/cancel
+        [HttpPut("{id:int}/cancel")]
         public async Task<IActionResult> Cancel(
             [FromRoute] int id,
-            [FromBody] InputCancelOrder body,
-            [FromServices] CancelOrder_UC uc,
-            CancellationToken ct = default)
+            [FromBody] CancelOrderBody body,
+            CancellationToken ct)
         {
-            var result = await uc.HandleAsync(body with { OrderID = id }, ct);
-            return result.Success ? Ok(result) : BadRequest(result);
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+            try
+            {
+                await _cancelUc.ExecuteAsync(new CancelOrderRequest
+                {
+                    OrderID = id,
+                    Reason = body.Reason
+                }, ct);
+
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
+    }
+
+    // ===== Request body models (input from client) =====
+
+    public sealed class UpdateOrderStatusBody
+    {
+        public OrderStatus NewStatus { get; set; }
+        public string? Note { get; set; }
+    }
+
+    public sealed class CancelOrderBody
+    {
+        public string Reason { get; set; } = default!;
     }
 }

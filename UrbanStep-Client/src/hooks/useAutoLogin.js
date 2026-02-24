@@ -9,28 +9,34 @@ const useAutoLogin = () => {
     const { auth } = useAuth();
     const navigate = useNavigate();
 
+    // Hàm phụ để điều hướng (Thêm setTimeout vào đây để loading)
+    const navigateBasedOnRole = (role) => {
+        setTimeout(() => {
+            if (role === 'Admin') navigate('/admin-dashboard');
+            else if (role === 'Customer') navigate('/home');
+            else navigate('/');
+        }, 5000); 
+    };
+
     useEffect(() => {
         const checkLogin = async () => {
             try {
-                // 1. Nếu đã có token trong RAM (Context) thì không cần check nữa
                 if (auth?.accessToken) {
                     navigateBasedOnRole(auth.role);
                     return; 
                 }
 
-                // 2. Nếu chưa có, thử gọi API refresh (Gửi Cookie đi)
-
                 const data = await refresh(); 
-            
                 if (data && data.role) {
                      navigateBasedOnRole(data.role);
+                } else {
+                    // Nếu không có data (không tự đăng nhập được)
+                    setIsLoading(false);
                 }
 
             } catch (error) {
-                // 3. Nếu lỗi (Cookie hết hạn/không có) -> Không làm gì cả
                 console.log("Không thể tự động đăng nhập:", error);
-            } finally {
-                // 4. Luôn tắt loading dù thành công hay thất bại
+                // Lỗi cũng tắt loading ngay để người dùng tự gõ form
                 setIsLoading(false);
             }
         };
@@ -38,14 +44,7 @@ const useAutoLogin = () => {
         checkLogin();
     }, []);
 
-    // Hàm phụ để điều hướng
-    const navigateBasedOnRole = (role) => {
-        if (role === 'Admin') navigate('/admin-dashboard');
-        else if (role === 'Customer') navigate('/home');
-        else navigate('/');
-    };
-
-    return isLoading; // Hook này chỉ trả về trạng thái: Có đang check không?
+    return isLoading;
 };
 
 export default useAutoLogin;

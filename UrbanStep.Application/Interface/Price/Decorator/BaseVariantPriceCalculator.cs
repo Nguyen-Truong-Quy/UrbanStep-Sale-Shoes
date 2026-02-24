@@ -8,13 +8,13 @@ namespace UrbanStep.Application.Interface.Price.Decorator
 
         public BaseVariantPriceCalculator(VariantPrice entity)
         {
+            if (entity is null) throw new ArgumentNullException(nameof(entity));
             _entity = entity;
         }
         public decimal CalculatePrice()
         {
-            // Giá gốc = Giá niêm yết - Giảm giá cứng trong DB
-            var basePrice = _entity.Price - _entity.DiscountPrice;
-            return basePrice < 0 ? 0 : basePrice;
+            // Base component mặc định: giá niêm yết.
+            return _entity.Price < 0m ? 0m : _entity.Price;
         }
     }
 }

@@ -4,16 +4,17 @@
     {
         public LoginMethodName ProviderName => LoginMethodName.Google;
 
-        public Account CreateAccount(string email, string? pass, int idRole, string externalId)
+        public Account CreateAccount(string username, string? email, string? pass, int idRole, string? externalId)
         {
             return new Account
             {
+                username = email,
                 Email = email,
+                Pass = null,
+                FacebookId = externalId,
+                AuthProvider = LoginMethodName.Facebook,
                 IDRole = idRole,
-                CreatedAt = DateTime.UtcNow,
-                AuthProvider = LoginMethodName.Google,
-                GoogleId = externalId, // Chỉ quan tâm GoogleId
-                Pass = null // Google thì không cần pass
+                CreatedAt = DateTime.UtcNow
             };
         }
     }

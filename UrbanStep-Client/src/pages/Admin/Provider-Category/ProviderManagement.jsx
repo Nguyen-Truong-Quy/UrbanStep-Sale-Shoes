@@ -1,311 +1,298 @@
-import React, { useState } from 'react';
-import useProvider from '../../../hooks/useProvider';
+import React, { useMemo, useState } from "react";
+import useProvider from "../../../hooks/useProvider";
 
-// --- MUI Components & Icons ---
-import { 
-  IconButton, 
-  Menu, 
-  MenuItem, 
-  ListItemIcon, 
-  ListItemText,
-  Collapse,
-  Box,
-  Typography,
-  Grid
-} from '@mui/material';
+// --- MUI Components ---
+import { IconButton } from "@mui/material";
+
+// --- MUI Icons ---
 import {
   Add as AddIcon,
   Search as SearchIcon,
-  MoreVert as MoreVertIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Close as CloseIcon,
-  Save as SaveIcon,
   Warning as WarningIcon,
-  KeyboardArrowDown as KeyboardArrowDownIcon,
-  KeyboardArrowUp as KeyboardArrowUpIcon,
+  Save as SaveIcon,
   Business as BusinessIcon,
-  Badge as BadgeIcon
-} from '@mui/icons-material';
+} from "@mui/icons-material";
 
 export default function ProviderManagement() {
-  const { 
-    providers, 
-    loading, 
-    error, 
-    createProvider, 
-    updateProvider, 
-    deleteProvider 
+  const {
+    providers,
+    loading,
+    error: apiError,
+    createProvider,
+    updateProvider,
+    deleteProvider,
   } = useProvider();
 
-  // --- State UI ---
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false);
-  
-  // State Menu Dropdown
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [selectedItemForMenu, setSelectedItemForMenu] = useState(null);
-  const isMenuOpen = Boolean(anchorEl);
+  // giống RolesPage: form + query + uiError/uiMessage
+  const [form, setForm] = useState({ id: null, providerName: "" });
+  const [query, setQuery] = useState("");
+  const [uiError, setUiError] = useState("");
+  const [uiMessage, setUiMessage] = useState("");
+  const normalizeName = (value) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
-  // State Expand Row
-  const [expandedRow, setExpandedRow] = useState(null);
+  // stats giống RolesPage
+  const stats = useMemo(() => {
+    const total = providers.length;
+    const filled = providers.filter((p) => (p.providerName || "").trim().length > 0).length;
+    const empty = total - filled;
+    return { total, filled, empty };
+  }, [providers]);
 
-  // State Form & Search
-  const initialFormState = {
-    providerName: '',
-    providerID: null
-  };
-  const [formData, setFormData] = useState(initialFormState);
-  const [searchTerm, setSearchTerm] = useState('');
+  // filter giống RolesPage
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return providers;
+    return providers.filter((p) => (p.providerName || "").toLowerCase().includes(q));
+  }, [providers, query]);
 
-  // ---------------- HANDLERS ----------------
-
-  // Toggle Row Detail
-  const handleToggleRow = (id) => {
-    setExpandedRow(expandedRow === id ? null : id);
-  };
-
-  // Menu Handlers
-  const handleMenuClick = (event, item) => {
-    event.stopPropagation(); // Ngăn click row
-    setAnchorEl(event.currentTarget);
-    setSelectedItemForMenu(item);
+  const resetForm = () => {
+    setForm({ id: null, providerName: "" });
+    setUiError("");
+    setUiMessage("");
   };
 
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedItemForMenu(null);
+  const handleEdit = (item) => {
+    setForm({ id: item.providerID, providerName: item.providerName || "" });
+    setUiError("");
+    setUiMessage("");
   };
 
-  const handleEditFromMenu = () => {
-    if (selectedItemForMenu) handleOpenEdit(selectedItemForMenu);
-    handleMenuClose();
-  };
+  const handleDeleteClick = async (id) => {
+    if (!window.confirm("Bạn có chắc chắn muốn xóa nhà cung cấp này không?")) return;
 
-  const handleDeleteFromMenu = () => {
-    if (selectedItemForMenu) {
-      handleDeleteClick(selectedItemForMenu.providerID);
+    const ok = await deleteProvider(id);
+    if (ok) {
+      setUiMessage("Đã xóa nhà cung cấp thành công.");
+      if (form.id === id) resetForm();
+    } else {
+      setUiError("Xóa thất bại.");
     }
-    handleMenuClose();
-  };
-
-  // Modal Handlers
-  const handleOpenCreate = () => {
-    setFormData(initialFormState);
-    setIsEditMode(false);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEdit = (item) => {
-    setFormData({
-      providerName: item.providerName,
-      providerID: item.providerID
-    });
-    setIsEditMode(true);
-    setIsModalOpen(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const payload = { providerName: formData.providerName };
+    setUiError("");
+    setUiMessage("");
 
-    let success = false;
-    if (isEditMode) {
-      success = await updateProvider(formData.providerID, payload);
+    if (!form.providerName.trim()) {
+      setUiError("Tên nhà cung cấp là bắt buộc.");
+      return;
+    }
+
+    const sanitizedProviderName = form.providerName.trim().replace(/\s+/g, " ");
+    const normalizedInput = normalizeName(form.providerName);
+    const isDuplicatedName = providers.some(
+      (provider) =>
+        provider.providerID !== form.id &&
+        normalizeName(provider.providerName || "") === normalizedInput
+    );
+
+    if (isDuplicatedName) {
+      setUiError("Ten nha cung cap da ton tai.");
+      return;
+    }
+
+    const payload = { providerName: sanitizedProviderName };
+    let ok = false;
+
+    if (form.id) {
+      ok = await updateProvider(form.id, payload);
+      if (ok) setUiMessage("Cập nhật thành công!");
     } else {
-      success = await createProvider(payload);
+      ok = await createProvider(payload);
+      if (ok) setUiMessage("Tạo mới thành công!");
     }
 
-    if (success) {
-      setIsModalOpen(false);
-      setFormData(initialFormState);
-    }
+    if (ok) resetForm();
+    if (!ok) setUiError("Thao tác thất bại.");
   };
-
-  const handleDeleteClick = async (id) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa nhà cung cấp này?')) {
-      await deleteProvider(id);
-    }
-  };
-
-  // Filter
-  const filteredList = providers.filter(p => 
-    p.providerName.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen font-sans">
-      
-      {/* HEADER */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Nhà Cung Cấp</h1>
-          <p className="text-sm text-gray-500">Quản lý đối tác cung ứng</p>
-        </div>
-        <button 
-          onClick={handleOpenCreate}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded shadow transition"
-        >
-          <AddIcon fontSize="small" />
-          <span className="font-medium">Thêm mới</span>
-        </button>
-      </div>
+    <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-slate-50 px-4 py-8">
+      {loading && <div className="fixed top-0 left-0 w-full h-1 bg-indigo-500 animate-pulse z-50" />}
 
-      {/* ERROR */}
-      {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded flex items-center gap-2">
-          <WarningIcon color="error" />
-          <span>{error}</span>
-        </div>
-      )}
+      <div className="mx-auto max-w-5xl space-y-6">
+        {/* HEADER (giống RolesPage) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">
+              Provider Management
+            </p>
+            <h1 className="text-2xl font-bold text-slate-900">Quản lý Nhà Cung Cấp</h1>
+            <p className="text-sm text-slate-600">Thiết lập và quản lý đối tác cung ứng.</p>
+          </div>
 
-      {/* SEARCH */}
-      <div className="mb-6 bg-white p-2 rounded shadow-sm border border-gray-200 flex items-center">
-        <SearchIcon className="text-gray-400 m-2" />
-        <input 
-          type="text"
-          placeholder="Tìm kiếm nhà cung cấp..."
-          className="w-full p-2 outline-none text-gray-700"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
-
-      {/* TABLE */}
-      <div className="bg-white rounded shadow border border-gray-200 overflow-hidden">
-        <table className="w-full text-left border-collapse">
-          <thead className="bg-gray-100 text-gray-600 uppercase text-xs font-bold">
-            <tr>
-              <th className="p-4 w-10"></th>
-              <th className="p-4 border-b">ID</th>
-              <th className="p-4 border-b">Tên Nhà Cung Cấp</th>
-              <th className="p-4 border-b text-center">Tác vụ</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {loading ? (
-              <tr><td colSpan="4" className="p-6 text-center text-gray-500">Đang tải dữ liệu...</td></tr>
-            ) : filteredList.length === 0 ? (
-              <tr><td colSpan="4" className="p-6 text-center text-gray-500">Không tìm thấy dữ liệu.</td></tr>
-            ) : (
-              filteredList.map((item) => (
-                <React.Fragment key={item.providerID}>
-                  {/* MAIN ROW */}
-                  <tr 
-                    onClick={() => handleToggleRow(item.providerID)}
-                    className="hover:bg-blue-50 transition cursor-pointer"
-                  >
-                    <td className="p-4">
-                      <IconButton size="small">
-                        {expandedRow === item.providerID ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-                      </IconButton>
-                    </td>
-                    <td className="p-4 text-gray-500 font-mono text-sm">#{item.providerID}</td>
-                    <td className="p-4 font-semibold text-gray-800">
-                        <div className="flex items-center gap-2">
-                            <BusinessIcon fontSize="small" className="text-blue-500" />
-                            {item.providerName}
-                        </div>
-                    </td>
-                    <td className="p-4 text-center">
-                      <IconButton onClick={(e) => handleMenuClick(e, item)} size="small">
-                        <MoreVertIcon />
-                      </IconButton>
-                    </td>
-                  </tr>
-
-                  {/* DETAIL ROW */}
-                  <tr>
-                    <td colSpan={4} className="p-0 border-none">
-                      <Collapse in={expandedRow === item.providerID} timeout="auto" unmountOnExit>
-                        <Box sx={{ margin: 2, padding: 3, backgroundColor: '#f8fafc', borderRadius: 2, border: '1px dashed #cbd5e1' }}>
-                          <Typography variant="subtitle2" gutterBottom className="text-blue-600 uppercase font-bold mb-3">
-                            Thông tin chi tiết
-                          </Typography>
-                          <Grid container spacing={3}>
-                            <Grid item xs={12}>
-                              <div className="flex items-center gap-3 text-sm text-gray-600">
-                                <BadgeIcon fontSize="small" />
-                                <span className="font-semibold">System ID:</span> {item.providerID}
-                                <span className="mx-2">|</span>
-                                <BusinessIcon fontSize="small" />
-                                <span className="font-semibold">Display Name:</span> {item.providerName}
-                              </div>
-                            </Grid>
-                          </Grid>
-                        </Box>
-                      </Collapse>
-                    </td>
-                  </tr>
-                </React.Fragment>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* MENU ACTION */}
-      <Menu
-        anchorEl={anchorEl}
-        open={isMenuOpen}
-        onClose={handleMenuClose}
-        PaperProps={{ style: { boxShadow: '0px 4px 20px rgba(0,0,0,0.1)' } }}
-      >
-        <MenuItem onClick={handleEditFromMenu}>
-          <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>Chỉnh sửa</ListItemText>
-        </MenuItem>
-        <MenuItem onClick={handleDeleteFromMenu}>
-          <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
-          <ListItemText sx={{ color: 'error.main' }}>Xóa</ListItemText>
-        </MenuItem>
-      </Menu>
-
-      {/* MODAL FORM */}
-      {isModalOpen && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-          onClick={(e) => e.target === e.currentTarget && setIsModalOpen(false)}
-        >
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md animate-scale-in">
-            <div className="flex justify-between items-center p-6 border-b">
-              <h2 className="text-xl font-bold">{isEditMode ? 'Cập nhật' : 'Thêm mới'}</h2>
-              <IconButton onClick={() => setIsModalOpen(false)}><CloseIcon /></IconButton>
-            </div>
-            
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1 text-gray-700">Tên Nhà Cung Cấp *</label>
-                <input 
-                  required 
-                  type="text" 
-                  className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none transition"
-                  value={formData.providerName} 
-                  onChange={e => setFormData({...formData, providerName: e.target.value})} 
-                  placeholder="Nhập tên nhà cung cấp..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
-                <button 
-                  type="button" 
-                  onClick={() => setIsModalOpen(false)} 
-                  className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition"
-                >
-                  Hủy
-                </button>
-                <button 
-                  type="submit" 
-                  disabled={loading} 
-                  className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg flex items-center gap-2 shadow-lg transition"
-                >
-                  <SaveIcon fontSize="small"/> {loading ? 'Đang lưu...' : 'Lưu lại'}
-                </button>
-              </div>
-            </form>
+          <div className="flex items-center gap-3">
+            <input
+              type="text"
+              placeholder="Tìm tên nhà cung cấp..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-64 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 shadow-sm"
+            />
+            <button
+              onClick={resetForm}
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition shadow-sm flex items-center gap-2"
+            >
+              <AddIcon fontSize="small" />
+              + Tạo mới
+            </button>
           </div>
         </div>
-      )}
+
+        {/* STATS (giống RolesPage) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-4 shadow-sm">
+            <p className="text-sm text-slate-600">Tổng số Providers</p>
+            <p className="text-3xl font-bold text-slate-900">{stats.total}</p>
+          </div>
+          <div className="rounded-xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-4 shadow-sm">
+            <p className="text-sm text-slate-600">Tên hợp lệ</p>
+            <p className="text-3xl font-bold text-slate-900">{stats.filled}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm">
+            <p className="text-sm text-slate-600">Tên trống</p>
+            <p className="text-3xl font-bold text-slate-900">{stats.empty}</p>
+          </div>
+        </div>
+
+        {/* MAIN GRID (giống RolesPage) */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* FORM LEFT */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden sticky top-6">
+              <div className="px-5 py-4 border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-white">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-indigo-100 rounded-lg">
+                    <BusinessIcon className="text-indigo-600" fontSize="small" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-semibold text-gray-900">
+                      {form.id ? "Cập nhật Provider" : "Thêm Provider mới"}
+                    </h2>
+                    <p className="text-xs text-gray-500">Nhập thông tin bên dưới</p>
+                  </div>
+                </div>
+              </div>
+
+              {(uiError || apiError) && (
+                <div className="mx-5 mt-4 rounded-md bg-red-50 p-3 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+                  <WarningIcon fontSize="small" />
+                  <span>{uiError || apiError}</span>
+                </div>
+              )}
+
+              {uiMessage && (
+                <div className="mx-5 mt-4 rounded-md bg-emerald-50 p-3 border border-emerald-200 text-emerald-700 text-sm">
+                  {uiMessage}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="p-5 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Tên nhà cung cấp
+                  </label>
+                  <input
+                    value={form.providerName}
+                    onChange={(e) => setForm((f) => ({ ...f, providerName: e.target.value }))}
+                    placeholder="VD: Nike Distributor..."
+                    disabled={loading}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 disabled:bg-gray-100"
+                  />
+                </div>
+
+                <div className="pt-4 border-t border-gray-200 flex items-center justify-end gap-3">
+                  {form.id && (
+                    <button
+                      type="button"
+                      onClick={resetForm}
+                      className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+                    >
+                      Hủy
+                    </button>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="inline-flex items-center px-6 py-2 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none transition-colors shadow-sm disabled:opacity-50"
+                  >
+                    <SaveIcon fontSize="small" className="mr-2" />
+                    {loading ? "Đang lưu..." : form.id ? "Lưu thay đổi" : "Lưu Provider"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          {/* TABLE RIGHT */}
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden min-h-[400px]">
+              <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">Danh sách Providers</h3>
+                  <p className="text-sm text-gray-500">Tổng cộng {filtered.length} nhà cung cấp</p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">ID</th>
+                      <th className="px-4 py-3">Tên nhà cung cấp</th>
+                      <th className="px-4 py-3 text-right">Hành động</th>
+                    </tr>
+                  </thead>
+
+                  <tbody className="divide-y divide-slate-100 text-slate-700">
+                    {loading && providers.length === 0 && (
+                      <tr>
+                        <td colSpan="3" className="px-4 py-8 text-center text-indigo-500">
+                          ⏳ Đang tải dữ liệu...
+                        </td>
+                      </tr>
+                    )}
+
+                    {filtered.map((item) => (
+                      <tr key={item.providerID} className="hover:bg-indigo-50/40 transition-colors">
+                        <td className="px-4 py-3 font-medium text-slate-500">#{item.providerID}</td>
+
+                        <td className="px-4 py-3 font-semibold text-gray-800">
+                          <div className="flex items-center gap-2">
+                            <BusinessIcon fontSize="small" className="text-indigo-500" />
+                            {item.providerName}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3 text-right space-x-2">
+                          <IconButton size="small" onClick={() => handleEdit(item)}>
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton size="small" onClick={() => handleDeleteClick(item.providerID)}>
+                            <DeleteIcon fontSize="small" color="error" />
+                          </IconButton>
+                        </td>
+                      </tr>
+                    ))}
+
+                    {!loading && filtered.length === 0 && (
+                      <tr>
+                        <td colSpan="3" className="px-4 py-12 text-center text-slate-500">
+                          Không tìm thấy nhà cung cấp nào.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

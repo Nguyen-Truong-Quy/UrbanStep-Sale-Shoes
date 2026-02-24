@@ -14,6 +14,7 @@ const useRegister = () => {
     const [formData, setFormData] = useState({
         accountName: '',
         password: '',
+        email: '',
         confirmPassword: '',
         userName: '', // Map với Customer Name
         phone: '',
@@ -28,10 +29,19 @@ const useRegister = () => {
     // Chuyển sang bước 2 (Validate sơ bộ)
     const nextStep = () => {
         setError('');
-        if (!formData.accountName || !formData.password || !formData.confirmPassword) {
+        if (!formData.accountName || !formData.email || !formData.password || !formData.confirmPassword) {
             setError('Vui lòng điền đầy đủ thông tin tài khoản');
             return;
         }
+        
+        // Validate định dạng Email cơ bản (Optional)
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(formData.email)) {
+            setError('Email không hợp lệ');
+            return;
+        }
+
         // Kiểm tra Username có dấu cách không (UX tốt)
         if (formData.accountName.includes(' ')) {
              setError('Username không được chứa khoảng trắng');
@@ -58,11 +68,14 @@ const useRegister = () => {
 
                 // 2. password: Mật khẩu
                 password: formData.password,
+                
+                //3.Email: Email khách hàng
+                email: formData.email.trim(),
 
-                // 3. customerName: Tên hiển thị (lấy từ Step 2 - Full Name)
+                // 4. customerName: Tên hiển thị (lấy từ Step 2 - Full Name)
                 customerName: formData.userName.trim(), 
 
-                // 4. Các trường phụ
+                // 5. Các trường phụ
                 address: formData.address,
                 phone: formData.phone,
                 description_User: "New User", 

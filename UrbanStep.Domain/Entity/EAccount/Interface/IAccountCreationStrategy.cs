@@ -6,6 +6,6 @@
         LoginMethodName ProviderName { get; }
 
         // Hàm thực thi việc tạo Account
-        Account CreateAccount(string email, string? pass, int idRole, string? externalId);
+        Account CreateAccount(string username, string? email, string? pass, int idRole, string? externalId);
     }
 }

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText,
   Typography, Avatar, Divider, IconButton, useTheme, useMediaQuery, Tooltip
@@ -24,6 +25,7 @@ const DRAWER_WIDTH_EXPANDED = 280;
 const DRAWER_WIDTH_COLLAPSED = 88;
 const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
   const theme = useTheme();
+  const navigate = useNavigate();
   const logout = useLogout();
 
   // Kiểm tra màn hình Desktop (lg trở lên)
@@ -51,6 +53,23 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
   ];
 
   // Nội dung bên trong Sidebar
+  const getTabPath = (tabId) => {
+    if (tabId === 'overview') return '/home';
+    return `/home?tab=${encodeURIComponent(tabId)}`;
+  };
+
+  const handleMenuClick = (tabId) => {
+    if (typeof onSelectTab === 'function') {
+      onSelectTab(tabId);
+    }
+
+    navigate(getTabPath(tabId));
+
+    if (!isDesktop && typeof setIsMobileOpen === 'function') {
+      setIsMobileOpen(false);
+    }
+  };
+
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflowX: 'hidden' }}>
       
@@ -137,10 +156,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
               <Tooltip title={(isDesktop && isCollapsed) ? item.label : ""} placement="right" arrow>
                 <ListItemButton
                   selected={isActive}
-                  onClick={() => {
-                    onSelectTab(item.id);
-                    if (!isDesktop) setIsMobileOpen(false); 
-                  }}
+                  onClick={() => handleMenuClick(item.id)}
                   sx={{
                     borderRadius: 3,
                     minHeight: 48,

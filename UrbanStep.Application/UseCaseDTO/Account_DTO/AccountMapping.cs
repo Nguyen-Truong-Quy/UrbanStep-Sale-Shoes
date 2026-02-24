@@ -8,7 +8,8 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO
         {
             return new AccountOutputDTO(
                 e.IDAccount,
-                e.Email,
+                e.Email ?? "",
+                e.username ?? "",
                 e.IDRole,
                 e.Role?.TenRole ?? "Customer",
                 e.IsLocked,

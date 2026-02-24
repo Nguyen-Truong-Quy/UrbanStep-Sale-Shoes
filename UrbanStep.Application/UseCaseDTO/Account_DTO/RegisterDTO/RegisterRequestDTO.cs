@@ -8,6 +8,9 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO.RegisterDTO
         [StringLength(50,ErrorMessage = "Tên tài khoản tối đa 50 kí tự")]
         public string UserName { get; set; } = default!;
 
+        [Required(ErrorMessage = "Email là bắt buộc")]
+        public string Email { get; set; }
+
         [Required(ErrorMessage = "Password bắt buộc phải có")]
         public string Password { get; set; } = "";
 

@@ -146,6 +146,18 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasKey("IDRole");
 
                     b.ToTable("Role", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            IDRole = 1,
+                            TenRole = "Admin"
+                        },
+                        new
+                        {
+                            IDRole = 2,
+                            TenRole = "Customer"
+                        });
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.Cart", b =>
@@ -369,6 +381,59 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("Customer", (string)null);
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EOTP.OtpToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("ExpiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ResetTokenExpiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResetTokenHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("UsedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiredAtUtc");
+
+                    b.HasIndex("ResetTokenExpiredAtUtc");
+
+                    b.HasIndex("Email", "Purpose", "UsedAtUtc");
+
+                    b.ToTable("otp_tokens", (string)null);
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.EOptional.OptionalValue", b =>
                 {
                     b.Property<int>("Id")
@@ -475,20 +540,10 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<string>("SKU")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
                     b.Property<string>("ShortDescription")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("Slug")
-                        .IsRequired()
-                        .HasMaxLength(180)
-                        .HasColumnType("nvarchar(180)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -498,12 +553,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasKey("ProductID");
 
                     b.HasIndex("AccessoriesID");
-
-                    b.HasIndex("SKU")
-                        .IsUnique();
-
-                    b.HasIndex("Slug")
-                        .IsUnique();
 
                     b.HasIndex("ProviderID", "AccessoriesID", "Status");
 

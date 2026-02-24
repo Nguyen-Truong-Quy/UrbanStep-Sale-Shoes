@@ -1,5 +1,10 @@
 ﻿namespace UrbanStep.Domain.Entity.EAccount
 {
+    public enum RoleName
+    {
+        Admin = 1,
+        Customer = 2,
+    }
     public class Role
     {
         public int IDRole { get; set; }

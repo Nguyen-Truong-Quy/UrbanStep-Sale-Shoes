@@ -1,11 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Sidebar from "../../../components/Sidebar";
-
+import ProductManagement from "../Provider-Category/ProviderManagement"
 import CategoryPage from "../Provider-Category/CategoryPage";
 import AccountsPage from "../Account/AccountsPage";
 import RolesPage from "../Account/RolesPage";
 import ProductPage from "../Product/ProductPage";
 import CustomerManagement from "../Account/CustomerManagement";
+import OrderManagement from "../Order/OrderManagement";
 
 // --- 1. KHAI BÁO DỮ LIỆU TĨNH ---
 // (Giữ nguyên phần khai báo dữ liệu của bạn ở đây để code gọn)
@@ -274,9 +276,30 @@ const Section = ({ title, href, items, twoCols = false }) => (
 
 // --- 3. COMPONENT CHÍNH ---
 
+const VALID_TABS = new Set([
+  "overview",
+  "categories",
+  "providers",
+  "products",
+  "orders",
+  "customers",
+  "roles",
+  "settings",
+  "accounts",
+]);
+
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [searchParams] = useSearchParams();
+  const urlTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(() =>
+    VALID_TABS.has(urlTab || "") ? urlTab : "overview"
+  );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const tabFromUrl = VALID_TABS.has(urlTab || "") ? urlTab : "overview";
+    setActiveTab((prev) => (prev === tabFromUrl ? prev : tabFromUrl));
+  }, [urlTab]);
 
   const renderContent = () => {
     switch (activeTab) {
@@ -334,16 +357,10 @@ export default function AdminDashboard() {
       case "roles":
 
         return <RolesPage />;
+
       case "orders":
 
-        return (
-          <div className="p-6">
-            <h2 className="mb-4 text-2xl font-bold">Quản lý Đơn hàng</h2>
-            <div className="p-10 text-center bg-white border border-dashed border-slate-300 rounded-xl text-slate-400">
-              Chức năng đang phát triển...
-            </div>
-          </div>
-        );
+        return <OrderManagement />
 
       case "customers":
         
