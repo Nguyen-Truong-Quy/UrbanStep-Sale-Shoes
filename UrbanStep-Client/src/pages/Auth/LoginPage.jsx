@@ -173,7 +173,7 @@ const LoginPage = () => {
                               >
                                 <span className="flex items-center gap-2">
                                   <FacebookIcon className="text-[#1877F2]" fontSize="small" />
-                                  <span className="font-roboto">Continue with Facebook</span>
+                                  <span className="font-roboto">Đăng nhập với facebook</span>
                                 </span>
                               </button>
                             )}

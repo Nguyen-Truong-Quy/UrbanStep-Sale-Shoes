@@ -1,4 +1,6 @@
-﻿namespace UrbanStep.Domain.Entity.ECart
+﻿using UrbanStep.Domain.Entity.EAccount;
+
+namespace UrbanStep.Domain.Entity.ECart
 {
     public class Cart
     {
@@ -14,6 +16,8 @@
         public DateTime? ExpiresAT { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdateAt { get; set; }
+
+        public Account User { get; set; } = null!;
 
         //1-N
         public ICollection<CartItem> Items { get; set; } = new List<CartItem>();

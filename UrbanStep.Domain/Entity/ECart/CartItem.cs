@@ -1,8 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using UrbanStep.Domain.Entity.EProduct;
 
 namespace UrbanStep.Domain.Entity.ECart
 {
@@ -10,26 +7,20 @@ namespace UrbanStep.Domain.Entity.ECart
     {
         public int ID { get; set; }
         public int CartID { get; set; }
-        public int? ProductID { get; set; }
         public int? ProductVariantID { get; set; }
-        public int? ParentItemID { get; set; }
 
-        public int ItemType { get; set; }         // có thể map enum sau
-        public string SKU { get; set; }
         public string Name { get; set; }
         public string OptionSummary { get; set; }
         public string ImageUrl { get; set; }
 
         public decimal UnitPrice { get; set; }
         public int Quantity { get; set; }
-        public int? PerItemLimit { get; set; }
-
         public DateTime CreatedAt { get; set; }
         public bool IsSelected { get; set; }
 
-        // Navigation
+        // Navigation (Chỉ cần móc nối với Cart tổng là đủ)
         public Cart Cart { get; set; }
-        public CartItem ParentItem { get; set; }
-        public ICollection<CartItem> Children { get; set; } = new List<CartItem>(); 
+
+        public ProductVariant ProductVariant { get; set; } = null!;
     }
 }

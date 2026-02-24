@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UrbanStep.Application.Abstractions.AI;
+using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Interface.Email;
 using UrbanStep.Application.Interface.Upload_File;
@@ -16,6 +17,10 @@ using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Application.Usecase.Account_UC.Block;
 using UrbanStep.Application.Usecase.Account_UC.CRUD;
+using UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.RemoveCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.UpdateToCart_UC;
 using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
@@ -93,6 +98,10 @@ namespace UrbanStep.Infrastructure
 
 
             services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
+
+            services.AddScoped<ICurrentUser, CurrentUser>();
+
+            services.AddHttpContextAccessor();
             return services;
         }
 
@@ -222,6 +231,13 @@ namespace UrbanStep.Infrastructure
 
             services.AddScoped<IOTP_Verify_UC, OTP_Verify_UC>();
 
+
+            //Cart
+            services.AddScoped<AddToCart_UC>();
+            services.AddScoped<UpdateCartItemQuantityUC>();
+            services.AddScoped<RemoveCartItemUC>();
+            services.AddScoped<ToggleCartItemSelectedUC>();
+
             return services;
         }
     }
@@ -232,7 +248,7 @@ namespace UrbanStep.Infrastructure
  *      git fetch
  *      git pull
  *
-dotnet ef migrations add ChinhSuaBangRoleThemThuocTinhMacDinhEnum ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+dotnet ef migrations add ChinhSuaBangCart_CartItem ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
 
 
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep

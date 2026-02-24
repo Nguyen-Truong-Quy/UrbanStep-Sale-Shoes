@@ -1,4 +1,5 @@
-﻿using UrbanStep.Domain.Entity.ECustomer;
+﻿using UrbanStep.Domain.Entity.ECart;
+using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.Token;
 
 namespace UrbanStep.Domain.Entity.EAccount
@@ -37,5 +38,7 @@ namespace UrbanStep.Domain.Entity.EAccount
         public Customer? Customer { get; set; }
         public virtual ICollection<AccountBlock> AccountBlocks { get; set; } = new List<AccountBlock>();
         public virtual ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+        public ICollection<Cart> Carts { get; set; } = new List<Cart>();
+
     }
 }

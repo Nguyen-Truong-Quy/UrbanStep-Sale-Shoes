@@ -250,9 +250,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
-                    b.Property<int>("ItemType")
-                        .HasColumnType("int");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -263,27 +260,14 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<int?>("ParentItemID")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("PerItemLimit")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("ProductID")
-                        .HasColumnType("int");
-
                     b.Property<int?>("ProductVariantID")
+                        .IsRequired()
                         .HasColumnType("int");
 
                     b.Property<int>("Quantity")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(1);
-
-                    b.Property<string>("SKU")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("UnitPrice")
                         .ValueGeneratedOnAdd()
@@ -295,14 +279,9 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasIndex("CartID")
                         .HasDatabaseName("IX_CartItem_CartID");
 
-                    b.HasIndex("ParentItemID")
-                        .HasDatabaseName("IX_CartItem_ParentItemID");
-
                     b.HasIndex("ProductVariantID")
+                        .IsUnique()
                         .HasDatabaseName("IX_CartItem_ProductVariantID");
-
-                    b.HasIndex("SKU")
-                        .HasDatabaseName("IX_CartItem_SKU");
 
                     b.ToTable("CartItem", null, t =>
                         {
@@ -909,6 +888,17 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.Cart", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", "User")
+                        .WithMany("Carts")
+                        .HasForeignKey("UserID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.CartItem", b =>
                 {
                     b.HasOne("UrbanStep.Domain.Entity.ECart.Cart", "Cart")
@@ -917,13 +907,15 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("UrbanStep.Domain.Entity.ECart.CartItem", "ParentItem")
-                        .WithMany("Children")
-                        .HasForeignKey("ParentItemID");
+                    b.HasOne("UrbanStep.Domain.Entity.EProduct.ProductVariant", "ProductVariant")
+                        .WithMany()
+                        .HasForeignKey("ProductVariantID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Cart");
 
-                    b.Navigation("ParentItem");
+                    b.Navigation("ProductVariant");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECustomer.Customer", b =>
@@ -1080,6 +1072,8 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("AccountBlocks");
 
+                    b.Navigation("Carts");
+
                     b.Navigation("Customer");
 
                     b.Navigation("RefreshTokens");
@@ -1093,11 +1087,6 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.Cart", b =>
                 {
                     b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("UrbanStep.Domain.Entity.ECart.CartItem", b =>
-                {
-                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.ECategory.Accessories", b =>

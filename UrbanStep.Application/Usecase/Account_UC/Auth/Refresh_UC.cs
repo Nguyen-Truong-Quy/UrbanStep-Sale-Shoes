@@ -53,6 +53,10 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
             if (account == null) return null;
 
+            var identity = !string.IsNullOrWhiteSpace(account.Email)
+                ? account.Email
+                : account.username;
+
             // 1) đánh dấu refresh token cũ đã dùng (rotate)
             tokenRow.Used = true;
 
@@ -83,7 +87,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
             // Lưu cả 2 thay đổi 1 lần
             await _repoRefreshToken.SaveChangesAsync(ct);
 
-            return new RefreshTokenResult(jwt.AccessToken, newRefreshRaw, account.Role?.TenRole ?? "Customer", exp);
+            return new RefreshTokenResult(jwt.AccessToken, newRefreshRaw, account.Role?.TenRole ?? "Customer", !string.IsNullOrWhiteSpace(identity) ? identity : "UnknownUser", exp);
         }
     }
 }

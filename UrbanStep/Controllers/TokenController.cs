@@ -36,6 +36,7 @@ namespace UrbanStep.Controllers
             {
                 accessToken = r.AccessToken,
                 role = r.roleName,
+                user = r.identity,
             });
         }
 
