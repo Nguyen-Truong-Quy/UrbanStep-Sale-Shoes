@@ -1,4 +1,3 @@
-﻿using UrbanStep.Application.Payment.VNPAY.Respository;
 using Microsoft.AspNetCore.Http;
 using System.Net;
 using System.Net.Sockets;
@@ -10,202 +9,140 @@ namespace UrbanStep.Application.Payment.VNPAY.Libary
 {
     public class VnPayLibrary
     {
-        private readonly SortedList<string, string> _requestData = new SortedList<string, string>(new VnPayCompare());
-        private readonly SortedList<string, string> _responseData = new SortedList<string, string>(new VnPayCompare());
-
+        private readonly SortedList<string, string> _requestData = new(new VnPayCompare());
+        private readonly SortedList<string, string> _responseData = new(new VnPayCompare());
 
         public PaymentVNPAY_Response GetFullResponseData(IQueryCollection collection, string hashSecret)
         {
             var vnPay = new VnPayLibrary();
-            foreach (var (key, value) in collection)
+            foreach (var item in collection)
             {
-                if (!string.IsNullOrEmpty(key) && key.StartsWith("vnp_"))
+                if (!string.IsNullOrWhiteSpace(item.Key) && item.Key.StartsWith("vnp_", StringComparison.Ordinal))
                 {
-                    vnPay.AddResponseData(key, value);
+                    vnPay.AddResponseData(item.Key, item.Value.ToString());
                 }
             }
-            var txtRef = vnPay.GetResponseData("vnp_TxnRef");
-            var vnPayTranId = Convert.ToInt64(vnPay.GetResponseData("vnp_TransactionNo"));
-            var vnpResponseCode = vnPay.GetResponseData("vnp_ResponseCode");
-            var vnpSecureHash =
-                collection.FirstOrDefault(k => k.Key == "vnp_SecureHash").Value; //hash của dữ liệu trả về
+
+            var txnRef = vnPay.GetResponseData("vnp_TxnRef");
+            var transactionNo = vnPay.GetResponseData("vnp_TransactionNo");
+            var responseCode = vnPay.GetResponseData("vnp_ResponseCode");
             var orderInfo = vnPay.GetResponseData("vnp_OrderInfo");
-            var checkSignature =
-                vnPay.ValidateSignature(vnpSecureHash, hashSecret); //check Signature
-            if (!checkSignature)
-                return new PaymentVNPAY_Response()
-                {
-                    Success = false
-                };
-            return new PaymentVNPAY_Response()
+            var secureHash = collection.TryGetValue("vnp_SecureHash", out var secureHashValue)
+                ? secureHashValue.ToString()
+                : string.Empty;
+
+            var signatureValid = vnPay.ValidateSignature(secureHash, hashSecret);
+            var paymentSuccessful = signatureValid && string.Equals(responseCode, "00", StringComparison.OrdinalIgnoreCase);
+
+            return new PaymentVNPAY_Response
             {
-                Success = true,
-                PaymentMethod = "VnPay",
+                Success = paymentSuccessful,
+                PaymentMethod = "VNPAY",
                 OrderDescription = orderInfo,
-                OrderId = txtRef.ToString(),
-                PaymentId = vnPayTranId.ToString(),
-                TransactionId = vnPayTranId.ToString(),
-                Token = vnpSecureHash,
-                VnPayResponseCode = vnpResponseCode
+                OrderId = txnRef,
+                PaymentId = transactionNo,
+                TransactionId = transactionNo,
+                Token = secureHash,
+                VnPayResponseCode = responseCode
             };
         }
 
-
         public string GetIpAddress(HttpContext context)
         {
-            var ipAddress = string.Empty;
+            if (context.Request.Headers.TryGetValue("X-Forwarded-For", out var forwardedFor))
+            {
+                var value = forwardedFor.ToString().Split(',').FirstOrDefault()?.Trim();
+                if (!string.IsNullOrWhiteSpace(value))
+                    return value;
+            }
+
             try
             {
                 var remoteIpAddress = context.Connection.RemoteIpAddress;
+                if (remoteIpAddress is null)
+                    return "127.0.0.1";
 
-                if (remoteIpAddress != null)
+                if (remoteIpAddress.AddressFamily == AddressFamily.InterNetworkV6)
                 {
-                    if (remoteIpAddress.AddressFamily == AddressFamily.InterNetworkV6)
-                    {
-                        remoteIpAddress = Dns.GetHostEntry(remoteIpAddress).AddressList
-                            .FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork);
-                    }
-
-                    if (remoteIpAddress != null) ipAddress = remoteIpAddress.ToString();
-
-                    return ipAddress;
+                    remoteIpAddress = Dns.GetHostEntry(remoteIpAddress).AddressList
+                        .FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork)
+                        ?? remoteIpAddress;
                 }
+
+                return remoteIpAddress.ToString();
             }
-            catch (Exception ex)
+            catch
             {
-                return ex.Message;
+                return "127.0.0.1";
             }
-
-            return "127.0.0.1";
         }
-
 
         public void AddRequestData(string key, string value)
         {
-            if (!string.IsNullOrEmpty(value))
+            if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
             {
-                _requestData.Add(key, value);
+                _requestData[key] = value;
             }
         }
 
-
-        public void AddResponseData(string key, string value)
+        public void AddResponseData(string key, string? value)
         {
-            if (!string.IsNullOrEmpty(value))
+            if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
             {
-                _responseData.Add(key, value);
+                _responseData[key] = value;
             }
         }
-
 
         public string GetResponseData(string key)
-        {
-            return _responseData.TryGetValue(key, out var retValue) ? retValue : string.Empty;
-        }
-
-
-        //public string CreateRequestUrl(string baseUrl, string vnpHashSecret)
-        //{
-        //    var data = new StringBuilder();
-
-        //    foreach (var (key, value) in _requestData.Where(kv => !string.IsNullOrEmpty(kv.Value)))
-        //    {
-        //        data.Append(WebUtility.UrlEncode(key) + "=" + WebUtility.UrlEncode(value) + "&");
-        //    }
-
-        //    var querystring = data.ToString();
-
-        //    baseUrl += "?" + querystring;
-        //    var signData = querystring;
-        //    if (signData.Length > 0)
-        //    {
-        //        signData = signData.Remove(data.Length - 1, 1);
-        //    }
-
-        //    var vnpSecureHash = HmacSha512(vnpHashSecret, signData);
-        //    baseUrl += "vnp_SecureHash=" + vnpSecureHash;
-
-        //    return baseUrl;
-        //}
+            => _responseData.TryGetValue(key, out var retValue) ? retValue : string.Empty;
 
         public string CreateRequestUrl(string baseUrl, string vnpHashSecret)
         {
-            // 1) build danh sách key=value đã URL-encode
             var pairs = _requestData
                 .Where(kv => !string.IsNullOrEmpty(kv.Value))
                 .Select(kv => $"{WebUtility.UrlEncode(kv.Key)}={WebUtility.UrlEncode(kv.Value)}")
                 .ToList();
 
-            // 2) raw data để ký (không có vnp_SecureHash ở đây)
             var signData = string.Join("&", pairs);
-
-            // 3) tính hash
             var vnpSecureHash = HmacSha512(vnpHashSecret, signData);
 
-            // 4) ráp URL gửi đi
-            var url = $"{baseUrl}?{signData}&vnp_SecureHash={vnpSecureHash}";
-
-            // 5) LOG để bạn so khớp nếu còn sai chữ ký
-            Console.WriteLine("VNPAY signData = " + signData);
-            Console.WriteLine("VNPAY secureHash = " + vnpSecureHash);
-            Console.WriteLine("VNPAY fullURL = " + url);
-
-            return url;
+            return $"{baseUrl}?{signData}&vnp_SecureHash={vnpSecureHash}";
         }
 
-
-        public bool ValidateSignature(string inputHash, string secretKey)
+        public bool ValidateSignature(string? inputHash, string secretKey)
         {
-            var rspRaw = GetResponseData();
+            if (string.IsNullOrWhiteSpace(inputHash))
+                return false;
+
+            var rspRaw = BuildResponseDataForHash();
             var myChecksum = HmacSha512(secretKey, rspRaw);
-            return myChecksum.Equals(inputHash, StringComparison.InvariantCultureIgnoreCase);
+            return myChecksum.Equals(inputHash, StringComparison.OrdinalIgnoreCase);
         }
 
-
-        private string HmacSha512(string key, string inputData)
+        private static string HmacSha512(string key, string inputData)
         {
             var hash = new StringBuilder();
             var keyBytes = Encoding.UTF8.GetBytes(key);
             var inputBytes = Encoding.UTF8.GetBytes(inputData);
-            using (var hmac = new HMACSHA512(keyBytes))
+            using var hmac = new HMACSHA512(keyBytes);
+            var hashValue = hmac.ComputeHash(inputBytes);
+            foreach (var theByte in hashValue)
             {
-                var hashValue = hmac.ComputeHash(inputBytes);
-                foreach (var theByte in hashValue)
-                {
-                    hash.Append(theByte.ToString("x2"));
-                }
+                hash.Append(theByte.ToString("x2"));
             }
 
             return hash.ToString();
         }
 
-
-        private string GetResponseData()
+        private string BuildResponseDataForHash()
         {
-            var data = new StringBuilder();
-            if (_responseData.ContainsKey("vnp_SecureHashType"))
-            {
-                _responseData.Remove("vnp_SecureHashType");
-            }
+            var pairs = _responseData
+                .Where(kv => !string.IsNullOrEmpty(kv.Value))
+                .Where(kv => !string.Equals(kv.Key, "vnp_SecureHash", StringComparison.OrdinalIgnoreCase))
+                .Where(kv => !string.Equals(kv.Key, "vnp_SecureHashType", StringComparison.OrdinalIgnoreCase))
+                .Select(kv => $"{WebUtility.UrlEncode(kv.Key)}={WebUtility.UrlEncode(kv.Value)}");
 
-            if (_responseData.ContainsKey("vnp_SecureHash"))
-            {
-                _responseData.Remove("vnp_SecureHash");
-            }
-
-            foreach (var (key, value) in _responseData.Where(kv => !string.IsNullOrEmpty(kv.Value)))
-            {
-                data.Append(WebUtility.UrlEncode(key) + "=" + WebUtility.UrlEncode(value) + "&");
-            }
-
-            //remove last '&'
-            if (data.Length > 0)
-            {
-                data.Remove(data.Length - 1, 1);
-            }
-
-            return data.ToString();
+            return string.Join("&", pairs);
         }
     }
 }
-

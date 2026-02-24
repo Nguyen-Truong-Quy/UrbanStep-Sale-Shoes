@@ -5,8 +5,6 @@ using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Interface.Email;
 using UrbanStep.Application.Interface.Upload_File;
-using UrbanStep.Application.Payment.Interface;
-using UrbanStep.Application.Payment.VNPAY.Respository;
 using UrbanStep.Application.Sercurity.JWT.Enity;
 using UrbanStep.Application.Sercurity.JWT.Extensions;
 using UrbanStep.Application.Sercurity.JWT.Interface;
@@ -37,6 +35,11 @@ using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 using UrbanStep.Infrastructure.Repositories.Email;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
+using UrbanStep.Application.Payment.Adapter.Client_Interface;
+using UrbanStep.Application.Payment.Adapter.Class_Adapte.GateWay;
+using UrbanStep.Application.Payment.Adapter.Sevices;
+using UrbanStep.Application.Payment.Factory.Creator;
+using UrbanStep.Application.Payment.Gateways.Factory;
 
 namespace UrbanStep.Infrastructure
 {
@@ -69,6 +72,9 @@ namespace UrbanStep.Infrastructure
 
             //VNPAY
             services.AddScoped<IVnPayService, VnPayService>();
+            services.AddScoped<IPaymentGatewayAdapter, CodPaymentGatewayAdapter>();
+            services.AddScoped<IPaymentGatewayAdapter, VnPayGatewayAdapter>();
+            services.AddScoped<IPaymentGatewayFactory, PaymentGatewayFactory>();
 
 
             services.AddGemini(config);
@@ -211,7 +217,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<CancelOrderUC>();
             services.AddScoped<GetOrdersUc>();
 
-
             //OTP
             services.AddScoped<IOtpService, OtpService>();
 
@@ -255,3 +260,5 @@ dotnet ef migrations remove -p UrbanStep.Infrastructure -s UrbanStep
  *
  * =================================================================================================
  */
+
+

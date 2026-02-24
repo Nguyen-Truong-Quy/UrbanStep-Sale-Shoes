@@ -1,7 +1,7 @@
 ﻿using UrbanStep.Application.Payment.VNPAY.Entity;
 using Microsoft.AspNetCore.Http;
 
-namespace UrbanStep.Application.Payment.Interface
+namespace UrbanStep.Application.Payment.Adapter.Sevices
 {
     public interface IVnPayService
     {

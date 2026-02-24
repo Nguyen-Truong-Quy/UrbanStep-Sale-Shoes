@@ -15,7 +15,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             e.HasIndex(x => x.Code).IsUnique();
             e.HasData(
                 new PaymentMethod { PaymentID = 1, Code = "COD", Name = "Cash on Delivery", IsActive = true },
-                new PaymentMethod { PaymentID = 2, Code = "ZALOPAY", Name = "ZaloPay", IsActive = true }
+                new PaymentMethod { PaymentID = 2, Code = "VNPAY", Name = "VNPay", IsActive = true }
             );
         }
     }
