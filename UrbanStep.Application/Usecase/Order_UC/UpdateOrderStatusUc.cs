@@ -1,9 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
+using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Domain.Entity.E_Order;
 
@@ -12,29 +9,37 @@ namespace UrbanStep.Application.Usecase.Order_UC
     public sealed class UpdateOrderStatusUc
     {
         private readonly IRepository<Order, int> _orderRepo;
+        private readonly IReadOnlyCollection<IOrderState> _states;
 
-        public UpdateOrderStatusUc(IRepository<Order, int> orderRepo)
+        public UpdateOrderStatusUc(
+            IRepository<Order, int> orderRepo,
+            IEnumerable<IOrderState> states)
         {
             _orderRepo = orderRepo;
+            _states = states.ToArray();
         }
 
-        public async Task ExecuteAsync(UpdateOrderStatusRequest req, CancellationToken ct = default)
+        public async Task ExecuteAsync(
+            UpdateOrderStatusRequest req,
+            ActorRole actorRole,
+            CancellationToken ct = default)
         {
             var order = await _orderRepo.GetByIdAsync(req.OrderID, ct);
             if (order is null)
                 throw new KeyNotFoundException($"Order '{req.OrderID}' not found.");
 
-            // nếu bạn coi Status=false là ẩn/khóa đơn hàng
             if (!order.Status)
                 throw new InvalidOperationException("Order is inactive, cannot update.");
 
-            // khóa trạng thái cuối
-            if (order.OrderStatus is OrderStatus.DaGiaoThanhCong or OrderStatus.DaHuy)
-                throw new InvalidOperationException($"Order is '{order.OrderStatus}', cannot change status.");
+            var ctx = new OrderStateContext(order.OrderStatus, _states);
 
-            if (order.OrderStatus == req.NewStatus) return;
+            var action = MapAction(req.NewStatus);
 
-            order.OrderStatus = req.NewStatus;
+            var next = await ctx.TransitAsync(action, actorRole, order, ct);
+
+            ctx.MoveTo(next);
+
+            order.OrderStatus = next;
 
             if (!string.IsNullOrWhiteSpace(req.Note))
             {
@@ -47,5 +52,15 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _orderRepo.Update(order);
             await _orderRepo.SaveChangesAsync(ct);
         }
+
+        private static OrderAction MapAction(OrderStatus target)
+            => target switch
+            {
+                OrderStatus.DangDongGoi => OrderAction.Confirm,
+                OrderStatus.DangGiao => OrderAction.ToDelivering,
+                OrderStatus.DaGiaoThanhCong => OrderAction.Complete,
+                OrderStatus.DaHuy => OrderAction.Cancel,
+                _ => throw new InvalidOperationException($"Khong ho tro chuyen toi trang thai {target}")
+            };
     }
 }
