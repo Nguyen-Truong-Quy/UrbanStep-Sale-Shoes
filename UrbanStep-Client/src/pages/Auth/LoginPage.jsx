@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import FacebookLogin from '@greatsumini/react-facebook-login';
-import FacebookIcon from '@mui/icons-material/Facebook';
 import useLogin from '../../hooks/useLogin';
 import { motion } from 'framer-motion';
 import useAutoLogin from '../../hooks/useAutoLogin';
+import FacebookIcon from '@mui/icons-material/Facebook';
 
 // --- HOOK KIỂM TRA NGÀY/ĐÊM ---
 const useDayNightCycle = () => {
@@ -173,7 +173,7 @@ const LoginPage = () => {
                               >
                                 <span className="flex items-center gap-2">
                                   <FacebookIcon className="text-[#1877F2]" fontSize="small" />
-                                  <span className="font-roboto">Đăng nhập với facebook</span>
+                                  <span className="font-roboto">Continue with Facebook</span>
                                 </span>
                               </button>
                             )}

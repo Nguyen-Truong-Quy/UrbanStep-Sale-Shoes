@@ -36,6 +36,13 @@ import {
 import Sidebar from "../../../components/Sidebar";
 import useVariantPrices from "../../../hooks/useVariantPrices";
 
+const RANK_PREVIEW = [
+  { value: 0, label: "Standard", color: "text-slate-700", bg: "bg-slate-50 border-slate-200" },
+  { value: 1, label: "Silver", color: "text-cyan-700", bg: "bg-cyan-50 border-cyan-200" },
+  { value: 2, label: "Gold", color: "text-amber-700", bg: "bg-amber-50 border-amber-200" },
+  { value: 3, label: "Diamond", color: "text-fuchsia-700", bg: "bg-fuchsia-50 border-fuchsia-200" },
+];
+
 const NumericFormatCustom = forwardRef(function NumericFormatCustom(props, ref) {
   const { onChange, ...other } = props;
   return (
@@ -70,6 +77,7 @@ const VariantPriceManager = () => {
     priceHistory,
     createPrice,
     fetchCalculatedPrice,
+    fetchCalculatedPriceByRank,
     fetchPriceHistory,
     deletePrice,
   } = useVariantPrices();
@@ -79,12 +87,14 @@ const VariantPriceManager = () => {
     currency: "VND",
     price: 0,
     discountPrice: 0,
-    status: 1,
+    status: 0,
     validFrom: "",
     validTo: "",
   });
 
   const [createdPriceId, setCreatedPriceId] = useState(null);
+  const [rankPricePreview, setRankPricePreview] = useState({});
+  const [loadingRankPreview, setLoadingRankPreview] = useState(false);
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
@@ -165,7 +175,7 @@ const VariantPriceManager = () => {
   };
 
   const getPriceStatus = (from, to, statusDB) => {
-    if (statusDB === 0) {
+    if (Number(statusDB) !== 0) {
       return { label: "Đã hủy", bg: "bg-gray-100 text-gray-500 border-gray-200" };
     }
 
@@ -222,7 +232,7 @@ const VariantPriceManager = () => {
     }
 
     const conflictConfig =
-      Number(formData.status) === 1 ? findOverlappedPriceConfig(finalValidFrom, finalValidTo) : null;
+      Number(formData.status) === 0 ? findOverlappedPriceConfig(finalValidFrom, finalValidTo) : null;
 
     if (conflictConfig) {
       setErrors({
@@ -248,6 +258,22 @@ const VariantPriceManager = () => {
       if (result.data && result.data.id) {
         setCreatedPriceId(result.data.id);
         fetchCalculatedPrice(result.data.id);
+
+        setLoadingRankPreview(true);
+        const rankEntries = await Promise.all(
+          RANK_PREVIEW.map(async (rankMeta) => {
+            try {
+              const data = await fetchCalculatedPriceByRank(result.data.id, rankMeta.value);
+              return [rankMeta.value, data];
+            } catch (error) {
+              console.error(`Khong tinh duoc gia theo rank=${rankMeta.value}`, error);
+              return [rankMeta.value, null];
+            }
+          })
+        );
+
+        setRankPricePreview(Object.fromEntries(rankEntries));
+        setLoadingRankPreview(false);
       }
     }
   };
@@ -263,6 +289,7 @@ const VariantPriceManager = () => {
         onSelectTab={setActiveTab}
         isMobileOpen={isMobileOpen}
         setIsMobileOpen={setIsMobileOpen}
+        basePath="/admin-dashboard"
       />
 
       <main className="flex-1 p-6 transition-all duration-300">
@@ -364,8 +391,8 @@ const VariantPriceManager = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <TextField select label="Trạng thái" name="status" fullWidth value={formData.status} onChange={handleChange}>
-                      <MenuItem value={1}>Đang hoạt động</MenuItem>
-                      <MenuItem value={0}>Ngừng áp dụng</MenuItem>
+                      <MenuItem value={0}>Đang hoạt động</MenuItem>
+                      <MenuItem value={1}>Ngừng áp dụng</MenuItem>
                     </TextField>
 
                     <TextField label="Đơn vị tiền tệ" name="currency" fullWidth value={formData.currency} disabled />
@@ -442,6 +469,41 @@ const VariantPriceManager = () => {
                         <div className="text-center">
                           <div className="text-4xl font-extrabold text-green-600 mt-2 tracking-tight">
                             {calculatedData ? formatCurrency(calculatedData.price) : "..."}
+                          </div>
+                          {calculatedData?.appliedRank && (
+                            <div className="mt-2 text-sm font-semibold text-amber-700">
+                              Rank áp dụng: {calculatedData.appliedRank}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-4 border-t border-gray-100 pt-4">
+                          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">
+                            Bang gia theo rank
+                          </p>
+                          <div className="space-y-2">
+                            {RANK_PREVIEW.map((rankMeta) => {
+                              const row = rankPricePreview?.[rankMeta.value];
+                              return (
+                                <div
+                                  key={rankMeta.value}
+                                  className={`rounded-lg border px-3 py-2 ${rankMeta.bg}`}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`text-sm font-semibold ${rankMeta.color}`}>
+                                      {rankMeta.label}
+                                    </span>
+                                    <span className="text-sm font-bold text-gray-900">
+                                      {loadingRankPreview
+                                        ? "..."
+                                        : row?.price != null
+                                        ? formatCurrency(row.price)
+                                        : "Khong co du lieu"}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       </CardContent>

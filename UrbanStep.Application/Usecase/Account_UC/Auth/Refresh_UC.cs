@@ -55,7 +55,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
             var identity = !string.IsNullOrWhiteSpace(account.Email)
                 ? account.Email
-                : account.username;
+                : $"account_{account.IDAccount}";
 
             // 1) đánh dấu refresh token cũ đã dùng (rotate)
             tokenRow.Used = true;

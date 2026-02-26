@@ -38,6 +38,14 @@ const variantOptionValuesApi = {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },
+
+  // DELETE: /variant-option-values/by-key?variantId=1&optionalValueId=2
+  deleteByCompositeKey: async (variantId, optionalValueId, accessToken) => {
+    return await axios.delete(`/variant-option-values/by-key`, {
+      params: { variantId, optionalValueId },
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  },
 };
 
 export default variantOptionValuesApi;

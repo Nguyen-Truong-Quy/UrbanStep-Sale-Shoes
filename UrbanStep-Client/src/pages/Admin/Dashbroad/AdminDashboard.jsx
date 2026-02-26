@@ -6,6 +6,7 @@ import CategoryPage from "../Provider-Category/CategoryPage";
 import AccountsPage from "../Account/AccountsPage";
 import RolesPage from "../Account/RolesPage";
 import ProductPage from "../Product/ProductPage";
+import InactiveProductsPage from "../Product/InactiveProductsPage";
 import CustomerManagement from "../Account/CustomerManagement";
 import OrderManagement from "../Order/OrderManagement";
 
@@ -281,6 +282,7 @@ const VALID_TABS = new Set([
   "categories",
   "providers",
   "products",
+  "inactive-products",
   "orders",
   "customers",
   "roles",
@@ -354,6 +356,9 @@ export default function AdminDashboard() {
       case "products":
 
         return <ProductPage />;
+      case "inactive-products":
+
+        return <InactiveProductsPage />;
       case "roles":
 
         return <RolesPage />;
@@ -393,6 +398,7 @@ export default function AdminDashboard() {
         onSelectTab={setActiveTab}
         isMobileOpen={isMobileMenuOpen}
         setIsMobileOpen={setIsMobileMenuOpen}
+        basePath="/admin-dashboard"
       />
 
       {/* 2. Main Content Area */}
@@ -411,6 +417,7 @@ export default function AdminDashboard() {
             <h1 className="text-lg font-bold capitalize text-slate-700">
               {activeTab === 'overview' ? 'Tổng quan' :
                activeTab === 'products' ? 'Quản lý Sản phẩm' :
+               activeTab === 'inactive-products' ? 'San pham Inactive' :
                activeTab === 'customers' ? 'Quản lý Khách hàng' : activeTab}
             </h1>
           </div>

@@ -5,8 +5,6 @@ import { AuthProvider } from './Context/AuthProvider';
 
 // Auth
 import LoginPage from './pages/Auth/LoginPage'; 
-import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage';
-import RegisterPage from './pages/Auth/RegisterPage';
 import CustomerHome from './pages/Customer/Home';
 import CustomerProductDetail from './pages/Customer/ProductDetail';
 
@@ -34,14 +32,10 @@ const AppRoutes = () => {
   const location = useLocation();
 
   return (
-    // mode="wait" giúp trang cũ biến mất xong mới hiện trang mới
     <AnimatePresence mode="wait">
-      {/* Quan trọng: Phải truyền location và key vào Routes */}
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<LoginPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/browse" element={<CustomerHome />} />
         <Route path="/productdetail" element={<CustomerProductDetail />} />
         

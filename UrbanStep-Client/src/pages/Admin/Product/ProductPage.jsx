@@ -149,7 +149,7 @@ export default function ProductManagement() {
 
   const filteredProducts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    const list = products || [];
+    const list = (products || []).filter((p) => normalizeStatus(p?.status) === PRODUCT_STATUS.ACTIVE);
 
     if (!q) return list;
 
@@ -182,7 +182,7 @@ export default function ProductManagement() {
 
   const openProductDetails = (productId) => {
     if (productId == null) return;
-    navigate(`/products/${productId}/details`);
+    navigate(`/productdetail?id=${productId}`);
   };
 
   const handleToggleRow = (productId) => {

@@ -1,4 +1,4 @@
-﻿using UrbanStep.Domain.Entity.EAccount;
+using UrbanStep.Domain.Entity.EAccount;
 
 namespace UrbanStep.Application.UseCaseDTO.Account_DTO
 {
@@ -6,14 +6,18 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO
     {
         public static AccountOutputDTO ToResult(this Account e)
         {
+            var providers = e.AccountLogins
+                .Select(x => x.LoginProvider)
+                .Distinct()
+                .OrderBy(x => x);
+
             return new AccountOutputDTO(
                 e.IDAccount,
-                e.Email ?? "",
-                e.username ?? "",
-                e.IDRole,
+                e.Email ?? string.Empty,
+                e.IDRole ?? 0,
                 e.Role?.TenRole ?? "Customer",
                 e.IsLocked,
-                e.AuthProvider.ToString() // Chuyển Enum sang String để trả về
+                string.Join(",", providers)
             );
         }
     }

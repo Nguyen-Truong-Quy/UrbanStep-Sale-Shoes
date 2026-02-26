@@ -41,7 +41,6 @@ namespace UrbanStep.Application.Usecase.Order_UC
             order.OrderNote = string.IsNullOrWhiteSpace(order.OrderNote)
                 ? cancelNote
                 : $"{order.OrderNote}\n{cancelNote}";
-
             _orderRepo.Update(order);
             await _orderRepo.SaveChangesAsync(ct);
         }
