@@ -23,6 +23,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.CRUD
             // Include Role để ToResult() có TenRole :contentReference[oaicite:9]{index=9}
             var entity = await _repo.Query(asNoTracking: true)
                 .Include(x => x.Role)
+                .Include(x => x.AccountLogins)
                 .FirstOrDefaultAsync(x => x.IDAccount == input.IDAccount, ct);
 
             if (entity is null)

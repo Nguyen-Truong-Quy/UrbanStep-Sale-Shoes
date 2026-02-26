@@ -280,6 +280,7 @@ const ProductVariantPage = () => {
         onSelectTab={setActiveTab}
         isMobileOpen={isMobileOpen}
         setIsMobileOpen={setIsMobileOpen}
+        basePath="/admin-dashboard"
       />
 
       <main className="flex-1 w-full transition-all duration-300">

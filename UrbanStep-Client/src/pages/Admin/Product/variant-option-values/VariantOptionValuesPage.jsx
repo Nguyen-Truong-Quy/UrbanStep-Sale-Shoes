@@ -14,6 +14,7 @@ import {
 import Sidebar from "../../../../components/Sidebar";
 import { useAuth } from "../../../../Context/AuthProvider";
 import optionalValuesApi from "../../../../api/optionalValues";
+import { createVariantImage, getImagesByVariantId } from "../../../../api/variantImages";
 import useVariantOptionValues from "../../../../hooks/useVariantOptionValues";
 
 // Danh sách màu hiển thị cho Variant OptionValue.
@@ -57,6 +58,7 @@ const normalizeText = (value) => String(value || "").trim().toLowerCase();
 const getOptionalValueId = (row) => Number(row?.id ?? row?.Id ?? 0);
 const getOptionalValueLabel = (row) => String(row?.value ?? row?.Value ?? "").trim();
 const getOptionalValueOptionTypeId = (row) => Number(row?.optionTypeId ?? row?.OptionTypeId ?? 0);
+const PAGE_LOG_SCOPE = "[VariantOptionValuesPage]";
 
 const VariantOptionValuesPage = () => {
   const { variantId: routeVariantId } = useParams();
@@ -74,6 +76,7 @@ const VariantOptionValuesPage = () => {
     refreshByVariantId,
     create,
     deleteById,
+    deleteByCompositeKey,
   } = useVariantOptionValues(null);
 
   const numericVariantId = useMemo(() => parsePositiveInt(routeVariantId, 0), [routeVariantId]);
@@ -82,6 +85,7 @@ const VariantOptionValuesPage = () => {
   const [colorOptionTypeId, setColorOptionTypeId] = useState(DEFAULT_COLOR_OPTION_TYPE_ID);
 
   const [selectedColorKeys, setSelectedColorKeys] = useState([]);
+  const [selectedColorFileByKey, setSelectedColorFileByKey] = useState({});
   const [uiError, setUiError] = useState("");
   const [uiMessage, setUiMessage] = useState("");
 
@@ -138,6 +142,15 @@ const VariantOptionValuesPage = () => {
     return set;
   }, [linkedOptionValueIdSet, optionalValueById]);
 
+  const missingImageColorLabels = useMemo(
+    () =>
+      selectedColorKeys
+        .filter((colorKey) => !selectedColorFileByKey[colorKey])
+        .map((colorKey) => colorByKey.get(colorKey)?.label)
+        .filter(Boolean),
+    [colorByKey, selectedColorFileByKey, selectedColorKeys]
+  );
+
   const loadOptionalValues = useCallback(async () => {
     if (!token) return [];
 
@@ -159,13 +172,17 @@ const VariantOptionValuesPage = () => {
   useEffect(() => {
     if (numericVariantId > 0) {
       setVariantId(numericVariantId);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedColorKeys([]);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSelectedColorFileByKey({});
       setUiError("");
       setUiMessage("");
     }
   }, [numericVariantId, setVariantId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadOptionalValues().catch(() => {
       setUiError("Không tải được danh sách OptionValue màu.");
     });
@@ -178,11 +195,20 @@ const VariantOptionValuesPage = () => {
     const normalized = normalizeText(color.label);
     if (linkedColorNameSet.has(normalized)) return;
 
-    setSelectedColorKeys((prev) =>
-      prev.includes(colorKey)
-        ? prev.filter((x) => x !== colorKey)
-        : [...prev, colorKey]
-    );
+    setSelectedColorKeys((prev) => {
+      const isSelected = prev.includes(colorKey);
+      if (isSelected) {
+        setSelectedColorFileByKey((prevFileMap) => {
+          if (!prevFileMap[colorKey]) return prevFileMap;
+          const next = { ...prevFileMap };
+          delete next[colorKey];
+          return next;
+        });
+        return prev.filter((x) => x !== colorKey);
+      }
+
+      return [...prev, colorKey];
+    });
   };
 
   const handleSelectAllMissing = () => {
@@ -190,10 +216,30 @@ const VariantOptionValuesPage = () => {
       .filter((x) => !linkedColorNameSet.has(normalizeText(x.label)))
       .map((x) => x.key);
     setSelectedColorKeys(missingKeys);
+    setSelectedColorFileByKey((prev) => {
+      const next = {};
+      missingKeys.forEach((key) => {
+        if (prev[key]) next[key] = prev[key];
+      });
+      return next;
+    });
   };
 
   const handleClearSelected = () => {
     setSelectedColorKeys([]);
+    setSelectedColorFileByKey({});
+  };
+
+  const handleColorFileChange = (colorKey, file) => {
+    setSelectedColorFileByKey((prev) => {
+      const next = { ...prev };
+      if (file) {
+        next[colorKey] = file;
+      } else {
+        delete next[colorKey];
+      }
+      return next;
+    });
   };
 
   const createOptionalValueIfMissing = async (color, sortOrder) => {
@@ -224,6 +270,11 @@ const VariantOptionValuesPage = () => {
   const handleCreateSelected = async () => {
     setUiError("");
     setUiMessage("");
+    console.log(`${PAGE_LOG_SCOPE}[CREATE] click`, {
+      variantId: numericVariantId,
+      selectedColorKeys,
+      colorOptionTypeId,
+    });
 
     if (!numericVariantId) {
       setUiError("Không tìm thấy Variant ID hợp lệ.");
@@ -240,23 +291,43 @@ const VariantOptionValuesPage = () => {
       return;
     }
 
+    if (missingImageColorLabels.length > 0) {
+      setUiError(
+        `Bạn phải chọn ảnh cho tất cả màu đã chọn. Thiếu ảnh: ${missingImageColorLabels.join(", ")}.`
+      );
+      return;
+    }
+
     const ok = window.confirm(
-      `Tạo OptionValue còn thiếu và gán ${selectedColorKeys.length} màu cho biến thể #${numericVariantId}?`
+      `Tạo OptionValue còn thiếu và gán màu đã chọn cho biến thể #${numericVariantId}?`
     );
     if (!ok) return;
 
     let createdOptionalValueCount = 0;
     let linkedCount = 0;
+    let uploadedImageCount = 0;
     const failedColors = [];
+    const failedImageColors = [];
 
     const currentLinkedIdSet = new Set(linkedOptionValueIdSet);
+    let nextSortOrder = 1;
+
+    try {
+      const existingImages = await getImagesByVariantId(numericVariantId);
+      const maxSort = (Array.isArray(existingImages) ? existingImages : []).reduce(
+        (max, img) => Math.max(max, Number(img?.sortOrder ?? 0) || 0),
+        0
+      );
+      nextSortOrder = maxSort + 1;
+    } catch {
+      nextSortOrder = 1;
+    }
 
     for (let i = 0; i < selectedColorKeys.length; i += 1) {
       const colorKey = selectedColorKeys[i];
       const color = colorByKey.get(colorKey);
       if (!color) continue;
 
-      // eslint-disable-next-line no-await-in-loop
       const row = await createOptionalValueIfMissing(color, i + 1);
       const optionalValueId = getOptionalValueId(row);
 
@@ -272,15 +343,36 @@ const VariantOptionValuesPage = () => {
         continue;
       }
 
-      // eslint-disable-next-line no-await-in-loop
       const res = await create({
         variantId: numericVariantId,
         optionalValueId,
       });
+      console.log(`${PAGE_LOG_SCOPE}[CREATE] create-link result`, {
+        colorKey,
+        colorLabel: color.label,
+        optionalValueId,
+        response: res,
+      });
 
       if (res.success) {
-        linkedCount += 1;
-        currentLinkedIdSet.add(optionalValueId);
+        const imageFile = selectedColorFileByKey[colorKey];
+        try {
+          await createVariantImage({
+            variantId: numericVariantId,
+            optionalValueId,
+            imageFile,
+            sortOrder: nextSortOrder,
+            descriptionImg: `${color.label} - OptionValue #${optionalValueId}`,
+          });
+          linkedCount += 1;
+          uploadedImageCount += 1;
+          currentLinkedIdSet.add(optionalValueId);
+          nextSortOrder += 1;
+        } catch {
+          // Khong de ton tai link OptionValue ma khong co anh.
+          await deleteByCompositeKey(numericVariantId, optionalValueId);
+          failedImageColors.push(color.label);
+        }
       } else {
         failedColors.push(color.label);
       }
@@ -290,12 +382,19 @@ const VariantOptionValuesPage = () => {
 
     if (linkedCount > 0 || createdOptionalValueCount > 0) {
       setSelectedColorKeys([]);
-      let msg = `Đã gán ${linkedCount} màu cho biến thể.`;
+      setSelectedColorFileByKey({});
+      let msg = `Đã gán màu cho biến thể.`;
       if (createdOptionalValueCount > 0) {
         msg += ` Đã tạo mới ${createdOptionalValueCount} OptionValue màu.`;
       }
+      if (uploadedImageCount > 0) {
+        msg += ` Đã tải ${uploadedImageCount} ảnh theo OptionValue.`;
+      }
       if (failedColors.length > 0) {
         msg += ` Màu lỗi: ${[...new Set(failedColors)].join(", ")}.`;
+      }
+      if (failedImageColors.length > 0) {
+        msg += ` Ảnh lỗi: ${[...new Set(failedImageColors)].join(", ")}.`;
       }
       setUiMessage(msg);
       return;
@@ -304,13 +403,32 @@ const VariantOptionValuesPage = () => {
     setUiError("Không thêm được màu nào. Vui lòng kiểm tra OptionTypeId màu và dữ liệu backend.");
   };
 
-  const handleDelete = async (id) => {
-    if (!id) return;
+  const handleDelete = async ({ id, variantId, optionalValueId }) => {
+    const linkId = Number(id || 0);
+    const rowVariantId = Number(variantId || 0);
+    const rowOptionalValueId = Number(optionalValueId || 0);
+    const canDeleteByKey = rowVariantId > 0 && rowOptionalValueId > 0;
+    const canDelete = linkId > 0 || canDeleteByKey;
+    if (!canDelete) return;
 
     const ok = window.confirm("Bạn có chắc muốn xóa liên kết OptionValue này?");
     if (!ok) return;
 
-    const res = await deleteById(id);
+    console.log(`${PAGE_LOG_SCOPE}[DELETE] click`, {
+      id: linkId,
+      variantId: rowVariantId,
+      optionalValueId: rowOptionalValueId,
+      mode: linkId > 0 ? "by-id" : "by-key",
+    });
+    const res = linkId > 0
+      ? await deleteById(linkId)
+      : await deleteByCompositeKey(rowVariantId, rowOptionalValueId);
+    console.log(`${PAGE_LOG_SCOPE}[DELETE] result`, {
+      id: linkId,
+      variantId: rowVariantId,
+      optionalValueId: rowOptionalValueId,
+      response: res,
+    });
     if (!res.success) {
       setUiError(res.message || "Xóa thất bại.");
       return;
@@ -344,6 +462,7 @@ const VariantOptionValuesPage = () => {
         onSelectTab={setActiveTab}
         isMobileOpen={isMobileOpen}
         setIsMobileOpen={setIsMobileOpen}
+        basePath="/admin-dashboard"
       />
 
       <main className="flex-1 w-full transition-all duration-300">
@@ -372,7 +491,7 @@ const VariantOptionValuesPage = () => {
               <div>
                 <h1 className="text-3xl font-bold text-gray-800 tracking-tight">OptionValue màu của biến thể</h1>
                 <p className="text-gray-500 mt-1">
-                  Chọn màu trong code, bấm thêm để tự tạo OptionValue (nếu chưa có) và tự gán vào Variant.
+                  Chọn nhiều màu trong code, bấm thêm để tự tạo OptionValue (nếu chưa có) và gán vào Variant.
                   <span className="font-mono font-bold text-indigo-600"> Variant #{numericVariantId || "---"}</span>
                 </p>
               </div>
@@ -491,6 +610,49 @@ const VariantOptionValuesPage = () => {
                       })}
                     </div>
 
+                    {selectedColorKeys.length > 0 && (
+                      <div className="rounded-xl border border-cyan-100 bg-cyan-50/40 p-3 space-y-2">
+                        <p className="text-xs font-semibold text-cyan-800">Ảnh cho từng màu (bắt buộc)</p>
+                        <p className="text-[11px] text-cyan-700">
+                          Mỗi màu được chọn phải có 1 ảnh. Ảnh sẽ tự gắn với OptionValue tương ứng.
+                        </p>
+                        <div className="space-y-2">
+                          {selectedColorKeys.map((colorKey) => {
+                            const color = colorByKey.get(colorKey);
+                            if (!color) return null;
+                            const selectedFile = selectedColorFileByKey[colorKey];
+                            return (
+                              <div
+                                key={`file-${colorKey}`}
+                                className={`rounded-lg border bg-white p-2 ${
+                                  selectedFile ? "border-cyan-100" : "border-rose-200"
+                                }`}
+                              >
+                                <div className="mb-1 inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                                  <span
+                                    className="inline-block h-3 w-3 rounded-full border border-slate-300"
+                                    style={{ backgroundColor: color.hex }}
+                                  />
+                                  {color.label}
+                                </div>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => handleColorFileChange(colorKey, e.target.files?.[0] || null)}
+                                  className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-cyan-100 file:px-2 file:py-1 file:font-semibold file:text-cyan-700"
+                                />
+                                {selectedFile ? (
+                                  <p className="mt-1 truncate text-[11px] text-slate-500">Đã chọn: {selectedFile.name}</p>
+                                ) : (
+                                  <p className="mt-1 text-[11px] font-semibold text-rose-600">Chưa chọn ảnh</p>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap gap-2 pt-1">
                       <button
                         type="button"
@@ -511,7 +673,12 @@ const VariantOptionValuesPage = () => {
                       <button
                         type="button"
                         onClick={handleCreateSelected}
-                        disabled={isLoading || !numericVariantId || selectedColorKeys.length === 0}
+                        disabled={
+                          isLoading ||
+                          !numericVariantId ||
+                          selectedColorKeys.length === 0 ||
+                          missingImageColorLabels.length > 0
+                        }
                         className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
                       >
                         Tạo và gán màu đã chọn
@@ -557,12 +724,14 @@ const VariantOptionValuesPage = () => {
                         ) : (
                           items.map((x, index) => {
                             const linkId = Number(x?.id ?? x?.Id ?? 0);
+                            const rowVariantId = Number(x?.variantId ?? x?.VariantId ?? numericVariantId ?? 0);
                             const optionalValueId = Number(x?.optionalValueId ?? x?.OptionalValueId ?? 0);
+                            const canDelete = linkId > 0 || (rowVariantId > 0 && optionalValueId > 0);
                             const colorInfo = getColorInfoByOptionValueId(optionalValueId);
 
                             return (
                               <tr
-                                key={linkId > 0 ? linkId : `${x.variantId}-${optionalValueId}-${index}`}
+                                key={linkId > 0 ? linkId : `${rowVariantId}-${optionalValueId}-${index}`}
                                 className="group hover:bg-cyan-50/40 transition-colors duration-200"
                               >
                                 <td className="p-4 font-mono text-sm text-gray-500">#{linkId > 0 ? linkId : "---"}</td>
@@ -584,11 +753,17 @@ const VariantOptionValuesPage = () => {
                                 </td>
 
                                 <td className="p-4 text-right">
-                                  <Tooltip title={linkId <= 0 ? "Bản ghi không có ID để xóa" : "Xóa liên kết"}>
+                                  <Tooltip title={canDelete ? "Xóa liên kết" : "Bản ghi không có đủ khóa để xóa"}>
                                     <span>
                                       <button
-                                        onClick={() => handleDelete(linkId)}
-                                        disabled={linkId <= 0}
+                                        onClick={() =>
+                                          handleDelete({
+                                            id: linkId,
+                                            variantId: rowVariantId,
+                                            optionalValueId,
+                                          })
+                                        }
+                                        disabled={!canDelete}
                                         className="p-2 bg-white text-red-500 rounded-lg shadow-sm border border-gray-200 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                                       >
                                         <DeleteIcon fontSize="small" />

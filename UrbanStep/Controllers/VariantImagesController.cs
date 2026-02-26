@@ -27,7 +27,14 @@ namespace UrbanStep.Api.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
-            // Có thể catch thêm InvalidOperationException nếu cần
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
         }
 
         [HttpGet("{id:int}")]
@@ -57,8 +64,23 @@ namespace UrbanStep.Api.Controllers
             [FromServices] UpdateVariantImage_UC uc,
             CancellationToken ct)
         {
-            var result = await uc.HandleAsync(id, input, ct);
-            return Ok(result);
+            try
+            {
+                var result = await uc.HandleAsync(id, input, ct);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
         }
 
         [HttpDelete("{id:int}")]

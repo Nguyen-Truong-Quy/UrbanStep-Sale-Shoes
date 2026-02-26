@@ -33,6 +33,11 @@ const useVariantPrices = () => {
         }
     }, []);
 
+    const fetchCalculatedPriceByRank = useCallback(async (variantPriceId, rank) => {
+        const res = await variantPricesApi.getCalculatedPrice(variantPriceId, { rank });
+        return res.data || res;
+    }, []);
+
     // --- HÀM MỚI: Load danh sách giá ---
     const fetchPriceHistory = useCallback(async (variantId) => {
         setLoading(true);
@@ -104,6 +109,7 @@ const useVariantPrices = () => {
         calculatedData,
         priceHistory,       // Trả về state danh sách
         fetchCalculatedPrice,
+        fetchCalculatedPriceByRank,
         fetchPriceHistory,  // Trả về hàm load danh sách
         createPrice,
         updatePrice,

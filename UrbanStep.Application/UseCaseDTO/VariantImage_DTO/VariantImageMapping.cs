@@ -6,14 +6,16 @@ namespace UrbanStep.Application.UseCaseDTO.VariantImageDTO
 {
     public static class VariantImageMapping
     {
-        public static Domain.Entity.EVariant.VariantImage ToEntity(this VariantImageInputDTO input, string finalUrl)
+        public static Domain.Entity.EVariant.VariantImage ToEntity(this VariantImageInputDTO input, long productId, string finalUrl)
         {
             return Domain.Entity.EVariant.VariantImage.Create(
+                productId,
                 input.VariantId,
                 finalUrl,    
                 finalUrl,
                 input.SortOrder,
-                input.DescriptionImg
+                input.DescriptionImg,
+                input.OptionalValueId
             );
         }
 
@@ -21,7 +23,9 @@ namespace UrbanStep.Application.UseCaseDTO.VariantImageDTO
         {
             return new VariantImageOutputDTO(
                 e.Id,
+                e.ProductId,
                 e.VariantId,
+                e.OptionalValueId,
                 e.Url,
                 e.SortOrder,
                 e.DescriptionImg

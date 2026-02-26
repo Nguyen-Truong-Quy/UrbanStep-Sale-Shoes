@@ -4,15 +4,11 @@
     {
         public LoginMethodName ProviderName => LoginMethodName.Google;
 
-        public Account CreateAccount(string username, string? email, string? pass, int idRole, string? externalId)
+        public Account CreateAccount(string? email, int idRole)
         {
             return new Account
             {
-                username = email,
                 Email = email,
-                Pass = null,
-                FacebookId = externalId,
-                AuthProvider = LoginMethodName.Facebook,
                 IDRole = idRole,
                 CreatedAt = DateTime.UtcNow
             };

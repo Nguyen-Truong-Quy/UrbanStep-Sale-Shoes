@@ -17,6 +17,14 @@ const customerApi = {
                 Authorization: `Bearer ${accessToken}`
             }
         });
+    },
+
+    getByUserId: async (userId, accessToken) => {
+        return await axios.get(`/customers/by-user/${userId}`, {
+            headers: {
+                Authorization: `Bearer ${accessToken}`
+            }
+        });
     }
 };
 

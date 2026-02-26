@@ -15,6 +15,7 @@ namespace UrbanStep.Infrastructure.Persistence
     public class AppDbContext : DbContext
     {
         public DbSet<Account> Accounts { get; set; }
+        public DbSet<AccountLogin> AccountLogins { get; set; }
         public DbSet<AccountBlock> AccountBlocks { get; set; }
         public DbSet<Role> Roles { get; set; }
         public DbSet<Customer> Customers { get; set; }

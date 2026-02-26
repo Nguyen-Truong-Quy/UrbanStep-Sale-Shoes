@@ -189,7 +189,7 @@ export default function Header() {
                 </Menu>
               </>
             ) : (
-              // CHƯA ĐĂNG NHẬP: Hiện nút Login & Join for Free
+              // CHƯA ĐĂNG NHẬP: Hiện nút Login
               <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1 }}>
                 <Button
                   onClick={() => navigate('/login')}
@@ -202,23 +202,6 @@ export default function Header() {
                   }}
                 >
                   Login
-                </Button>
-                <Button
-                  onClick={() => navigate('/register')}
-                  variant="contained"
-                  disableElevation
-                  sx={{
-                    bgcolor: '#4f46e5', // Màu xanh tím đậm giống hình
-                    color: '#fff',
-                    fontWeight: 700,
-                    textTransform: 'none',
-                    borderRadius: '999px',
-                    px: 4,
-                    py: 1.2,
-                    '&:hover': { bgcolor: '#4338ca' }
-                  }}
-                >
-                  Join for Free
                 </Button>
               </Box>
             )}
@@ -245,7 +228,6 @@ export default function Header() {
                 <>
                   <Divider />
                   <MenuItem onClick={() => navigate('/login')}>Đăng nhập</MenuItem>
-                  <MenuItem onClick={() => navigate('/register')} sx={{ color: '#4f46e5', fontWeight: 'bold' }}>Đăng ký (Join for Free)</MenuItem>
                 </>
               )}
             </Menu>
