@@ -13,7 +13,6 @@ namespace UrbanStep.Domain.Entity.E_Order
         DaHuy = 5  // Đã hủy
     }
 
-
     public class Order
     {
         public int OrderID { get; set; }

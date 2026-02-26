@@ -5,14 +5,20 @@ using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Interface.Email;
+using UrbanStep.Application.Interface.Price.Strategy;
 using UrbanStep.Application.Interface.Upload_File;
+using UrbanStep.Application.Order_UC.StateMachine.States;
+using UrbanStep.Application.Payment.Adapter.Class_Adapte.GateWay;
+using UrbanStep.Application.Payment.Adapter.Client_Interface;
+using UrbanStep.Application.Payment.Adapter.Sevices;
+using UrbanStep.Application.Payment.Factory.Creator;
+using UrbanStep.Application.Payment.Gateways.Factory;
 using UrbanStep.Application.Sercurity.JWT.Enity;
 using UrbanStep.Application.Sercurity.JWT.Extensions;
 using UrbanStep.Application.Sercurity.JWT.Interface;
 using UrbanStep.Application.Sercurity.JWT.Respository;
 using UrbanStep.Application.Services.Facebook;
 using UrbanStep.Application.Services.Facebook.Interfaces;
-using UrbanStep.Application.Interface.Price.Strategy;
 using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Application.Usecase.Account_UC.Block;
@@ -25,6 +31,8 @@ using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Order_UC;
+using UrbanStep.Application.Usecase.Order_UC.StatePattern.Concrete_states;
+using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
@@ -39,11 +47,6 @@ using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 using UrbanStep.Infrastructure.Repositories.Email;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
-using UrbanStep.Application.Payment.Adapter.Client_Interface;
-using UrbanStep.Application.Payment.Adapter.Class_Adapte.GateWay;
-using UrbanStep.Application.Payment.Adapter.Sevices;
-using UrbanStep.Application.Payment.Factory.Creator;
-using UrbanStep.Application.Payment.Gateways.Factory;
 
 namespace UrbanStep.Infrastructure
 {
@@ -215,6 +218,18 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateOrderStatusUc>();
             services.AddScoped<CancelOrderUC>();
             services.AddScoped<GetOrdersUc>();
+
+            // Order state machine
+            services.AddSingleton<IOrderState, ConfirmingState>();
+            services.AddSingleton<IOrderState, PackingState>();
+            services.AddSingleton<IOrderState, DeliveringState>();
+            services.AddSingleton<IOrderState, DeliveredState>();
+            services.AddSingleton<IOrderState, CancelledState>();
+
+       
+
+         
+
 
             //Cart
             services.AddScoped<AddToCart_UC>();

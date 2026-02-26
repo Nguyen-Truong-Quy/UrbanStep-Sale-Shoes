@@ -7,7 +7,6 @@ import customerApi from "../../api/customerApi";
 import { useAuth } from "../../Context/AuthProvider";
 
 import useProducts from "../../hooks/useProducts";
-
 import productVariantsApi from "../../api/productVariants";
 import { getImagesByVariantId } from "../../api/variantImages";
 import variantPricesApi from "../../api/variantPrices";
@@ -15,12 +14,14 @@ import variantPricesApi from "../../api/variantPrices";
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 
+// IMPORT SHADCN COMPONENTS
+import { Button } from "@/components/ui/button";
+
 const API_HOST = "http://localhost:5000/";
 
 export default function BannerPage() {
   const { auth, setAuth } = useAuth();
   const { products, loading: productsLoading } = useProducts();
-
   const [displayProducts, setDisplayProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [customerName, setCustomerName] = useState("");
@@ -68,46 +69,35 @@ export default function BannerPage() {
   useEffect(() => {
     const loadBannerProducts = async () => {
       if (!products || products.length === 0) return;
-
       setLoading(true);
       const result = [];
 
       for (const product of products) {
         if (result.length >= 10) break;
-
         const variantRes = await productVariantsApi.getAll(product.productID);
         const activeVariant = variantRes.data?.find(v => v.status === 1);
         if (!activeVariant) continue;
 
         const images = await getImagesByVariantId(activeVariant.id);
-        const primaryImage = [...images]
-          .sort((a, b) => a.sortOrder - b.sortOrder)[0];
+        const primaryImage = [...images].sort((a, b) => a.sortOrder - b.sortOrder)[0];
         if (!primaryImage) continue;
 
         const priceRes = await variantPricesApi.getAllByVariantId(activeVariant.id);
         const activePrice = getActivePrice(priceRes.data);
         if (!activePrice) continue;
 
-        const finalPrice = Math.max(
-          0,
-          activePrice.price - activePrice.discountPrice
-        );
+        const finalPrice = Math.max(0, activePrice.price - activePrice.discountPrice);
 
         result.push({
           id: product.productID,
           name: product.productName,
           image: resolveImageUrl(primaryImage.url),
-          price: new Intl.NumberFormat('vi-VN', {
-            style: 'currency',
-            currency: 'VND'
-          }).format(finalPrice)
+          price: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(finalPrice)
         });
       }
-
       setDisplayProducts(result);
       setLoading(false);
     };
-
     loadBannerProducts();
   }, [products]);
 
@@ -153,9 +143,9 @@ export default function BannerPage() {
     <div className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="relative overflow-hidden bg-gradient-to-r from-blue-50 to-indigo-100">
-        <div className="relative grid items-center grid-cols-1 gap-12 px-6 py-16 mx-auto max-w-7xl md:grid-cols-2">
-
+      {/* HIỆU ỨNG HERO: Fade in nhẹ nhàng */}
+      <section className="duration-500 ease-out bg-white border-b border-gray-200 animate-in fade-in">
+        <div className="grid items-center max-w-6xl grid-cols-1 gap-12 px-6 py-20 mx-auto md:grid-cols-2">
           <div>
             {customerName && (
               <p className="mb-4 text-sm font-semibold tracking-wide text-blue-700 uppercase">
@@ -166,87 +156,70 @@ export default function BannerPage() {
               Bước chân thành thị<br />
               <span className="text-blue-600">Phong cách UrbanStep</span>
             </h1>
-
-            <p className="max-w-xl mb-8 text-lg text-gray-600">
-              Khám phá những mẫu giày hiện đại, bền bỉ và thoải mái –
-              được thiết kế cho nhịp sống năng động mỗi ngày.
+            <p className="max-w-xl mb-8 text-base text-gray-500 md:text-lg">
+              Khám phá những mẫu giày hiện đại, bền bỉ và thoải mái – 
+              được thiết kế cho nhịp sống năng động mỗi ngày theo tiêu chuẩn quốc tế.
             </p>
+            <div className="flex gap-4">
+              <Button size="lg" className="bg-blue-600 hover:bg-blue-700 transition-all duration-200 ease-out active:scale-[0.98]">Mua ngay</Button>
+              <Button size="lg" variant="outline" className="transition-all duration-200 ease-out active:scale-[0.98]">Tìm hiểu thêm</Button>
+            </div>
           </div>
 
-          <div className="justify-center hidden md:flex">
+          <div className="justify-end hidden md:flex">
             <img
               src={BannerImage}
               alt="UrbanStep Banner"
-              className="w-full h-auto max-w-md shadow-xl rounded-2xl"
+              className="object-cover w-full h-auto max-w-md bg-gray-50 rounded-xl"
             />
           </div>
-
         </div>
       </section>
 
-
-      <section className="px-6 py-16 mx-auto max-w-7xl">
+      <section className="max-w-6xl px-6 py-20 mx-auto">
         <div className="mb-10">
-          <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">
-            Gợi ý dành cho bạn
-          </h2>
-          <p className="mt-1 text-gray-500">
-            Những sản phẩm nổi bật được UrbanStep chọn lọc
-          </p>
+          <h2 className="text-2xl font-bold tracking-tight text-gray-900">Gợi ý dành cho bạn</h2>
+          <p className="mt-2 text-sm text-gray-500">Những sản phẩm nổi bật được UrbanStep chọn lọc</p>
         </div>
 
         {(productsLoading || loading) ? (
-          <div className="py-20 text-center text-gray-400">
-            Đang tải sản phẩm...
-          </div>
+          <div className="py-20 text-sm font-medium text-center text-gray-500 animate-pulse">Đang tải sản phẩm...</div>
         ) : (
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4">
             {displayProducts.map(product => (
+              /* HIỆU ỨNG CARD: hover:-translate-y-1, shadow-md, duration-200 ease-out */
               <div
                 key={product.id}
-                className="relative overflow-hidden transition bg-white border border-gray-200 shadow-sm group rounded-xl hover:shadow-md"
+                className="relative flex flex-col overflow-hidden transition-all duration-200 ease-out bg-white border border-gray-200 group rounded-xl hover:shadow-md hover:border-gray-300 hover:-translate-y-1"
               >
-
-                <div className="relative overflow-hidden bg-gray-100 aspect-square">
-                  <button
-                    className="absolute z-10 p-2 transition bg-white rounded-full shadow-md opacity-0 top-3 right-3 group-hover:opacity-100"
-                    title="Theo dõi sản phẩm"
-                  >
-                    <FavoriteBorderIcon fontSize="small" className="text-red-500" />
+                <div className="relative overflow-hidden bg-gray-50 aspect-square">
+                  <button className="absolute z-10 p-2 transition-all duration-200 ease-out bg-white border border-gray-200 rounded-lg shadow-sm opacity-0 top-3 right-3 group-hover:opacity-100 hover:border-gray-300 active:scale-[0.98]">
+                    <FavoriteBorderIcon fontSize="small" className="text-gray-400 hover:text-gray-900" />
                   </button>
 
-                  <Link
-                    to={`/productdetail?id=${product.id}`}
-                    className="block w-full h-full"
-                  >
+                  <Link to={`/productdetail?id=${product.id}`} className="block w-full h-full">
+                    {/* HIỆU ỨNG ẢNH: Chỉ zoom nhẹ 1.02 */}
                     <img
                       src={product.image}
                       alt={product.name}
-                      className="object-cover w-full h-full transition-transform duration-300 hover:scale-105"
-                      onError={(e) => {
-                        e.target.src = "https://via.placeholder.com/400x400?text=No+Image";
-                      }}
+                      className="object-cover w-full h-full mix-blend-multiply transition-transform duration-200 ease-out group-hover:scale-[1.02]"
+                      onError={(e) => { e.target.src = "https://via.placeholder.com/400x400?text=No+Image"; }}
                     />
                   </Link>
                 </div>
 
-                {/* INFO */}
-                <div className="p-4">
+                <div className="flex flex-col flex-1 p-5">
                   <Link
                     to={`/productdetail?id=${product.id}`}
-                    className="block text-sm font-semibold text-gray-800 truncate transition hover:text-blue-600"
+                    className="block text-sm font-medium text-gray-900 truncate transition-colors duration-200 hover:text-blue-600"
                   >
                     {product.name}
                   </Link>
-
-                  <p className="mt-1 font-bold text-blue-600">
-                    {product.price}
-                  </p>
-
-                  <button className="flex items-center justify-center w-full gap-2 py-2 mt-3 text-sm text-white transition bg-blue-600 rounded-lg hover:bg-blue-700">
-                    <ShoppingCartIcon fontSize="small" />
-                    Thêm vào giỏ
-                  </button>
+                  <p className="mt-1 text-sm font-semibold text-gray-900">{product.price}</p>
+                  
+                  <Button variant="outline" className="w-full mt-auto mt-4 flex gap-2 transition-all duration-200 ease-out active:scale-[0.98]">
+                    <ShoppingCartIcon fontSize="small" /> Thêm vào giỏ hàng
+                  </Button>
                 </div>
               </div>
             ))}
