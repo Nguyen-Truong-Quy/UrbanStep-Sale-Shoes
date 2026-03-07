@@ -7,6 +7,15 @@ import {
   deleteProductPermanent,
 } from "../api/products";
 
+const HOOK_DEBUG = import.meta.env.DEV;
+
+const unwrapRows = (payload) => {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.value)) return payload.value;
+  if (Array.isArray(payload?.items)) return payload.items;
+  return [];
+};
+
 export default function useProducts() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -16,10 +25,26 @@ export default function useProducts() {
     setLoading(true);
     try {
       const data = await getAllProducts();
-      setProducts(Array.isArray(data) ? data : []);
+      const rows = unwrapRows(data);
+      setProducts(rows);
+      if (HOOK_DEBUG) {
+        console.log("[useProducts] fetched", {
+          rows: rows.length,
+          wrappedByValue: Array.isArray(data?.value),
+          sample: rows[0] || null,
+        });
+      }
       setError(null);
     } catch (err) {
       setError(err?.response?.data?.message || err.message || "Loi khi tai danh sach");
+      if (HOOK_DEBUG) {
+        console.error("[useProducts] fetch failed", {
+          message: err?.message,
+          status: err?.response?.status,
+          url: err?.config?.url,
+          data: err?.response?.data,
+        });
+      }
     } finally {
       setLoading(false);
     }

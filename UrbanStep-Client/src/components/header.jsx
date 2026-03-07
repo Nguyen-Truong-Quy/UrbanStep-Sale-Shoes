@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
   AppBar,
   Toolbar,
@@ -42,8 +42,18 @@ export default function Header() {
 
   const logout = useLogout();
   const { auth } = useAuth();
-  console.log(auth);
   const navigate = useNavigate();
+  const HEADER_DEBUG = import.meta.env.DEV;
+
+  useEffect(() => {
+    if (!HEADER_DEBUG) return;
+    console.log("[Header] auth changed", {
+      accessToken: !!auth?.accessToken,
+      role: auth?.role || null,
+      user: auth?.user || null,
+      accountId: auth?.accountId || null,
+    });
+  }, [HEADER_DEBUG, auth?.accessToken, auth?.role, auth?.user, auth?.accountId]);
 
   const displayName = useMemo(() => {
     // 1. Nếu chưa có token (chưa đăng nhập) -> Trả về chữ tùy chọn
