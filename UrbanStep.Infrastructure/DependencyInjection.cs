@@ -230,7 +230,6 @@ namespace UrbanStep.Infrastructure
 
          
 
-
             //Cart
             services.AddScoped<AddToCart_UC>();
             services.AddScoped<UpdateCartItemQuantityUC>();

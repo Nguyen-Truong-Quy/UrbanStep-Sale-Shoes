@@ -12,7 +12,6 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
         private readonly IRepository<ProductVariant, int> _variantRepo;
         private readonly IUnitOfWorkApplication _uow;
         private readonly IProductVariantValidationHandler<UpdateProductVariantValidationContext> _validationChain;
-
         public UpdateProductVariant_UC(
             IRepository<ProductVariant, int> variantRepo,
             IRepository<Product, long> productRepo,
