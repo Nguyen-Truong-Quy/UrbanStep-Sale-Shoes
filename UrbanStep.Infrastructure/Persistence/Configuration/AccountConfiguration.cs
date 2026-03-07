@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using UrbanStep.Domain.Entity.EAccount;
 
@@ -8,38 +8,22 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
     {
         public void Configure(EntityTypeBuilder<Account> e)
         {
-            // 1. Tên bảng
             e.ToTable("Account");
 
-            // 2. Khóa chính
             e.HasKey(x => x.IDAccount);
 
-            // 3. Cấu hình các thuộc tính (Properties)
-            e.Property(x => x.Email)
-                    .HasMaxLength(150);
+            e.Property(x => x.IDAccount)
+                .ValueGeneratedOnAdd();
 
-            e.Property(x => x.Pass)
-                .HasMaxLength(100);
+            e.Property(x => x.Email)
+                .HasColumnType("varchar")
+                .HasMaxLength(255);
 
             e.Property(x => x.CreatedAt)
                 .HasColumnType("datetime2")
+                .HasDefaultValueSql("GETDATE()")
                 .IsRequired();
 
-            // --- SỬA LỖI QUAN TRỌNG TẠI ĐÂY ---
-            e.Property(x => x.AuthProvider)
-            .IsRequired()
-            .HasMaxLength(50) // Giữ lại MaxLength vì bây giờ mình lưu dạng chuỗi
-            .HasConversion<string>() // <--- DÒNG THẦN THÁNH: Lưu Enum thành chữ ("Local", "Google")
-            .HasDefaultValue(LoginMethodName.Local);
-
-            e.Property(x => x.GoogleId)
-                .HasMaxLength(200);
-
-            // --- THÊM CẤU HÌNH CHO FACEBOOK ---
-            e.Property(x => x.FacebookId)
-                .HasMaxLength(200); // <-- Thêm cái này để tránh nvarchar(max)
-
-            // --- Cấu hình phần Lock tài khoản ---
             e.Property(x => x.IsLocked)
                 .IsRequired()
                 .HasDefaultValue(false);
@@ -48,27 +32,13 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                 .HasColumnType("datetime2");
 
             e.Property(x => x.LockReason)
-                .HasMaxLength(500);
+                .HasMaxLength(255);
 
             e.Property(x => x.LockUpdatedAtUtc)
                 .HasColumnType("datetime2");
 
-            // LockUpdatedBy là int, EF tự hiểu, ko cần ép cũng được nhưng để cũng tốt
             e.Property(x => x.LockUpdatedBy);
 
-            e.Property(x => x.username)
-                .HasColumnType("varchar")
-                .HasMaxLength(500);
-                
-
-
-
-            // IDAccount tự sinh: 'user_' + NEXT VALUE FOR AccountSeq
-            e.Property(x => x.IDAccount)
-                .ValueGeneratedOnAdd();
-       
-
-            //foureign key 
             e.HasOne(x => x.Role)
                 .WithMany(r => r.Accounts)
                 .HasForeignKey(x => x.IDRole)
@@ -87,17 +57,14 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                 .HasForeignKey(rt => rt.AccountId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // 5. Index (Tối ưu tốc độ tìm kiếm)
-            e.HasIndex(x => x.Email).IsUnique();
+            e.HasMany(x => x.AccountLogins)
+                .WithOne(al => al.Account)
+                .HasForeignKey(al => al.IDAccount)
+                .OnDelete(DeleteBehavior.Cascade);
 
-            // Index cho GoogleId
-            e.HasIndex(x => x.GoogleId)
-             .HasFilter("[GoogleId] IS NOT NULL");
-
-            // --- THÊM INDEX CHO FACEBOOK ---
-            // Rất quan trọng để Login Facebook nhanh
-            e.HasIndex(x => x.FacebookId)
-             .HasFilter("[FacebookId] IS NOT NULL");
+            e.HasIndex(x => x.Email)
+                .IsUnique()
+                .HasFilter("[Email] IS NOT NULL");
         }
     }
 }

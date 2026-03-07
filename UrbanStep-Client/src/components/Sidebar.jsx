@@ -19,11 +19,12 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import BusinessIcon from '@mui/icons-material/Business';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 // Định nghĩa độ rộng
 const DRAWER_WIDTH_EXPANDED = 280;
 const DRAWER_WIDTH_COLLAPSED = 88;
-const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
+const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePath = "/home" }) => {
   const theme = useTheme();
   const navigate = useNavigate();
   const logout = useLogout();
@@ -45,6 +46,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
     { id: "categories", label: "Danh mục (Loại)", icon: <CategoryIcon /> },
     { id: "providers", label: "Nhà cung cấp", icon: <BusinessIcon /> },
     { id: "products", label: "Sản phẩm", icon: <Inventory2Icon /> },
+    { id: "inactive-products", label: "SP Inactive", icon: <DeleteForeverIcon /> },
     { id: "orders", label: "Đơn hàng", icon: <ShoppingCartIcon /> },
     { id: "customers", label: "Khách hàng", icon: <PeopleIcon /> },
     { id: "roles", label: "Phân quyền", icon: <SecurityIcon /> },
@@ -54,8 +56,8 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
 
   // Nội dung bên trong Sidebar
   const getTabPath = (tabId) => {
-    if (tabId === 'overview') return '/home';
-    return `/home?tab=${encodeURIComponent(tabId)}`;
+    if (tabId === 'overview') return basePath;
+    return `${basePath}?tab=${encodeURIComponent(tabId)}`;
   };
 
   const handleMenuClick = (tabId) => {

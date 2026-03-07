@@ -20,14 +20,14 @@ namespace UrbanStep.Application.Usecase.Account_UC
             if (input.IDRole <= 0)
                 throw new ArgumentException("IDRole không hợp lệ.");
 
-            var list = await _repo.Query(asNoTracking: true)
+            var entities = await _repo.Query(asNoTracking: true)
                 .Include(x => x.Role)
+                .Include(x => x.AccountLogins)
                 .Where(x => x.IDRole == input.IDRole)
                 .OrderBy(x => x.IDAccount)
-                .Select(x => x.ToResult())
                 .ToListAsync(ct);
 
-            return list;
+            return entities.Select(x => x.ToResult()).ToList();
         }
     }
 }

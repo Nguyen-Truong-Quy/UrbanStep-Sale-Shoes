@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
   AppBar,
   Toolbar,
@@ -42,8 +42,18 @@ export default function Header() {
 
   const logout = useLogout();
   const { auth } = useAuth();
-  console.log(auth);
   const navigate = useNavigate();
+  const HEADER_DEBUG = import.meta.env.DEV;
+
+  useEffect(() => {
+    if (!HEADER_DEBUG) return;
+    console.log("[Header] auth changed", {
+      accessToken: !!auth?.accessToken,
+      role: auth?.role || null,
+      user: auth?.user || null,
+      accountId: auth?.accountId || null,
+    });
+  }, [HEADER_DEBUG, auth?.accessToken, auth?.role, auth?.user, auth?.accountId]);
 
   const displayName = useMemo(() => {
     // 1. Nếu chưa có token (chưa đăng nhập) -> Trả về chữ tùy chọn
@@ -189,7 +199,7 @@ export default function Header() {
                 </Menu>
               </>
             ) : (
-              // CHƯA ĐĂNG NHẬP: Hiện nút Login & Join for Free
+              // CHƯA ĐĂNG NHẬP: Hiện nút Login
               <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1 }}>
                 <Button
                   onClick={() => navigate('/login')}
@@ -202,23 +212,6 @@ export default function Header() {
                   }}
                 >
                   Login
-                </Button>
-                <Button
-                  onClick={() => navigate('/register')}
-                  variant="contained"
-                  disableElevation
-                  sx={{
-                    bgcolor: '#4f46e5', // Màu xanh tím đậm giống hình
-                    color: '#fff',
-                    fontWeight: 700,
-                    textTransform: 'none',
-                    borderRadius: '999px',
-                    px: 4,
-                    py: 1.2,
-                    '&:hover': { bgcolor: '#4338ca' }
-                  }}
-                >
-                  Join for Free
                 </Button>
               </Box>
             )}
@@ -245,7 +238,6 @@ export default function Header() {
                 <>
                   <Divider />
                   <MenuItem onClick={() => navigate('/login')}>Đăng nhập</MenuItem>
-                  <MenuItem onClick={() => navigate('/register')} sx={{ color: '#4f46e5', fontWeight: 'bold' }}>Đăng ký (Join for Free)</MenuItem>
                 </>
               )}
             </Menu>

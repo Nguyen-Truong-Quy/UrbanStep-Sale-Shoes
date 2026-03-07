@@ -12,6 +12,7 @@ namespace UrbanStep.Domain.Entity.EOptional
 
      
         public ICollection<VariantOptionValue> VariantOptionValues { get; set; }
+        public ICollection<VariantImage> VariantImages { get; set; }
         
 
         public static OptionalValue create(int OptionTypeId, string Value, int SortOrder, decimal Price)

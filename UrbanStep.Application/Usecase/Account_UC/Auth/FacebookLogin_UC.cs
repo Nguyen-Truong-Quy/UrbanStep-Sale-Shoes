@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
@@ -16,6 +16,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
     public sealed class FacebookLogin_UC
     {
         private readonly IRepository<Account, int> _repoAccount;
+        private readonly IRepository<AccountLogin, string> _repoAccountLogin;
         private readonly IRepository<RefreshToken, Guid> _repoRefreshToken;
         private readonly IRepository<Customer, int> _repoCustomer;
         private readonly IJwtTokenGenerator _jwtGenerator;
@@ -25,6 +26,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
         public FacebookLogin_UC(
             IRepository<Account, int> repoAccount,
+            IRepository<AccountLogin, string> repoAccountLogin,
             IRepository<RefreshToken, Guid> repoRefreshToken,
             IRepository<Customer, int> repoCustomer,
             IJwtTokenGenerator jwtGenerator,
@@ -33,6 +35,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
             AccountFactory accountFactory)
         {
             _repoAccount = repoAccount;
+            _repoAccountLogin = repoAccountLogin;
             _repoRefreshToken = repoRefreshToken;
             _repoCustomer = repoCustomer;
             _jwtGenerator = jwtGenerator;
@@ -44,70 +47,86 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
         public async Task<LoginOutputDTO> HandleAsync(FacebookLoginInputDTO input, CancellationToken ct)
         {
             var fbInfo = await _facebookService.GetUserInfoAsync(input.AccessToken);
+            var now = DateTime.UtcNow;
 
-            var account = await _repoAccount.Query()
-              .Include(x => x.Role)
-              .Include(x => x.Customer)
-              .FirstOrDefaultAsync(x => x.FacebookId == fbInfo.FacebookId || x.Email == fbInfo.Email, ct);
+            var providerKey = fbInfo.FacebookId;
+            var normalizedEmail = NormalizeEmail(fbInfo.Email);
+            var createEmail = normalizedEmail ?? $"{providerKey}@temp.urbanstep";
 
-            // 1. Bắt đầu Transaction
             await _unitOfWork.BeginTransactionAsync(ct);
-
             try
             {
+                var account = await FindAccountAsync(
+                    provider: LoginProviders.Facebook,
+                    providerKey: providerKey,
+                    email: normalizedEmail,
+                    ct: ct);
+
                 if (account == null)
                 {
-                    // --- TẠO MỚI ---
-                    string emailToSave = fbInfo.Email;
-
-                    // Logic Email giả (Chuẩn rồi)
-                    if (string.IsNullOrEmpty(emailToSave))
-                    {
-                        emailToSave = $"{fbInfo.FacebookId}@temp.urbanstep";
-                    }
-
-                    account = _accountFactory.Create(
-                        LoginMethodName.Facebook,
-                        "abc_fb",
-                        emailToSave,
-                        null,
-                        2,
-                        fbInfo.FacebookId
-                    );
+                    account = _accountFactory.Create(LoginMethodName.Facebook, createEmail, idRole: 2);
 
                     await _repoAccount.AddAsync(account, ct);
-                    await _unitOfWork.SaveChangesAsync(ct); // Lưu tạm để lấy IDAccount
+                    await _unitOfWork.SaveChangesAsync(ct);
 
-                    var newCustomer = Customer.create(
+                    await _repoAccountLogin.AddAsync(new AccountLogin
+                    {
+                        LoginProvider = LoginProviders.Facebook,
+                        ProviderKey = providerKey,
+                        IDAccount = account.IDAccount,
+                        LinkedAt = now
+                    }, ct);
+
+                    var customer = Customer.create(
                         img: fbInfo.AvatarUrl,
-                        name: $"{fbInfo.FirstName} {fbInfo.LastName}",
+                        name: $"{fbInfo.FirstName} {fbInfo.LastName}".Trim(),
                         description: "Facebook Login",
-                        address: "Đang cập nhật",
-                        sdt: "",
-                        date: DateTime.UtcNow,
+                        address: "Dang cap nhat",
+                        sdt: string.Empty,
+                        date: now,
                         idAccount: account.IDAccount
                     );
 
-                    await _repoCustomer.AddAsync(newCustomer, ct);
+                    await _repoCustomer.AddAsync(customer, ct);
                     await _unitOfWork.SaveChangesAsync(ct);
-
                 }
                 else
                 {
-                    if (account.IsLocked)
+                    ValidateLock(account, now);
+
+                    if (!string.IsNullOrWhiteSpace(normalizedEmail) && account.Email != normalizedEmail)
                     {
-                        if (account.LockedUntilUtc.HasValue && account.LockedUntilUtc.Value > DateTime.UtcNow)
-                            throw new InvalidOperationException("Tài khoản đang bị khóa.");
+                        account.Email = normalizedEmail;
+                        _repoAccount.Update(account);
                     }
 
-                    if (string.IsNullOrEmpty(account.FacebookId))
+                    var hasLogin = account.AccountLogins.Any(x =>
+                        x.LoginProvider == LoginProviders.Facebook &&
+                        x.ProviderKey == providerKey);
+
+                    if (!hasLogin)
                     {
-                        account.FacebookId = fbInfo.FacebookId;
-                        await _unitOfWork.SaveChangesAsync(ct);
+                        var linkedToAnotherAccount = await _repoAccountLogin.AnyAsync(
+                            x => x.LoginProvider == LoginProviders.Facebook && x.ProviderKey == providerKey,
+                            ct);
+
+                        if (linkedToAnotherAccount)
+                        {
+                            throw new InvalidOperationException("Facebook login da duoc lien ket voi tai khoan khac.");
+                        }
+
+                        await _repoAccountLogin.AddAsync(new AccountLogin
+                        {
+                            LoginProvider = LoginProviders.Facebook,
+                            ProviderKey = providerKey,
+                            IDAccount = account.IDAccount,
+                            LinkedAt = now
+                        }, ct);
                     }
+
+                    await _unitOfWork.SaveChangesAsync(ct);
                 }
 
-                // 3. Tạo Token (Đưa vào trong khối Try luôn để an toàn)
                 var jwt = _jwtGenerator.GenerateWithJti(account);
                 var rawRefresh = GenerateRefreshTokenString();
                 var refreshHash = Sha256(rawRefresh);
@@ -117,8 +136,8 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                     Id = Guid.NewGuid(),
                     JwtId = jwt.Jti,
                     Token = refreshHash,
-                    CreationDate = DateTime.UtcNow,
-                    ExpiryDate = DateTime.UtcNow.AddDays(7),
+                    CreationDate = now,
+                    ExpiryDate = now.AddDays(7),
                     Used = false,
                     Invalidated = false,
                     AccountId = account.IDAccount
@@ -126,7 +145,6 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
                 await _repoRefreshToken.AddAsync(refreshEntity, ct);
                 await _unitOfWork.SaveChangesAsync(ct);
-
                 await _unitOfWork.CommitAsync(ct);
 
                 return new LoginOutputDTO(
@@ -134,20 +152,65 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                     RefreshTokenRaw: rawRefresh,
                     RefreshExpiresAt: refreshEntity.ExpiryDate,
                     AccountId: account.IDAccount,
-                    Email: account.Email,
+                    Email: account.Email ?? createEmail,
                     RoleName: account.Role?.TenRole ?? "Customer",
                     Avatar: account.Customer?.IMG ?? fbInfo.AvatarUrl
                 );
             }
-            catch (Exception ex)
+            catch
             {
                 await _unitOfWork.RollbackAsync(ct);
-                var realError = ex.InnerException?.Message ?? ex.Message;
-                throw new Exception("Lỗi xử lý Login: " + realError);
+                throw;
             }
         }
 
-        private string GenerateRefreshTokenString()
+        private async Task<Account?> FindAccountAsync(string provider, string providerKey, string? email, CancellationToken ct)
+        {
+            var existingLogin = await _repoAccountLogin.Query()
+                .FirstOrDefaultAsync(x => x.LoginProvider == provider && x.ProviderKey == providerKey, ct);
+
+            if (existingLogin != null)
+            {
+                return await _repoAccount.Query(asNoTracking: false)
+                    .Include(x => x.Role)
+                    .Include(x => x.Customer)
+                    .Include(x => x.AccountLogins)
+                    .FirstOrDefaultAsync(x => x.IDAccount == existingLogin.IDAccount, ct);
+            }
+
+            if (!string.IsNullOrWhiteSpace(email))
+            {
+                return await _repoAccount.Query(asNoTracking: false)
+                    .Include(x => x.Role)
+                    .Include(x => x.Customer)
+                    .Include(x => x.AccountLogins)
+                    .FirstOrDefaultAsync(x => x.Email == email, ct);
+            }
+
+            return null;
+        }
+
+        private static void ValidateLock(Account account, DateTime now)
+        {
+            if (account.IsLocked &&
+                account.LockedUntilUtc.HasValue &&
+                account.LockedUntilUtc.Value > now)
+            {
+                throw new InvalidOperationException("Tai khoan dang bi khoa.");
+            }
+        }
+
+        private static string? NormalizeEmail(string? email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return null;
+            }
+
+            return email.Trim().ToLowerInvariant();
+        }
+
+        private static string GenerateRefreshTokenString()
         {
             var randomNumber = new byte[32];
             using var rng = RandomNumberGenerator.Create();

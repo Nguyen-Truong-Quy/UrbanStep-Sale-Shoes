@@ -94,12 +94,6 @@ namespace UrbanStep.Infrastructure
 
             services.AddScoped<IEmailSender, SmtpEmailSender>();
 
-
-            //OTP
-            services.Configure<OtpSettings>(config.GetSection("Otp"));
-
-
-
             services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
 
             services.AddScoped<ICurrentUser, CurrentUser>();
@@ -123,8 +117,6 @@ namespace UrbanStep.Infrastructure
             //google login
             services.AddScoped<GoogleLogin_UC>();
 
-            services.AddScoped<Register_UC>();
-            services.AddScoped<Login_UC>();
             services.AddScoped<Refresh_UC>();
             services.AddScoped<Logout_UC>();
 
@@ -134,9 +126,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<IFacebookAuthService, FacebookAuthService>();
 
             services.AddScoped<FacebookLogin_UC>();
-
-
-            services.AddScoped<IResetPasswordUseCase, ResetPassword_UC>();
 
 
             //Patterm
@@ -163,6 +152,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetProductById_UC>();
             services.AddScoped<UpdateProduct_UC>();
             services.AddScoped<DeleteProduct_UC>();
+            services.AddScoped<PermanentDeleteProduct_UC>();
 
             //Provider
             services.AddScoped<CreateProvider_UC>();
@@ -222,6 +212,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetVariantOptionValuesByVariantId_UC>();
             services.AddScoped<UpdateVariantOptionValueById_UC>();
             services.AddScoped<DeleteVariantOptionValueById_UC>();
+            services.AddScoped<DeleteVariantOptionValueByKey_UC>();
 
             //Order
             services.AddScoped<GetOrderDetailsUc>();
@@ -240,7 +231,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<IOtpService, OtpService>();
 
             services.AddScoped<IOTP_Verify_UC, OTP_Verify_UC>();
-
 
             //Cart
             services.AddScoped<AddToCart_UC>();

@@ -106,10 +106,11 @@ const VariantImagesPage = () => {
     return (
         <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar 
-                activeTab={activeTab} 
-                onSelectTab={setActiveTab} 
-                isMobileOpen={isMobileOpen}
-                setIsMobileOpen={setIsMobileOpen}
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              isMobileOpen={isMobileOpen}
+              setIsMobileOpen={setIsMobileOpen}
+              basePath="/admin-dashboard"
             />
 
             <main className="flex-1 w-full p-6 transition-all duration-300">
