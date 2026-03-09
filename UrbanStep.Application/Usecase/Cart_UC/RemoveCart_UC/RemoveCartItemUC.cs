@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Domain.Entity.ECart;
 
 namespace UrbanStep.Application.Usecase.Cart_UC.RemoveCart_UC
@@ -15,15 +16,18 @@ namespace UrbanStep.Application.Usecase.Cart_UC.RemoveCart_UC
         private readonly IRepository<Cart, int> _cartRepo;
         private readonly IRepository<CartItem, int> _cartItemRepo;
         private readonly ICurrentUser _currentUser;
+        private readonly ICartTotalsService _cartTotalsService;
 
         public RemoveCartItemUC(
             IRepository<Cart, int> cartRepo,
             IRepository<CartItem, int> cartItemRepo,
-            ICurrentUser currentUser)
+            ICurrentUser currentUser,
+            ICartTotalsService cartTotalsService)
         {
             _cartRepo = cartRepo;
             _cartItemRepo = cartItemRepo;
             _currentUser = currentUser;
+            _cartTotalsService = cartTotalsService;
         }
 
         public async Task ExecuteAsync(int itemId, CancellationToken ct = default)
@@ -43,7 +47,9 @@ namespace UrbanStep.Application.Usecase.Cart_UC.RemoveCart_UC
             if (item is null)
                 throw new KeyNotFoundException("Cart item not found");
 
+            var cartId = item.CartID;
             _cartItemRepo.Remove(item);
+            await _cartTotalsService.RecalculateAsync(cartId, ct);
             await _cartItemRepo.SaveChangesAsync(ct);
         }
     }

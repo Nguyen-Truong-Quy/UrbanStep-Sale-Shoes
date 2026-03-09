@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.GetCart_UC;
@@ -10,11 +10,12 @@ using UrbanStep.Application.UseCaseDTO.CartDTO.UpdateQTY_DTO;
 
 namespace UrbanStep.Controllers
 {
-    [Route("api/v1/cart")]
+    [Route("api/cart")]
     [ApiController]
+    [Authorize]
     public class CartController : ControllerBase
     {
-        [HttpPost("items")]
+        [HttpPost("AddToCart")]
         public async Task<IActionResult> AddToCart(AddToCartDto dto, [FromServices] AddToCart_UC uc, CancellationToken ct)
         {
             var cartId = await uc.ExecuteAsync(dto.ProductVariantId, dto.Quantity, ct);
@@ -28,7 +29,7 @@ namespace UrbanStep.Controllers
             return Ok(result);
         }
 
-        [HttpPatch("items/{itemId:int}")]
+        [HttpPatch("UpdateQuantityCart/{itemId:int}")]
         public async Task<IActionResult> UpdateQuantity(
             [FromRoute] int itemID,
             [FromBody] UpdateQtyDto dto,
@@ -39,7 +40,7 @@ namespace UrbanStep.Controllers
             return NoContent();
         }
 
-        [HttpDelete("items/{itemId:int}")]
+        [HttpDelete("DeleteItemCart/{itemId:int}")]
         public async Task<IActionResult> RemoveItem(
             [FromRoute] int itemId,
             [FromServices] RemoveCartItemUC uc,
@@ -49,7 +50,7 @@ namespace UrbanStep.Controllers
             return NoContent();
         }
 
-        [HttpPatch("items/{itemId:int}/toggle")]
+        [HttpPatch("ToggleItemSelected/{itemId:int}")]
         public async Task<IActionResult> ToggleSelected(
             [FromRoute] int itemId,
             [FromServices] ToggleCartItemSelectedUC uc,

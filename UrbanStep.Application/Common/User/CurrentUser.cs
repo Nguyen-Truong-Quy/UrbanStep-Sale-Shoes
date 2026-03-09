@@ -17,11 +17,21 @@ namespace UrbanStep.Application.Common.User
         {
             get
             {
-                var id =
+                var idValue =
                     _http.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier)
                     ?? _http.HttpContext?.User?.FindFirstValue("sub");
 
-                return int.Parse(id!);
+                if (string.IsNullOrWhiteSpace(idValue))
+                {
+                    throw new UnauthorizedAccessException("Missing user identifier claim.");
+                }
+
+                if (!int.TryParse(idValue, out var userId))
+                {
+                    throw new UnauthorizedAccessException("Invalid user identifier claim.");
+                }
+
+                return userId;
             }
         }
     }
