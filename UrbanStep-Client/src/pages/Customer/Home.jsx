@@ -4,8 +4,6 @@ import axios from "axios";
 import Header from "../../components/header";
 import Footer from "../../components/Footer";
 import BannerImage from "../../assets/bannershoe.png";
-import customerApi from "../../api/customerApi";
-import { useAuth } from "../../Context/AuthProvider";
 
 import useProducts from "../../hooks/useProducts";
 import productVariantsApi from "../../api/productVariants";
@@ -133,36 +131,9 @@ const getErrorMeta = (error) => ({
 });
 
 export default function BannerPage() {
-  const { auth, setAuth } = useAuth();
   const { products, loading: productsLoading } = useProducts();
   const [displayProducts, setDisplayProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [customerName, setCustomerName] = useState("");
-
-  const getAccountIdFromToken = (token) => {
-    if (!token) return 0;
-
-    try {
-      const payloadPart = token.split(".")[1];
-      if (!payloadPart) return 0;
-
-      const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
-      const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-      const payload = JSON.parse(atob(padded));
-
-      const rawAccountId =
-        payload?.AccountId ??
-        payload?.accountId ??
-        payload?.sub ??
-        payload?.nameid ??
-        payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"];
-
-      const parsed = Number(rawAccountId);
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-    } catch {
-      return 0;
-    }
-  };
 
   useEffect(() => {
     let mounted = true;
@@ -410,44 +381,6 @@ export default function BannerPage() {
     };
   }, [products]);
 
-  useEffect(() => {
-    const accessToken = auth?.accessToken;
-    if (!accessToken) {
-      setCustomerName("");
-      return;
-    }
-
-    const accountIdFromAuth = Number(auth?.accountId) || 0;
-    const accountId = accountIdFromAuth > 0 ? accountIdFromAuth : getAccountIdFromToken(accessToken);
-    if (accountId <= 0) return;
-
-    let mounted = true;
-
-    const loadCustomerName = async () => {
-      try {
-        const res = await customerApi.getByUserId(accountId, accessToken);
-        const rows = Array.isArray(res?.data) ? res.data : [];
-        const row = rows[0];
-        const name = (row?.name ?? row?.Name ?? "").trim();
-        if (!mounted || !name) return;
-
-        setCustomerName(name);
-        setAuth((prev) => {
-          if (prev?.user === name && prev?.accountId === accountId) return prev;
-          return { ...prev, user: name, accountId };
-        });
-      } catch (err) {
-        console.error("Cannot load customer name:", err);
-      }
-    };
-
-    loadCustomerName();
-
-    return () => {
-      mounted = false;
-    };
-  }, [auth?.accessToken, auth?.accountId, setAuth]);
-
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,#f8fbff_0%,#f3f6fb_45%,#eef2f7_100%)]">
       <Header />
@@ -455,11 +388,6 @@ export default function BannerPage() {
       <section className="duration-500 ease-out bg-white border-b border-gray-200 animate-in fade-in">
         <div className="grid items-center max-w-6xl grid-cols-1 gap-12 px-6 py-20 mx-auto md:grid-cols-2">
           <div>
-            {customerName && (
-              <p className="mb-4 text-sm font-semibold tracking-wide text-blue-700 uppercase">
-                Xin chao, {customerName}
-              </p>
-            )}
             <h1 className="mb-6 text-4xl font-extrabold leading-tight text-gray-900 md:text-5xl">
               Buoc chan thanh thi
               <br />
