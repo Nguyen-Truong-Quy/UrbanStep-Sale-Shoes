@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Domain.Entity.ECart;
 
 namespace UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC
@@ -15,15 +16,18 @@ namespace UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC
         private readonly IRepository<Cart, int> _cartRepo;
         private readonly IRepository<CartItem, int> _cartItemRepo;
         private readonly ICurrentUser _currentUser;
+        private readonly ICartTotalsService _cartTotalsService;
 
         public ToggleCartItemSelectedUC(
             IRepository<Cart, int> cartRepo,
             IRepository<CartItem, int> cartItemRepo,
-            ICurrentUser currentUser)
+            ICurrentUser currentUser,
+            ICartTotalsService cartTotalsService)
         {
             _cartRepo = cartRepo;
             _cartItemRepo = cartItemRepo;
             _currentUser = currentUser;
+            _cartTotalsService = cartTotalsService;
         }
 
         public async Task<bool> ExecuteAsync(int itemId, CancellationToken ct = default)
@@ -43,6 +47,7 @@ namespace UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC
                 throw new KeyNotFoundException("Cart item not found");
 
             item.IsSelected = !item.IsSelected;
+            await _cartTotalsService.RecalculateAsync(item.CartID, ct);
             await _cartItemRepo.SaveChangesAsync(ct);
 
             return item.IsSelected;

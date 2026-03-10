@@ -1,8 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Domain.Entity.ECart;
 using UrbanStep.Domain.Entity.EProduct;
+using UrbanStep.Domain.Entity.EVariant;
 
 namespace UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC
 {
@@ -12,17 +14,20 @@ namespace UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC
         private readonly IRepository<CartItem, int> _cartItemRepo;
         private readonly IRepository<ProductVariant, int> _variantRepo;
         private readonly ICurrentUser _currentUser;
+        private readonly ICartTotalsService _cartTotalsService;
 
         public AddToCart_UC(
             IRepository<Cart, int> cartRepo,
             IRepository<CartItem, int> cartItemRepo,
             IRepository<ProductVariant, int> variantRepo,
-            ICurrentUser currentUser)
+            ICurrentUser currentUser,
+            ICartTotalsService cartTotalsService)
         {
             _cartRepo = cartRepo;
             _cartItemRepo = cartItemRepo;
             _variantRepo = variantRepo;
             _currentUser = currentUser;
+            _cartTotalsService = cartTotalsService;
         }
 
         public async Task<int> ExecuteAsync(int productVariantId, int quantity, CancellationToken ct = default)
@@ -31,9 +36,13 @@ namespace UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC
 
             var userId = _currentUser.UserId;
 
-            var variantExists = await _variantRepo.AnyAsync(v => v.Id == productVariantId, ct);
+            var variant = await _variantRepo.Query(asNoTracking: true)
+                .Include(v => v.Product)
+                .Include(v => v.VariantPrices)
+                .Include(v => v.VariantImages)
+                .FirstOrDefaultAsync(v => v.Id == productVariantId, ct);
 
-            if (!variantExists) throw new KeyNotFoundException("Product variant not found");
+            if (variant is null) throw new KeyNotFoundException("Product variant not found");
 
             var cart = await _cartRepo.Query(asNoTracking: false)
                 .FirstOrDefaultAsync(c => c.UserID == userId && c.Status == 0, ct);
@@ -50,11 +59,41 @@ namespace UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC
 
             if (item is null)
             {
+                var now = DateTime.UtcNow;
+                var activePrice = variant.VariantPrices?
+                    .Where(p =>
+                        p.Status == PriceStatus.Active &&
+                        (!p.ValidFrom.HasValue || p.ValidFrom.Value <= now) &&
+                        (!p.ValidTo.HasValue || p.ValidTo.Value >= now))
+                    .OrderByDescending(p => p.ValidFrom ?? DateTime.MinValue)
+                    .ThenByDescending(p => p.Id)
+                    .FirstOrDefault();
+
+                var fallbackPrice = variant.VariantPrices?
+                    .OrderByDescending(p => p.Id)
+                    .FirstOrDefault();
+
+                var selectedPrice = activePrice ?? fallbackPrice;
+                var unitPrice = selectedPrice is null
+                    ? 0m
+                    : Math.Max(0m, selectedPrice.Price - selectedPrice.DiscountPrice);
+
+                var imageUrl = variant.VariantImages?
+                    .OrderBy(i => i.SortOrder)
+                    .Select(i => !string.IsNullOrWhiteSpace(i.Url) ? i.Url : i.Path)
+                    .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url))
+                    ?? string.Empty;
+
                 item = new CartItem
                 {
                     CartID = cart.ID,
                     ProductVariantID = productVariantId,
+                    Name = variant.Product?.ProductName ?? variant.VariantName ?? $"Variant #{productVariantId}",
+                    OptionSummary = variant.VariantName ?? string.Empty,
+                    ImageUrl = imageUrl,
+                    UnitPrice = unitPrice,
                     Quantity = quantity,
+                    CreatedAt = now,
                     IsSelected = true
                 };
                 await _cartItemRepo.AddAsync(item, ct);
@@ -64,6 +103,7 @@ namespace UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC
                 item.Quantity += quantity;
             }
 
+            await _cartTotalsService.RecalculateAsync(cart.ID, ct);
             await _cartItemRepo.SaveChangesAsync(ct);
             return cart.ID;
         }

@@ -1,10 +1,11 @@
+import { useCallback } from 'react';
 import axios from '../config/axios';
 import { useAuth } from '../Context/AuthProvider';
 
 const useRefreshToken = () => {
     const { setAuth } = useAuth();
 
-    const refresh = async () => {
+    const refresh = useCallback(async () => {
         // Gọi API Refresh (trình duyệt tự gửi kèm Cookie)
         const response = await axios.post('/Token/refresh');
 
@@ -18,8 +19,8 @@ const useRefreshToken = () => {
             }
         });
         
-        return response.data
-    };
+        return response.data;
+    }, [setAuth]);
 
     return refresh;
 };

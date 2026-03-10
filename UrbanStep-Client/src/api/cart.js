@@ -1,33 +1,38 @@
-import axios from 'axios';
-const BASE_URL = '/api/v1/cart';
+import axios from '../config/axios';
+
+const authConfig = (accessToken) => (
+    accessToken
+        ? { headers: { Authorization: `Bearer ${accessToken}` } }
+        : {}
+);
 
 export const cartApi = {
     // Lấy toàn bộ giỏ hàng 
-    getCart: () => {
-        return axios.get(`${BASE_URL}`);
+    getCart: (accessToken) => {
+        return axios.get(`/cart`, authConfig(accessToken)); 
     },
 
     // 1. Thêm vào giỏ (AddToCart_UC)
-    addToCart: (productVariantId, quantity) => {
+    addToCart: (productVariantId, quantity, accessToken) => {
         // Body gửi lên khớp với AddToCartDto
-        return axios.post(`${BASE_URL}/items`, { productVariantId, quantity });
+        return axios.post(`/cart/AddToCart`, { productVariantId, quantity }, authConfig(accessToken));
     },
 
     // 2. Cập nhật số lượng (UpdateCartItemQuantityUC)
-    updateQuantity: (itemId, quantity) => {
+    updateQuantity: (itemId, quantity, accessToken) => {
         // Dùng PATCH theo đúng chuẩn Controller của bạn
-        return axios.patch(`${BASE_URL}/items/${itemId}`, { quantity });
+        return axios.patch(`/cart/UpdateQuantityCart/${itemId}`, { quantity }, authConfig(accessToken));
     },
 
     // 3. Tick chọn sản phẩm (ToggleCartItemSelectedUC)
-    toggleSelect: (itemId) => {
+    toggleSelect: (itemId, accessToken) => {
         // Dùng PATCH
-        return axios.patch(`${BASE_URL}/items/${itemId}/toggle`);
+        return axios.patch(`/cart/ToggleItemSelected/${itemId}`, null, authConfig(accessToken));
     },
 
     // 4. Xóa sản phẩm khỏi giỏ (RemoveCartItemUC)
-    removeItem: (itemId) => {
+    removeItem: (itemId, accessToken) => {
         // Dùng DELETE
-        return axios.delete(`${BASE_URL}/items/${itemId}`);
+        return axios.delete(`/cart/DeleteItemCart/${itemId}`, authConfig(accessToken));
     }
 };
