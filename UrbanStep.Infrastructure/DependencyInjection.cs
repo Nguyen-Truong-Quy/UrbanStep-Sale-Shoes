@@ -2,11 +2,17 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UrbanStep.Application.Abstractions.AI;
+using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Interface.Email;
+using UrbanStep.Application.Interface.Price.Strategy;
 using UrbanStep.Application.Interface.Upload_File;
-using UrbanStep.Application.Payment.Interface;
-using UrbanStep.Application.Payment.VNPAY.Respository;
+using UrbanStep.Application.Order_UC.StateMachine.States;
+using UrbanStep.Application.Payment.Adapter.Class_Adapte.GateWay;
+using UrbanStep.Application.Payment.Adapter.Client_Interface;
+using UrbanStep.Application.Payment.Adapter.Sevices;
+using UrbanStep.Application.Payment.Factory.Creator;
+using UrbanStep.Application.Payment.Gateways.Factory;
 using UrbanStep.Application.Sercurity.JWT.Enity;
 using UrbanStep.Application.Sercurity.JWT.Extensions;
 using UrbanStep.Application.Sercurity.JWT.Interface;
@@ -17,11 +23,18 @@ using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Application.Usecase.Account_UC.Block;
 using UrbanStep.Application.Usecase.Account_UC.CRUD;
+using UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.GetCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.RemoveCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.UpdateToCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Order_UC;
-using UrbanStep.Application.Usecase.OTP_UC;
+using UrbanStep.Application.Usecase.Order_UC.StatePattern.Concrete_states;
+using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
@@ -68,6 +81,9 @@ namespace UrbanStep.Infrastructure
 
             //VNPAY
             services.AddScoped<IVnPayService, VnPayService>();
+            services.AddScoped<IPaymentGatewayAdapter, CodPaymentGatewayAdapter>();
+            services.AddScoped<IPaymentGatewayAdapter, VnPayGatewayAdapter>();
+            services.AddScoped<IPaymentGatewayFactory, PaymentGatewayFactory>();
 
 
             services.AddGemini(config);
@@ -79,13 +95,11 @@ namespace UrbanStep.Infrastructure
 
             services.AddScoped<IEmailSender, SmtpEmailSender>();
 
-
-            //OTP
-            services.Configure<OtpSettings>(config.GetSection("Otp"));
-
-
-
             services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
+
+            services.AddScoped<ICurrentUser, CurrentUser>();
+
+            services.AddHttpContextAccessor();
             return services;
         }
 
@@ -104,8 +118,6 @@ namespace UrbanStep.Infrastructure
             //google login
             services.AddScoped<GoogleLogin_UC>();
 
-            services.AddScoped<Register_UC>();
-            services.AddScoped<Login_UC>();
             services.AddScoped<Refresh_UC>();
             services.AddScoped<Logout_UC>();
 
@@ -115,9 +127,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<IFacebookAuthService, FacebookAuthService>();
 
             services.AddScoped<FacebookLogin_UC>();
-
-
-            services.AddScoped<IResetPasswordUseCase, ResetPassword_UC>();
 
 
             //Patterm
@@ -144,6 +153,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetProductById_UC>();
             services.AddScoped<UpdateProduct_UC>();
             services.AddScoped<DeleteProduct_UC>();
+            services.AddScoped<PermanentDeleteProduct_UC>();
 
             //Provider
             services.AddScoped<CreateProvider_UC>();
@@ -183,8 +193,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateVariantPrice_UC>();
             services.AddScoped<GetAllPriceByVariantId_UC>();
 
-
-            // VariantPrice Strategies
+            // VariantPrice pricing strategies/selectors
+            services.AddScoped<IPriceStrategySelector, DefaultPriceStrategySelector>();
 
 
             //Option Value`
@@ -203,6 +213,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetVariantOptionValuesByVariantId_UC>();
             services.AddScoped<UpdateVariantOptionValueById_UC>();
             services.AddScoped<DeleteVariantOptionValueById_UC>();
+            services.AddScoped<DeleteVariantOptionValueByKey_UC>();
 
             //Order
             services.AddScoped<GetOrderDetailsUc>();
@@ -210,11 +221,20 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<CancelOrderUC>();
             services.AddScoped<GetOrdersUc>();
 
+            // Order state machine
+            services.AddSingleton<IOrderState, ConfirmingState>();
+            services.AddSingleton<IOrderState, PackingState>();
+            services.AddSingleton<IOrderState, DeliveringState>();
+            services.AddSingleton<IOrderState, DeliveredState>();
+            services.AddSingleton<IOrderState, CancelledState>();
 
-            //OTP
-            services.AddScoped<IOtpService, OtpService>();
-
-            services.AddScoped<IOTP_Verify_UC, OTP_Verify_UC>();
+            //Cart
+            services.AddScoped<ICartTotalsService, CartTotalsService>();
+            services.AddScoped<AddToCart_UC>();
+            services.AddScoped<UpdateCartItemQuantityUC>();
+            services.AddScoped<RemoveCartItemUC>();
+            services.AddScoped<ToggleCartItemSelectedUC>();
+            services.AddScoped<GetCart_UC>();
 
             return services;
         }
@@ -226,7 +246,7 @@ namespace UrbanStep.Infrastructure
  *      git fetch
  *      git pull
  *
-dotnet ef migrations add AddResetTokenFieldsToOtpToken ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
+dotnet ef migrations add ChinhSuaBangCart_CartItem ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
 
 
 dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
@@ -254,3 +274,5 @@ dotnet ef migrations remove -p UrbanStep.Infrastructure -s UrbanStep
  *
  * =================================================================================================
  */
+
+

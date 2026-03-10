@@ -5,9 +5,7 @@
         int Status,
         string ProductName,
         long AccessoriesID,
-        long ProviderID,
-        string Slug,
-        string? SKU
+        long ProviderID
 
     );
 

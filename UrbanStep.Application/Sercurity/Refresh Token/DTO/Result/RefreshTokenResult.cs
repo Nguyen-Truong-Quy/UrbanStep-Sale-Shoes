@@ -10,6 +10,7 @@ namespace UrbanStep.Application.Sercurity.Refresh_Token.DTO.Result
         string AccessToken,
         string RefreshTokenRaw,
         string roleName,
+        string identity,
         DateTime RefreshExpiresAt  
     );
 }

@@ -7,8 +7,6 @@
         int Status,
         long AccessoriesID,
         long ProviderID,
-        string Slug,
-        string SKU,
         string RowVersionBase64
     );
 

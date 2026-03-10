@@ -1,8 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using UrbanStep.Application.Usecase.Order_UC;
+using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.CancleOrderBody_DTO;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
 using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Controllers
@@ -61,12 +65,76 @@ namespace UrbanStep.Controllers
 
             try
             {
+                var actorRole = ResolveActorRole(User);
+
                 await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
                 {
                     OrderID = id,
                     NewStatus = body.NewStatus,
                     Note = body.Note
-                }, ct);
+                }, actorRole, ct);
+
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        // PUT: /api/orders/{id}/start-delivery
+        [HttpPut("{id:int}/start-delivery")]
+        public async Task<IActionResult> StartDelivery(
+            [FromRoute] int id,
+            [FromBody] NoteBody body,
+            CancellationToken ct)
+        {
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+            try
+            {
+                var actorRole = ResolveActorRole(User);
+                await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
+                {
+                    OrderID = id,
+                    NewStatus = OrderStatus.DangGiao,
+                    Note = body?.Note
+                }, actorRole, ct);
+
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        // PUT: /api/orders/{id}/complete-delivery
+        [HttpPut("{id:int}/complete-delivery")]
+        public async Task<IActionResult> CompleteDelivery(
+            [FromRoute] int id,
+            [FromBody] NoteBody body,
+            CancellationToken ct)
+        {
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+            try
+            {
+                var actorRole = ResolveActorRole(User);
+                await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
+                {
+                    OrderID = id,
+                    NewStatus = OrderStatus.DaGiaoThanhCong,
+                    Note = body?.Note
+                }, actorRole, ct);
 
                 return NoContent();
             }
@@ -91,11 +159,12 @@ namespace UrbanStep.Controllers
 
             try
             {
+                var actorRole = ResolveActorRole(User);
                 await _cancelUc.ExecuteAsync(new CancelOrderRequest
                 {
                     OrderID = id,
                     Reason = body.Reason
-                }, ct);
+                }, actorRole, ct);
 
                 return NoContent();
             }
@@ -112,18 +181,22 @@ namespace UrbanStep.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+        private static ActorRole ResolveActorRole(ClaimsPrincipal user)
+        {
+            var role = user.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+            return role switch
+            {
+                "Admin" => ActorRole.Admin,
+                "Staff" => ActorRole.Staff,
+                "Shipper" => ActorRole.Shipper,
+                _ => ActorRole.Customer
+            };
+        }
     }
 
-    // ===== Request body models (input from client) =====
-
-    public sealed class UpdateOrderStatusBody
+    public sealed class NoteBody
     {
-        public OrderStatus NewStatus { get; set; }
         public string? Note { get; set; }
-    }
-
-    public sealed class CancelOrderBody
-    {
-        public string Reason { get; set; } = default!;
     }
 }

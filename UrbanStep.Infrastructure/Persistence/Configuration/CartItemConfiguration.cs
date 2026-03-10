@@ -18,11 +18,6 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             //Property 
             builder.Property(x => x.CartID).IsRequired();
 
-            builder.Property(x => x.ItemType).IsRequired();
-
-            builder.Property(x => x.SKU)
-                   .HasMaxLength(100);
-
             builder.Property(x => x.Name)
                    .HasMaxLength(255)
                    .IsRequired();
@@ -40,19 +35,11 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             builder.Property(x => x.Quantity)
                    .HasDefaultValue(1);
 
-            builder.Property(x => x.PerItemLimit);
-
             builder.Property(x => x.CreatedAt)
                    .HasDefaultValueSql("GETUTCDATE()");
 
             builder.Property(x => x.IsSelected)
                    .HasDefaultValue(true);
-
-            // Self-reference: ParentItem (dùng cho bundle/combo)
-            //builder.HasOne(x => x.ParentItem)
-            //       .WithMany(p => p.Children)
-            //       .HasForeignKey(x => x.ParentItemID)
-            //       .OnDelete(DeleteBehavior.Restrict);
 
             // FK tới Cart
             builder.HasOne(x => x.Cart)
@@ -60,11 +47,16 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                    .HasForeignKey(x => x.CartID)
                    .OnDelete(DeleteBehavior.Cascade);
 
+            builder.Property(x => x.ProductVariantID).IsRequired();
+
+            builder.HasOne(x => x.ProductVariant)
+                   .WithMany() // hoặc .WithMany(pv => pv.CartItems) nếu bạn có collection
+                   .HasForeignKey(x => x.ProductVariantID)
+                   .OnDelete(DeleteBehavior.Restrict); // tránh xóa variant kéo theo xóa cartitem lịch sử
+
             // Index gợi ý
             builder.HasIndex(x => x.CartID).HasDatabaseName("IX_CartItem_CartID");
-            builder.HasIndex(x => x.ProductVariantID).HasDatabaseName("IX_CartItem_ProductVariantID");
-            builder.HasIndex(x => x.ParentItemID).HasDatabaseName("IX_CartItem_ParentItemID");
-            builder.HasIndex(x => x.SKU).HasDatabaseName("IX_CartItem_SKU");
+            builder.HasIndex(x => x.ProductVariantID).IsUnique().HasDatabaseName("IX_CartItem_ProductVariantID");
 
             // Check constraints
             builder.HasCheckConstraint("CK_CartItem_Quantity_Positive", "[Quantity] > 0")

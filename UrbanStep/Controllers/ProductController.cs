@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.UseCaseDTO.Product_DTO;
@@ -20,9 +21,6 @@ namespace UrbanStep.API.Controllers
             [FromBody] ProductDTOInput input,
             CancellationToken ct)
         {
-            if (input.AccessoriesID == null)
-                return BadRequest(new { message = "AccessoriesID is required." });
-
             var exists = await accessoriesRepo.AnyAsync(x => x.AccessoriesID == input.AccessoriesID, ct);
             if (!exists)
                 return BadRequest(new { message = "AccessoriesID not found." });
@@ -74,7 +72,7 @@ namespace UrbanStep.API.Controllers
             [FromBody] DeleteProductInput input,
             CancellationToken ct)
         {
-            if (id != input.ProductID) 
+            if (id != input.ProductID)
                 return BadRequest("ProductID mismatch.");
 
             var ok = await uc.HandleAsync(input, ct);
@@ -83,6 +81,32 @@ namespace UrbanStep.API.Controllers
                 return NotFound();
 
             return NoContent();
+        }
+
+        [HttpDelete("{id:long}/permanent")]
+        public async Task<IActionResult> PermanentDelete(
+            [FromServices] PermanentDeleteProduct_UC uc,
+            [FromRoute] long id,
+            [FromBody] DeleteProductInput input,
+            CancellationToken ct)
+        {
+            if (id != input.ProductID)
+                return BadRequest("ProductID mismatch.");
+
+            try
+            {
+                var ok = await uc.HandleAsync(input, ct);
+                if (!ok) return NotFound();
+                return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict(new { message = "Cannot permanently delete this product because related data still exists." });
+            }
         }
     }
 }

@@ -11,36 +11,28 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
     public sealed class GetPriceByVariantId_UC
     {
         private readonly IRepository<VariantPrice, int> _repo;
+        private readonly IPriceStrategySelector _strategySelector;
 
-        public GetPriceByVariantId_UC(IRepository<VariantPrice, int> repo)
+        public GetPriceByVariantId_UC(
+            IRepository<VariantPrice, int> repo,
+            IPriceStrategySelector strategySelector)
         {
             _repo = repo;
+            _strategySelector = strategySelector;
         }
 
-        public async Task<decimal> HandleAsync(int id, CustomerRank rank, CancellationToken ct)
+        public async Task<decimal> HandleAsync(int variantPriceId, CustomerRank rank, CancellationToken ct)
         {
-            var variantPriceEntity = await _repo.GetByIdAsync(id, ct);
+            if (variantPriceId <= 0)
+                throw new ArgumentException("variantPriceId không hợp lệ.", nameof(variantPriceId));
+
+            var variantPriceEntity = await _repo.GetByIdAsync(variantPriceId, ct);
             if (variantPriceEntity == null)
-                throw new KeyNotFoundException($"Không tìm thấy bảng giá với Id = {id}");
+                throw new KeyNotFoundException($"Không tìm thấy bảng giá với Id = {variantPriceId}");
 
-            // --- BƯỚC 1: Chọn Strategy (Chiến lược giá) ---
-            IPriceStrategy priceStrategy;
-
-            // Giả lập logic check sự kiện (thực tế có thể check ngày tháng hoặc db)
-            bool IsOnDiscounsEvent = true;
-
-            if (IsOnDiscounsEvent)
-            {
-                priceStrategy = new DiscountPriceStrategy();
-            }
-            else
-            {
-                priceStrategy = new StandardPriceStrategy();
-            }
+            var priceStrategy = _strategySelector.Select(variantPriceEntity, DateTime.UtcNow);
 
             // --- BƯỚC 2: Khởi tạo Calculator với Strategy đã chọn ---
-            // LƯU Ý: Phải dùng StrategyBasedPriceCalculator, KHÔNG dùng BaseVariantPriceCalculator
-            // Constructor: (Strategy, Entity) - theo file StrategyBasedPriceCalculator.cs bạn gửi
             IPriceCalculator calculator = new StrategyBasedPriceCalculator(priceStrategy, variantPriceEntity);
 
             // --- BƯỚC 3: Áp dụng Decorator (Giảm giá theo Rank) ---
@@ -53,7 +45,8 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
             }
 
             // --- BƯỚC 4: Tính toán kết quả cuối cùng ---
-            return calculator.CalculatePrice();
+            var finalPrice = calculator.CalculatePrice();
+            return finalPrice < 0m ? 0m : finalPrice;
         }
 
         private decimal GetDiscountRate(CustomerRank rank)

@@ -52,6 +52,13 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                    .HasForeignKey(i => i.CartID)
                    .OnDelete(DeleteBehavior.Cascade);
 
+            // FK: 1 User - N Cart
+            builder.HasOne(x => x.User)
+                   .WithMany(u => u.Carts)
+                   .HasForeignKey(x => x.UserID)
+                   .OnDelete(DeleteBehavior.Restrict); // thường để Restrict để tránh xóa user kéo theo xóa cart
+                                                       // hoặc Cascade nếu bạn muốn xóa user là xóa luôn cart (cẩn thận)
+
 
             //------------------------------------------------------------
             // Index gợi ý để truy vấn nhanh

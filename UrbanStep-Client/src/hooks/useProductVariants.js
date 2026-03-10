@@ -42,6 +42,45 @@ const useProductVariants = () => {
     }
   };
 
+  // Tạo hàng loạt biến thể cho 1 sản phẩm (ví dụ size 35-44)
+  const createVariantsBulk = async (items, productId) => {
+    if (!Array.isArray(items) || items.length === 0) {
+      return { success: false, created: 0, failed: [], message: "Không có biến thể để tạo." };
+    }
+
+    setLoading(true);
+    setError(null);
+
+    const failed = [];
+    let created = 0;
+
+    try {
+      for (const item of items) {
+        try {
+          await productVariantsApi.create(item);
+          created += 1;
+        } catch (err) {
+          failed.push({
+            item,
+            message: err.response?.data?.message || "Tạo biến thể thất bại",
+          });
+        }
+      }
+
+      // Reload lại list 1 lần sau khi xử lý xong toàn bộ
+      await fetchVariants(productId);
+
+      const success = failed.length === 0;
+      if (!success) {
+        setError(`Đã tạo ${created}/${items.length} biến thể. Một số biến thể bị lỗi.`);
+      }
+
+      return { success, created, failed };
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Hàm cập nhật
   const updateVariant = async (id, data) => {
     setLoading(true);
@@ -83,6 +122,7 @@ const useProductVariants = () => {
     error,
     fetchVariants,
     createVariant,
+    createVariantsBulk,
     updateVariant,
     deleteVariant,
   };

@@ -11,14 +11,9 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
                 input.AccessoriesID,
                 input.ProviderID,
                 input.ProductName,
-                input.ShortDescription,
-                input.SKU,
-                input.Slug
+                input.ShortDescription
             );
         }
-
-
-
         public static ProductOutputDTOcs ToResult(this Product e)
         {
             return new ProductOutputDTOcs(
@@ -28,8 +23,6 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
             (int)e.Status,         
             e.AccessoriesID,
             e.ProviderID,
-            e.Slug,
-            e.SKU,
             Convert.ToBase64String(e.RowVersion ?? Array.Empty<byte>())
             );
         }
@@ -41,8 +34,6 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
             e.Status = (ProductStatus)dto.Status;
             e.AccessoriesID = dto.AccessoriesID;
             e.ProviderID = dto.ProviderID;
-            e.Slug = dto.Slug;
-            e.SKU = dto.SKU;
         }
     }
 }

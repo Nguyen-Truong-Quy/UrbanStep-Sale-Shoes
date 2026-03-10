@@ -1,5 +1,4 @@
-﻿using UrbanStep.Domain.Entity.EAccount;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using UrbanStep.Domain.Entity.EAccount;
 
@@ -11,22 +10,24 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
         {
             builder.ToTable("Role");
 
-            //PK
             builder.HasKey(r => r.IDRole);
 
-            //FK
-
-
-            //Property
             builder.Property(r => r.TenRole)
-                  .IsRequired()
-                  .HasMaxLength(100);
+                   .IsRequired()
+                   .HasMaxLength(100);
 
+            builder.Property(r => r.IDRole)
+                   .ValueGeneratedOnAdd(); 
 
-            builder.Property(r => r.IDRole).ValueGeneratedOnAdd(); //Tự phát sinh ID
-
-
-            //RelationShip
+            builder.HasData(
+                Enum.GetValues(typeof(RoleName))
+                    .Cast<RoleName>()
+                    .Select(r => new Role
+                    {
+                        IDRole = (int)r,
+                        TenRole = r.ToString()
+                    })
+            );
         }
     }
 }

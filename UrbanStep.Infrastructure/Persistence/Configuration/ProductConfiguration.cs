@@ -15,13 +15,10 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             b.Property(x => x.ShortDescription)
              .HasMaxLength(500).IsRequired();
 
-            b.Property(x => x.SKU)
-             .HasMaxLength(64).IsRequired();
+
 
             b.Property(x => x.ProductName).HasMaxLength(500).IsRequired();
 
-            b.Property(x => x.Slug)
-             .HasMaxLength(180).IsRequired();
 
             b.Property(x => x.Status)
              .HasConversion<string>()               // lưu “Active/Inactive” cho dễ đọc (hoặc int nếu bạn thích)
@@ -30,8 +27,6 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             b.Property(x => x.RowVersion)
              .IsRowVersion();
 
-            b.HasIndex(x => x.SKU).IsUnique();
-            b.HasIndex(x => x.Slug).IsUnique();
             b.HasIndex(x => new { x.ProviderID, x.AccessoriesID, x.Status });
 
             // 1–n

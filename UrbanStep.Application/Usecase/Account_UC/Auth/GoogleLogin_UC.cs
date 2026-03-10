@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
@@ -14,23 +14,24 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
     public sealed class GoogleLogin_UC
     {
         private readonly IRepository<Account, int> _repoAccount;
+        private readonly IRepository<AccountLogin, string> _repoAccountLogin;
         private readonly IRepository<RefreshToken, Guid> _repoRefreshToken;
         private readonly IRepository<Customer, int> _repoCustomer;
         private readonly IJwtTokenGenerator _jwtGenerator;
-        private readonly AccountFactory _accountFactory;
-        //unit of work
         private readonly IUnitOfWorkApplication _unitOfWork;
+        private readonly AccountFactory _accountFactory;
 
         public GoogleLogin_UC(
             IRepository<Account, int> repoAccount,
+            IRepository<AccountLogin, string> repoAccountLogin,
             IRepository<RefreshToken, Guid> repoRefreshToken,
             IRepository<Customer, int> repoCustomer,
             IJwtTokenGenerator jwtGenerator,
             IUnitOfWorkApplication unitOfWork,
-            AccountFactory accountFactory
-            )
+            AccountFactory accountFactory)
         {
             _repoAccount = repoAccount;
+            _repoAccountLogin = repoAccountLogin;
             _repoRefreshToken = repoRefreshToken;
             _repoCustomer = repoCustomer;
             _jwtGenerator = jwtGenerator;
@@ -40,61 +41,81 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
         public async Task<LoginOutputDTO> HandleAsync(GoogleLoginInputDTO input, CancellationToken ct)
         {
-            var email = input.Email.Trim().ToLowerInvariant();
+            var now = DateTime.UtcNow;
+            var email = NormalizeEmail(input.Email);
 
             await _unitOfWork.BeginTransactionAsync(ct);
             try
             {
-                var account = await _repoAccount.Query()
-                    .Include(x => x.Role)
-                    .Include(x => x.Customer)
-                    .FirstOrDefaultAsync(x => x.Email == email, ct);
+                var account = await FindAccountAsync(
+                    provider: LoginProviders.Google,
+                    providerKey: input.GoogleId,
+                    email: email,
+                    ct: ct);
 
                 if (account == null)
                 {
-                    account = _accountFactory.Create(
-                        LoginMethodName.Google,
-                        email,
-                        null,
-                        "abc_google",
-                        2,
-                        input.GoogleId
-                    );
+                    account = _accountFactory.Create(LoginMethodName.Google, email, idRole: 2);
 
                     await _repoAccount.AddAsync(account, ct);
-
                     await _unitOfWork.SaveChangesAsync(ct);
+
+                    await _repoAccountLogin.AddAsync(new AccountLogin
+                    {
+                        LoginProvider = LoginProviders.Google,
+                        ProviderKey = input.GoogleId,
+                        IDAccount = account.IDAccount,
+                        LinkedAt = now
+                    }, ct);
 
                     var newCustomer = Customer.create(
                         img: input.AvatarUrl,
                         name: input.FullName,
                         description: "Google Login",
-                        address: "Đang cập nhật",
-                        sdt: "",
-                        date: DateTime.UtcNow,
+                        address: "Dang cap nhat",
+                        sdt: string.Empty,
+                        date: now,
                         idAccount: account.IDAccount
                     );
 
                     await _repoCustomer.AddAsync(newCustomer, ct);
-
                     await _unitOfWork.SaveChangesAsync(ct);
                 }
                 else
                 {
-                    // lock check 
-                    if (account.IsLocked)
+                    ValidateLock(account, now);
+
+                    if (string.IsNullOrWhiteSpace(account.Email) && !string.IsNullOrWhiteSpace(email))
                     {
-                        if (account.LockedUntilUtc.HasValue && account.LockedUntilUtc.Value > DateTime.UtcNow)
-                            throw new InvalidOperationException("Tài khoản đang bị khóa.");
+                        account.Email = email;
+                        _repoAccount.Update(account);
                     }
 
+                    var hasLogin = account.AccountLogins.Any(x =>
+                        x.LoginProvider == LoginProviders.Google &&
+                        x.ProviderKey == input.GoogleId);
 
-                    // Link GoogleId nếu chưa có (Có thể đăng kí bằng Local sau đó link)
-                    if (string.IsNullOrEmpty(account.GoogleId))
+                    if (!hasLogin)
                     {
-                        account.GoogleId = input.GoogleId;
-                        await _unitOfWork.SaveChangesAsync(ct);
+                        var linkedToAnotherAccount = await _repoAccountLogin.AnyAsync(
+                            x => x.LoginProvider == LoginProviders.Google && x.ProviderKey == input.GoogleId,
+                            ct);
+
+                        if (linkedToAnotherAccount)
+                        {
+                            throw new InvalidOperationException("Google login da duoc lien ket voi tai khoan khac.");
+                        }
+
+                        await _repoAccountLogin.AddAsync(new AccountLogin
+                        {
+                            LoginProvider = LoginProviders.Google,
+                            ProviderKey = input.GoogleId,
+                            IDAccount = account.IDAccount,
+                            LinkedAt = now
+                        }, ct);
                     }
+
+                    await _unitOfWork.SaveChangesAsync(ct);
                 }
 
                 var jwt = _jwtGenerator.GenerateWithJti(account);
@@ -106,17 +127,15 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                     Id = Guid.NewGuid(),
                     JwtId = jwt.Jti,
                     Token = refreshHash,
-                    CreationDate = DateTime.UtcNow,
-                    ExpiryDate = DateTime.UtcNow.AddDays(7),
+                    CreationDate = now,
+                    ExpiryDate = now.AddDays(7),
                     Used = false,
                     Invalidated = false,
                     AccountId = account.IDAccount
                 };
 
                 await _repoRefreshToken.AddAsync(refreshEntity, ct);
-
                 await _unitOfWork.SaveChangesAsync(ct);
-
                 await _unitOfWork.CommitAsync(ct);
 
                 return new LoginOutputDTO(
@@ -124,9 +143,9 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                     RefreshTokenRaw: rawRefresh,
                     RefreshExpiresAt: refreshEntity.ExpiryDate,
                     AccountId: account.IDAccount,
-                    Email: account.Email,
+                    Email: account.Email ?? email,
                     RoleName: account.Role?.TenRole ?? "Customer",
-                    Avatar: input.AvatarUrl
+                    Avatar: account.Customer?.IMG ?? input.AvatarUrl
                 );
             }
             catch
@@ -136,8 +155,53 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
             }
         }
 
+        private async Task<Account?> FindAccountAsync(string provider, string providerKey, string? email, CancellationToken ct)
+        {
+            var existingLogin = await _repoAccountLogin.Query()
+                .FirstOrDefaultAsync(x => x.LoginProvider == provider && x.ProviderKey == providerKey, ct);
 
-        private string GenerateRefreshTokenString()
+            if (existingLogin != null)
+            {
+                return await _repoAccount.Query(asNoTracking: false)
+                    .Include(x => x.Role)
+                    .Include(x => x.Customer)
+                    .Include(x => x.AccountLogins)
+                    .FirstOrDefaultAsync(x => x.IDAccount == existingLogin.IDAccount, ct);
+            }
+
+            if (!string.IsNullOrWhiteSpace(email))
+            {
+                return await _repoAccount.Query(asNoTracking: false)
+                    .Include(x => x.Role)
+                    .Include(x => x.Customer)
+                    .Include(x => x.AccountLogins)
+                    .FirstOrDefaultAsync(x => x.Email == email, ct);
+            }
+
+            return null;
+        }
+
+        private static void ValidateLock(Account account, DateTime now)
+        {
+            if (account.IsLocked &&
+                account.LockedUntilUtc.HasValue &&
+                account.LockedUntilUtc.Value > now)
+            {
+                throw new InvalidOperationException("Tai khoan dang bi khoa.");
+            }
+        }
+
+        private static string? NormalizeEmail(string? email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return null;
+            }
+
+            return email.Trim().ToLowerInvariant();
+        }
+
+        private static string GenerateRefreshTokenString()
         {
             var randomNumber = new byte[32];
             using var rng = RandomNumberGenerator.Create();

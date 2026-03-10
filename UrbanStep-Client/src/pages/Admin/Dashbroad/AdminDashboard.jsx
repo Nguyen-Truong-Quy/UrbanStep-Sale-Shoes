@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Sidebar from "../../../components/Sidebar";
-
+import ProductManagement from "../Provider-Category/ProviderManagement"
 import CategoryPage from "../Provider-Category/CategoryPage";
 import AccountsPage from "../Account/AccountsPage";
 import RolesPage from "../Account/RolesPage";
 import ProductPage from "../Product/ProductPage";
+import InactiveProductsPage from "../Product/InactiveProductsPage";
 import CustomerManagement from "../Account/CustomerManagement";
 import OrderManagement from "../Order/OrderManagement";
 
@@ -275,9 +277,31 @@ const Section = ({ title, href, items, twoCols = false }) => (
 
 // --- 3. COMPONENT CHÍNH ---
 
+const VALID_TABS = new Set([
+  "overview",
+  "categories",
+  "providers",
+  "products",
+  "inactive-products",
+  "orders",
+  "customers",
+  "roles",
+  "settings",
+  "accounts",
+]);
+
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [searchParams] = useSearchParams();
+  const urlTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(() =>
+    VALID_TABS.has(urlTab || "") ? urlTab : "overview"
+  );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const tabFromUrl = VALID_TABS.has(urlTab || "") ? urlTab : "overview";
+    setActiveTab((prev) => (prev === tabFromUrl ? prev : tabFromUrl));
+  }, [urlTab]);
 
   const renderContent = () => {
     switch (activeTab) {
@@ -332,6 +356,9 @@ export default function AdminDashboard() {
       case "products":
 
         return <ProductPage />;
+      case "inactive-products":
+
+        return <InactiveProductsPage />;
       case "roles":
 
         return <RolesPage />;
@@ -371,6 +398,7 @@ export default function AdminDashboard() {
         onSelectTab={setActiveTab}
         isMobileOpen={isMobileMenuOpen}
         setIsMobileOpen={setIsMobileMenuOpen}
+        basePath="/admin-dashboard"
       />
 
       {/* 2. Main Content Area */}
@@ -389,6 +417,7 @@ export default function AdminDashboard() {
             <h1 className="text-lg font-bold capitalize text-slate-700">
               {activeTab === 'overview' ? 'Tổng quan' :
                activeTab === 'products' ? 'Quản lý Sản phẩm' :
+               activeTab === 'inactive-products' ? 'San pham Inactive' :
                activeTab === 'customers' ? 'Quản lý Khách hàng' : activeTab}
             </h1>
           </div>

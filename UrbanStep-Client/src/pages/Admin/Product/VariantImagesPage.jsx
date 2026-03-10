@@ -12,10 +12,12 @@ import {
 // Icons
 import { 
     ArrowBack as ArrowBackIcon, 
+    AttachMoney as PriceIcon,
     CloudUpload as UploadIcon, 
     Delete as DeleteIcon,
     Menu as MenuIcon,
     Image as ImageIcon,
+    Tune as OptionValueIcon,
     Sort as SortIcon,
     Description as DescriptionIcon
 } from '@mui/icons-material';
@@ -104,10 +106,11 @@ const VariantImagesPage = () => {
     return (
         <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar 
-                activeTab={activeTab} 
-                onSelectTab={setActiveTab} 
-                isMobileOpen={isMobileOpen}
-                setIsMobileOpen={setIsMobileOpen}
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              isMobileOpen={isMobileOpen}
+              setIsMobileOpen={setIsMobileOpen}
+              basePath="/admin-dashboard"
             />
 
             <main className="flex-1 w-full p-6 transition-all duration-300">
@@ -135,6 +138,24 @@ const VariantImagesPage = () => {
                             <p className="text-gray-500 mt-1">
                                 Upload và sắp xếp ảnh cho Biến thể <span className="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">#{variantId}</span>
                             </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => navigate(`/variants/${variantId}/price-manager`)}
+                                className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-50 transition"
+                            >
+                                <PriceIcon sx={{ fontSize: 18 }} />
+                                Giá
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => navigate(`/variants/${variantId}/option-values`)}
+                                className="inline-flex items-center gap-2 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-semibold text-cyan-700 hover:bg-cyan-50 transition"
+                            >
+                                <OptionValueIcon sx={{ fontSize: 18 }} />
+                                OptionValue
+                            </button>
                         </div>
                     </div>
 

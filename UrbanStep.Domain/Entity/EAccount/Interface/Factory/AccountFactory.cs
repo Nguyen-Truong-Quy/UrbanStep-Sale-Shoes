@@ -17,7 +17,6 @@ namespace UrbanStep.Domain.Entity.EAccount.Interface.Factory
 
             RegisterStrategy(new GoogleCreationStrategy());
             RegisterStrategy(new FacebookCreationStrategy());
-            RegisterStrategy(new LocalCreationStrategy());
         }
 
 
@@ -28,20 +27,14 @@ namespace UrbanStep.Domain.Entity.EAccount.Interface.Factory
         }
 
 
-        //External
-        public Account Create(LoginMethodName provider, string username, string email, string? pass, int idRole, string? externalId)
+        public Account Create(LoginMethodName provider, string? email, int idRole)
         {
             if (!_strategies.ContainsKey(provider))
             {
-                throw new ArgumentException($"Provider '{provider}' chưa được hỗ trợ hoặc chưa đăng ký.");
+                throw new ArgumentException($"Provider '{provider}' is not supported.");
             }
 
-            if ((provider == LoginMethodName.Google || provider == LoginMethodName.Facebook) && string.IsNullOrEmpty(externalId))
-            {
-                throw new ArgumentException($"Đăng nhập bằng {provider} yêu cầu bắt buộc phải có External ID.");
-            }
-
-            return _strategies[provider].CreateAccount(username, email, pass, idRole, externalId);
+            return _strategies[provider].CreateAccount(email, idRole);
         }
     }
 }

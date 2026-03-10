@@ -16,13 +16,13 @@ namespace UrbanStep.Application.Usecase.Account_UC.CRUD
 
         public async Task<IReadOnlyList<AccountOutputDTO>> HandleAsync(CancellationToken ct = default)
         {
-            var list = await _repo.Query(asNoTracking: true)
+            var entities = await _repo.Query(asNoTracking: true)
                 .Include(x => x.Role)
+                .Include(x => x.AccountLogins)
                 .OrderBy(x => x.IDAccount)
-                .Select(x => x.ToResult())
                 .ToListAsync(ct);
 
-            return list;
+            return entities.Select(x => x.ToResult()).ToList();
         }
     }
 }

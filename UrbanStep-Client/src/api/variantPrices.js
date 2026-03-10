@@ -25,8 +25,8 @@ const variantPricesApi = {
   },
 
   // 5. Lấy giá ĐÃ ĐƯỢC TÍNH TOÁN (Logic Decorator & Strategy)
-  getCalculatedPrice: (id) => {
-    return axios.get(`${BASE_URL}/${id}/calculate`);
+  getCalculatedPrice: (id, params = {}, config = {}) => {
+    return axios.get(`${BASE_URL}/${id}/calculate`, { params, ...config });
   },
 
   // Gọi API: GET /api/variant-prices?variantId=...

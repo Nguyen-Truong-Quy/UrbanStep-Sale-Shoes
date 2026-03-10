@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText,
   Typography, Avatar, Divider, IconButton, useTheme, useMediaQuery, Tooltip
@@ -18,12 +19,14 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import BusinessIcon from '@mui/icons-material/Business';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 // Định nghĩa độ rộng
 const DRAWER_WIDTH_EXPANDED = 280;
 const DRAWER_WIDTH_COLLAPSED = 88;
-const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
+const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePath = "/home" }) => {
   const theme = useTheme();
+  const navigate = useNavigate();
   const logout = useLogout();
 
   // Kiểm tra màn hình Desktop (lg trở lên)
@@ -43,6 +46,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
     { id: "categories", label: "Danh mục (Loại)", icon: <CategoryIcon /> },
     { id: "providers", label: "Nhà cung cấp", icon: <BusinessIcon /> },
     { id: "products", label: "Sản phẩm", icon: <Inventory2Icon /> },
+    { id: "inactive-products", label: "SP Inactive", icon: <DeleteForeverIcon /> },
     { id: "orders", label: "Đơn hàng", icon: <ShoppingCartIcon /> },
     { id: "customers", label: "Khách hàng", icon: <PeopleIcon /> },
     { id: "roles", label: "Phân quyền", icon: <SecurityIcon /> },
@@ -51,6 +55,23 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
   ];
 
   // Nội dung bên trong Sidebar
+  const getTabPath = (tabId) => {
+    if (tabId === 'overview') return basePath;
+    return `${basePath}?tab=${encodeURIComponent(tabId)}`;
+  };
+
+  const handleMenuClick = (tabId) => {
+    if (typeof onSelectTab === 'function') {
+      onSelectTab(tabId);
+    }
+
+    navigate(getTabPath(tabId));
+
+    if (!isDesktop && typeof setIsMobileOpen === 'function') {
+      setIsMobileOpen(false);
+    }
+  };
+
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflowX: 'hidden' }}>
       
@@ -137,10 +158,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen }) => {
               <Tooltip title={(isDesktop && isCollapsed) ? item.label : ""} placement="right" arrow>
                 <ListItemButton
                   selected={isActive}
-                  onClick={() => {
-                    onSelectTab(item.id);
-                    if (!isDesktop) setIsMobileOpen(false); 
-                  }}
+                  onClick={() => handleMenuClick(item.id)}
                   sx={{
                     borderRadius: 3,
                     minHeight: 48,
