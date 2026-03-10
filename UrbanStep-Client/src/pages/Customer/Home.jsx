@@ -26,7 +26,6 @@ const getNumber = (value, fallback = 0) => {
 
 const getVariantId = (row) => getNumber(row?.id ?? row?.variantId ?? row?.variantID, 0);
 const getVariantStatus = (row) => getNumber(row?.status, 0);
-const getVariantName = (row) => (row?.variantName ?? row?.name ?? "").trim();
 const getVariantOptionValueId = (row) =>
   getNumber(row?.optionalValueId ?? row?.OptionalValueId ?? row?.optionValueId ?? row?.id, 0);
 const getOptionTypeId = (row) => getNumber(row?.optionTypeId ?? row?.OptionTypeId, 0);
@@ -38,18 +37,69 @@ const unwrapRows = (payload) => {
   return [];
 };
 
-const getOptionTypePrefix = (optionTypeId) => {
-  if (optionTypeId === 1) return "size";
-  if (optionTypeId === 2) return "mau";
-  return "";
+const normalizeText = (value) => String(value || "").replace(/\s+/g, " ").trim();
+const normalizeTagText = (value) => normalizeText(value).toUpperCase();
+const normalizeNoAccent = (value) =>
+  normalizeText(value)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+const COLOR_WORDS = new Set([
+  "black",
+  "white",
+  "red",
+  "blue",
+  "green",
+  "yellow",
+  "pink",
+  "gray",
+  "grey",
+  "orange",
+  "purple",
+  "brown",
+  "beige",
+  "teal",
+  "navy",
+  "silver",
+  "gold",
+  "maroon",
+  "olive",
+  "mint",
+  "cyan",
+  "cream",
+  "den",
+  "trang",
+  "do",
+  "xanh",
+  "vang",
+  "hong",
+  "xam",
+  "tim",
+  "nau",
+  "bac",
+  "reu",
+  "kem",
+  "ngoc",
+]);
+const isLikelyColorValue = (value) => {
+  const normalized = normalizeNoAccent(value);
+  if (!normalized) return false;
+  const words = normalized.split(/[\s/,+-]+/).filter(Boolean);
+  return words.some((word) => COLOR_WORDS.has(word));
 };
+const cleanColorLabel = (value) =>
+  normalizeText(value).replace(/^(size|mau|màu|color)\s*[:\-]?\s*/i, "");
+const buildDisplayName = (productName, primaryColor) => {
+  const cleanProductName = normalizeText(productName);
+  const cleanColor = normalizeText(primaryColor);
+  if (!cleanProductName && !cleanColor) return "San pham";
+  if (!cleanColor) return cleanProductName;
 
-const buildOptionLabel = (optionalValue) => {
-  const value = getOptionValueText(optionalValue);
-  if (!value) return "";
+  const productLower = cleanProductName.toLocaleLowerCase("vi-VN");
+  const colorLower = cleanColor.toLocaleLowerCase("vi-VN");
+  if (productLower.includes(colorLower)) return cleanProductName;
 
-  const prefix = getOptionTypePrefix(getOptionTypeId(optionalValue));
-  return prefix ? `${prefix} ${value}` : value;
+  return `${cleanProductName} - ${cleanColor}`;
 };
 
 const getActivePrice = (prices = []) => {
@@ -130,6 +180,7 @@ export default function BannerPage() {
 
       try {
         const optionalValueMap = new Map();
+        const colorTypeScore = new Map();
         let skipInvalidProductId = 0;
         let skipNoVariant = 0;
         let skipNoPrice = 0;
@@ -148,10 +199,17 @@ export default function BannerPage() {
           unwrapRows(optionalValuesRes?.data).forEach((row) => {
             const id = getNumber(row?.id ?? row?.Id ?? row?.optionalValueId ?? row?.OptionalValueId, 0);
             if (id > 0) optionalValueMap.set(id, row);
+
+            const typeId = getOptionTypeId(row);
+            const valueText = getOptionValueText(row);
+            if (typeId > 0 && isLikelyColorValue(valueText)) {
+              colorTypeScore.set(typeId, (colorTypeScore.get(typeId) || 0) + 1);
+            }
           });
           if (HOME_DEBUG) {
             console.log("[HOME_PRODUCTS] optional-values loaded", {
               count: optionalValueMap.size,
+              colorTypeScore: Object.fromEntries(colorTypeScore),
             });
           }
         } catch (error) {
@@ -159,6 +217,7 @@ export default function BannerPage() {
             console.warn("[HOME_PRODUCTS] optional-values failed, continue without option labels", getErrorMeta(error));
           }
         }
+        const preferredColorTypeId = [...colorTypeScore.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 0;
 
         const productRows = await Promise.all(
           products.map(async (product) => {
@@ -234,7 +293,7 @@ export default function BannerPage() {
               const salePrice = Math.max(0, originalPrice - discountAmount);
 
               const seenOptionValueIds = new Set();
-              const optionLabels = [];
+              const colorLabels = [];
               const optionLinks = unwrapRows(optionLinkRes?.data);
 
               optionLinks.forEach((link) => {
@@ -253,29 +312,57 @@ export default function BannerPage() {
                 ).trim();
 
                 const baseOptionalValue = fromGlobalMap || inlineOptionalValue || {};
-                const optionLabel = buildOptionLabel({
+                const optionTypeId = getOptionTypeId({
                   ...baseOptionalValue,
-                  value: getOptionValueText(baseOptionalValue) || fallbackValue,
+                  optionTypeId: baseOptionalValue?.optionTypeId ?? link?.optionTypeId ?? link?.OptionTypeId,
                 });
+                const rawValue = getOptionValueText(baseOptionalValue) || fallbackValue;
+                const isPreferredColorType = preferredColorTypeId > 0 && optionTypeId === preferredColorTypeId;
+                const isFallbackColor = isLikelyColorValue(rawValue) && (preferredColorTypeId === 0 || optionTypeId <= 0);
+                if (!isPreferredColorType && !isFallbackColor) return;
 
-                if (optionLabel) optionLabels.push(optionLabel);
+                const colorValue = cleanColorLabel(rawValue);
+                if (colorValue) colorLabels.push(colorValue);
               });
 
-              const displayName = [
-                (product?.productName ?? product?.name ?? "").trim(),
-                getVariantName(activeVariant),
-                ...optionLabels,
-              ]
-                .filter(Boolean)
-                .join(" ")
-                .replace(/\s+/g, " ")
+              const productName = normalizeText(product?.productName ?? product?.name ?? "");
+              const primaryColor = normalizeText(colorLabels[0] || "");
+              let tags = Array.from(
+                new Set(colorLabels.map((label) => normalizeTagText(label)).filter(Boolean))
+              ).slice(0, 2);
+              if (tags.length === 0) {
+                tags = Array.from(
+                  new Set(
+                    optionLinks
+                      .map((link) =>
+                        cleanColorLabel(
+                          link?.optionalValueName ?? link?.optionValueName ?? link?.value ?? link?.Value ?? ""
+                        )
+                      )
+                      .filter((label) => isLikelyColorValue(label))
+                      .map((label) => normalizeTagText(label))
+                  )
+                ).slice(0, 2);
+              }
+              const description = (
+                product?.shortDescription ??
+                product?.description ??
+                product?.productDescription ??
+                "No product description available."
+              )
+                .toString()
                 .trim();
+              const displayName = buildDisplayName(productName, primaryColor);
+              const displayPrice = salePrice > 0 ? salePrice : originalPrice;
 
               return {
                 id: productId,
                 variantId,
                 image: resolveImageUrl(primaryImage?.url),
-                displayName: displayName || (product?.productName ?? "San pham"),
+                displayName,
+                tags,
+                description,
+                price: displayPrice,
                 originalPrice,
                 salePrice,
               };
@@ -412,7 +499,7 @@ export default function BannerPage() {
             </span>
             <h2 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Goi y danh cho ban</h2>
             <p className="max-w-3xl text-sm leading-6 text-slate-500 md:text-base">
-              Ten hien thi theo dang Product + Variant + Option value, kem gia goc va gia giam.
+              Card chi hien thi bien the mau sac va gia VND (gia goc/gia giam) tong hop tu products, variants, prices, images.
             </p>
           </div>
 
