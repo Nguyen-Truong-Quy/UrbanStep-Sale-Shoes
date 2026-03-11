@@ -4,8 +4,6 @@ import axios from "axios";
 import Header from "../../components/header";
 import Footer from "../../components/Footer";
 import BannerImage from "../../assets/bannershoe.png";
-import customerApi from "../../api/customerApi";
-import { useAuth } from "../../Context/AuthProvider";
 
 import useProducts from "../../hooks/useProducts";
 import productVariantsApi from "../../api/productVariants";
@@ -38,18 +36,69 @@ const unwrapRows = (payload) => {
   return [];
 };
 
-const getOptionTypePrefix = (optionTypeId) => {
-  if (optionTypeId === 1) return "size";
-  if (optionTypeId === 2) return "mau";
-  return "";
+const normalizeText = (value) => String(value || "").replace(/\s+/g, " ").trim();
+const normalizeTagText = (value) => normalizeText(value).toUpperCase();
+const normalizeNoAccent = (value) =>
+  normalizeText(value)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+const COLOR_WORDS = new Set([
+  "black",
+  "white",
+  "red",
+  "blue",
+  "green",
+  "yellow",
+  "pink",
+  "gray",
+  "grey",
+  "orange",
+  "purple",
+  "brown",
+  "beige",
+  "teal",
+  "navy",
+  "silver",
+  "gold",
+  "maroon",
+  "olive",
+  "mint",
+  "cyan",
+  "cream",
+  "den",
+  "trang",
+  "do",
+  "xanh",
+  "vang",
+  "hong",
+  "xam",
+  "tim",
+  "nau",
+  "bac",
+  "reu",
+  "kem",
+  "ngoc",
+]);
+const isLikelyColorValue = (value) => {
+  const normalized = normalizeNoAccent(value);
+  if (!normalized) return false;
+  const words = normalized.split(/[\s/,+-]+/).filter(Boolean);
+  return words.some((word) => COLOR_WORDS.has(word));
 };
+const cleanColorLabel = (value) =>
+  normalizeText(value).replace(/^(size|mau|màu|color)\s*[:\-]?\s*/i, "");
+const buildDisplayName = (productName, primaryColor) => {
+  const cleanProductName = normalizeText(productName);
+  const cleanColor = normalizeText(primaryColor);
+  if (!cleanProductName && !cleanColor) return "San pham";
+  if (!cleanColor) return cleanProductName;
 
-const buildOptionLabel = (optionalValue) => {
-  const value = getOptionValueText(optionalValue);
-  if (!value) return "";
+  const productLower = cleanProductName.toLocaleLowerCase("vi-VN");
+  const colorLower = cleanColor.toLocaleLowerCase("vi-VN");
+  if (productLower.includes(colorLower)) return cleanProductName;
 
-  const prefix = getOptionTypePrefix(getOptionTypeId(optionalValue));
-  return prefix ? `${prefix} ${value}` : value;
+  return `${cleanProductName} - ${cleanColor}`;
 };
 
 const getActivePrice = (prices = []) => {
@@ -83,7 +132,6 @@ const getErrorMeta = (error) => ({
 });
 
 export default function BannerPage() {
-  const { auth, setAuth } = useAuth();
   const { products, loading: productsLoading } = useProducts();
   const [displayProducts, setDisplayProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -336,30 +384,248 @@ export default function BannerPage() {
 
     let mounted = true;
 
-    const loadCustomerName = async () => {
-      try {
-        const res = await customerApi.getByUserId(accountId, accessToken);
-        const rows = Array.isArray(res?.data) ? res.data : [];
-        const row = rows[0];
-        const name = (row?.name ?? row?.Name ?? "").trim();
-        if (!mounted || !name) return;
+    const loadBannerProducts = async () => {
+      if (!Array.isArray(products) || products.length === 0) {
+        if (mounted) {
+          setDisplayProducts([]);
+          setLoading(false);
+        }
+        return;
+      }
 
-        setCustomerName(name);
-        setAuth((prev) => {
-          if (prev?.user === name && prev?.accountId === accountId) return prev;
-          return { ...prev, user: name, accountId };
-        });
-      } catch (err) {
-        console.error("Cannot load customer name:", err);
+      if (mounted) setLoading(true);
+
+      try {
+        const optionalValueMap = new Map();
+        const colorTypeScore = new Map();
+        let skipInvalidProductId = 0;
+        let skipNoVariant = 0;
+        let skipNoPrice = 0;
+        let fallbackPriceCount = 0;
+        let productErrorCount = 0;
+
+        if (HOME_DEBUG) {
+          console.log("[HOME_PRODUCTS] start", {
+            productsCount: products.length,
+            productSample: products[0] || null,
+          });
+        }
+
+        try {
+          const optionalValuesRes = await axios.get(`${API_BASE}/optional-values`);
+          unwrapRows(optionalValuesRes?.data).forEach((row) => {
+            const id = getNumber(row?.id ?? row?.Id ?? row?.optionalValueId ?? row?.OptionalValueId, 0);
+            if (id > 0) optionalValueMap.set(id, row);
+
+            const typeId = getOptionTypeId(row);
+            const valueText = getOptionValueText(row);
+            if (typeId > 0 && isLikelyColorValue(valueText)) {
+              colorTypeScore.set(typeId, (colorTypeScore.get(typeId) || 0) + 1);
+            }
+          });
+          if (HOME_DEBUG) {
+            console.log("[HOME_PRODUCTS] optional-values loaded", {
+              count: optionalValueMap.size,
+              colorTypeScore: Object.fromEntries(colorTypeScore),
+            });
+          }
+        } catch (error) {
+          if (HOME_DEBUG) {
+            console.warn("[HOME_PRODUCTS] optional-values failed, continue without option labels", getErrorMeta(error));
+          }
+        }
+        const preferredColorTypeId = [...colorTypeScore.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 0;
+
+        const productRows = await Promise.all(
+          products.map(async (product) => {
+            try {
+              const productId = getNumber(product?.productID ?? product?.id, 0);
+              if (productId <= 0) {
+                skipInvalidProductId += 1;
+                if (HOME_DEBUG) {
+                  console.warn("[HOME_PRODUCTS] skip invalid product id", { product });
+                }
+                return null;
+              }
+
+              const variantRes = await productVariantsApi.getAll(productId);
+              const variantRows = unwrapRows(variantRes?.data);
+              const activeVariant = variantRows.find((row) => getVariantStatus(row) === 1);
+              if (!activeVariant) {
+                skipNoVariant += 1;
+                if (HOME_DEBUG) {
+                  console.warn("[HOME_PRODUCTS] skip no active variant", {
+                    productId,
+                    productName: product?.productName,
+                    variantsCount: variantRows.length,
+                  });
+                }
+                return null;
+              }
+
+              const variantId = getVariantId(activeVariant);
+              if (variantId <= 0) return null;
+
+              const [images, priceRes, optionLinkRes] = await Promise.all([
+                getImagesByVariantId(variantId),
+                variantPricesApi.getAllByVariantId(variantId),
+                axios
+                  .get(`${API_BASE}/variant-option-values/by-variant/${variantId}`)
+                  .catch(() => ({ data: [] })),
+              ]);
+
+              const sortedImages = [...unwrapRows(images)].sort(
+                (a, b) => getNumber(a?.sortOrder) - getNumber(b?.sortOrder)
+              );
+              const primaryImage = sortedImages[0];
+
+              const activePrice = getActivePrice(priceRes?.data || []);
+              const chosenPrice = activePrice || getLatestPrice(priceRes?.data || []);
+              if (!chosenPrice) {
+                skipNoPrice += 1;
+                if (HOME_DEBUG) {
+                  console.warn("[HOME_PRODUCTS] skip no price", {
+                    productId,
+                    variantId,
+                    pricePayload: priceRes?.data,
+                  });
+                }
+                return null;
+              }
+              if (!activePrice) {
+                fallbackPriceCount += 1;
+                if (HOME_DEBUG) {
+                  console.warn("[HOME_PRODUCTS] no active price, fallback to latest", {
+                    productId,
+                    variantId,
+                    chosenPriceId: chosenPrice?.id,
+                    validFrom: chosenPrice?.validFrom,
+                    validTo: chosenPrice?.validTo,
+                  });
+                }
+              }
+
+              const originalPrice = getNumber(chosenPrice?.price, 0);
+              const discountAmount = getNumber(chosenPrice?.discountPrice, 0);
+              const salePrice = Math.max(0, originalPrice - discountAmount);
+
+              const seenOptionValueIds = new Set();
+              const colorLabels = [];
+              const optionLinks = unwrapRows(optionLinkRes?.data);
+
+              optionLinks.forEach((link) => {
+                const optionValueId = getVariantOptionValueId(link);
+                if (optionValueId <= 0 || seenOptionValueIds.has(optionValueId)) return;
+                seenOptionValueIds.add(optionValueId);
+
+                const fromGlobalMap = optionalValueMap.get(optionValueId);
+                const inlineOptionalValue = link?.optionalValue ?? link?.OptionalValue;
+                const fallbackValue = (
+                  link?.optionalValueName ??
+                  link?.optionValueName ??
+                  link?.value ??
+                  link?.Value ??
+                  ""
+                ).trim();
+
+                const baseOptionalValue = fromGlobalMap || inlineOptionalValue || {};
+                const optionTypeId = getOptionTypeId({
+                  ...baseOptionalValue,
+                  optionTypeId: baseOptionalValue?.optionTypeId ?? link?.optionTypeId ?? link?.OptionTypeId,
+                });
+                const rawValue = getOptionValueText(baseOptionalValue) || fallbackValue;
+                const isPreferredColorType = preferredColorTypeId > 0 && optionTypeId === preferredColorTypeId;
+                const isFallbackColor = isLikelyColorValue(rawValue) && (preferredColorTypeId === 0 || optionTypeId <= 0);
+                if (!isPreferredColorType && !isFallbackColor) return;
+
+                const colorValue = cleanColorLabel(rawValue);
+                if (colorValue) colorLabels.push(colorValue);
+              });
+
+              const productName = normalizeText(product?.productName ?? product?.name ?? "");
+              const primaryColor = normalizeText(colorLabels[0] || "");
+              let tags = Array.from(
+                new Set(colorLabels.map((label) => normalizeTagText(label)).filter(Boolean))
+              ).slice(0, 2);
+              if (tags.length === 0) {
+                tags = Array.from(
+                  new Set(
+                    optionLinks
+                      .map((link) =>
+                        cleanColorLabel(
+                          link?.optionalValueName ?? link?.optionValueName ?? link?.value ?? link?.Value ?? ""
+                        )
+                      )
+                      .filter((label) => isLikelyColorValue(label))
+                      .map((label) => normalizeTagText(label))
+                  )
+                ).slice(0, 2);
+              }
+              const description = (
+                product?.shortDescription ??
+                product?.description ??
+                product?.productDescription ??
+                "No product description available."
+              )
+                .toString()
+                .trim();
+              const displayName = buildDisplayName(productName, primaryColor);
+              const displayPrice = salePrice > 0 ? salePrice : originalPrice;
+
+              return {
+                id: productId,
+                variantId,
+                image: resolveImageUrl(primaryImage?.url),
+                displayName,
+                tags,
+                description,
+                price: displayPrice,
+                originalPrice,
+                salePrice,
+              };
+            } catch (error) {
+              productErrorCount += 1;
+              if (HOME_DEBUG) {
+                console.error("[HOME_PRODUCTS] product build failed", {
+                  productId: getNumber(product?.productID ?? product?.id, 0),
+                  productName: product?.productName,
+                  error: getErrorMeta(error),
+                });
+              }
+              return null;
+            }
+          })
+        );
+
+        if (!mounted) return;
+        const finalRows = productRows.filter(Boolean).slice(0, 10);
+        if (HOME_DEBUG) {
+          console.log("[HOME_PRODUCTS] done", {
+            inputProducts: products.length,
+            renderedProducts: finalRows.length,
+            skipInvalidProductId,
+            skipNoVariant,
+            skipNoPrice,
+            fallbackPriceCount,
+            productErrorCount,
+          });
+        }
+        setDisplayProducts(finalRows);
+      } catch (error) {
+        if (!mounted) return;
+        console.error("Cannot build home products:", getErrorMeta(error));
+        setDisplayProducts([]);
+      } finally {
+        if (mounted) setLoading(false);
       }
     };
 
-    loadCustomerName();
+    loadBannerProducts();
 
     return () => {
       mounted = false;
     };
-  }, [auth?.accessToken, auth?.accountId, setAuth]);
+  }, [products]);
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,#f8fbff_0%,#f3f6fb_45%,#eef2f7_100%)]">

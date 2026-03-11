@@ -24,16 +24,17 @@ using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Application.Usecase.Account_UC.Block;
 using UrbanStep.Application.Usecase.Account_UC.CRUD;
 using UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.GetCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.RemoveCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.UpdateToCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.Concrete_states;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
-using UrbanStep.Application.Usecase.OTP_UC;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
@@ -215,10 +216,13 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteVariantOptionValueByKey_UC>();
 
             //Order
+            services.AddScoped<CheckoutCodUc>();
             services.AddScoped<GetOrderDetailsUc>();
             services.AddScoped<UpdateOrderStatusUc>();
             services.AddScoped<CancelOrderUC>();
             services.AddScoped<GetOrdersUc>();
+            services.AddScoped<GetMyOrdersUc>();
+            services.AddScoped<GetMyOrderDetailsUc>();
 
             // Order state machine
             services.AddSingleton<IOrderState, ConfirmingState>();
@@ -227,16 +231,13 @@ namespace UrbanStep.Infrastructure
             services.AddSingleton<IOrderState, DeliveredState>();
             services.AddSingleton<IOrderState, CancelledState>();
 
-            //OTP
-            services.AddScoped<IOtpService, OtpService>();
-
-            services.AddScoped<IOTP_Verify_UC, OTP_Verify_UC>();
-
             //Cart
+            services.AddScoped<ICartTotalsService, CartTotalsService>();
             services.AddScoped<AddToCart_UC>();
             services.AddScoped<UpdateCartItemQuantityUC>();
             services.AddScoped<RemoveCartItemUC>();
             services.AddScoped<ToggleCartItemSelectedUC>();
+            services.AddScoped<GetCart_UC>();
 
             return services;
         }

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../Context/AuthProvider';
 import { googleLoginApi, facebookLoginAPI } from '../api/auth';
 
 const useLogin = () => {
   const { setAuth } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -20,12 +21,16 @@ const useLogin = () => {
     });
 
     const userRole = data.roleName || data.role;
+    const fromState = location.state?.from;
+    const fromPath = `${fromState?.pathname || ''}${fromState?.search || ''}`;
+    const redirectPath = fromPath || '/home';
+
     if (userRole === 'Admin') {
       navigate('/admin-dashboard');
       return;
     }
 
-    navigate('/home');
+    navigate(redirectPath, { replace: true });
   };
 
   const handleError = (err, fallbackMessage) => {

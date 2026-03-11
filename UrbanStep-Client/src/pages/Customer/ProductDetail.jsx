@@ -1,18 +1,14 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
-import { useNavigate, useSearchParams } from "react-router-dom";
-
+﻿/* eslint-disable react-hooks/set-state-in-effect */
+import React, { useState, useEffect } from "react";
 import Header from "../../components/header";
 import Footer from "../../components/Footer";
-import useProducts from "../../hooks/useProducts";
-import useCategories from "../../hooks/useCategories";
-import useProvider from "../../hooks/useProvider";
-import { useAuth } from "../../Context/AuthProvider";
+import { motion, AnimatePresence } from "framer-motion"; 
 
-import productVariantsApi from "../../api/productVariants";
-import { getImagesByVariantId } from "../../api/variantImages";
-import variantPricesApi from "../../api/variantPrices";
+// IMPORT SHADCN COMPONENTS
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
+// Icon Imports
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
@@ -22,897 +18,367 @@ import VerifiedIcon from "@mui/icons-material/Verified";
 import AutorenewIcon from "@mui/icons-material/Autorenew";
 import CategoryIcon from "@mui/icons-material/Category";
 import StorefrontIcon from "@mui/icons-material/Storefront";
-import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
 import TuneIcon from "@mui/icons-material/Tune";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
+// Import thêm Icon cho Toast
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 
-const API_HOST = "http://localhost:5000";
-const API_BASE = `${API_HOST}/api`;
-const CART_STORAGE_KEY = "urbanstep_cart";
+// Import Custom Hook
+import useProductDetailLogic, { money, getNumber, getVariantId, getVariantQuantity } from "../../hooks/useProductDetail";
+
+const Motion_div = motion.div;
+
 const MIN_QTY = 1;
 const MAX_QTY = 3;
 
-const money = (value) =>
-  new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(Math.max(0, Number(value) || 0));
-
-const getNumber = (value, fallback = 0) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
+// ANIMATION CHUẨN (150-200ms, ease-out)
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.1 } }
 };
 
-const getActivePriceRow = (rows = []) => {
-  if (!Array.isArray(rows) || rows.length === 0) return null;
-  const now = new Date();
-
-  const activeRows = rows
-    .filter((row) => {
-      if (getNumber(row?.status) !== 1) return false;
-      const from = row?.validFrom ? new Date(row.validFrom) : new Date("1970-01-01");
-      const to = row?.validTo ? new Date(row.validTo) : new Date("2099-12-31");
-      return now >= from && now <= to;
-    })
-    .sort(
-      (a, b) =>
-        new Date(b?.validFrom || "1970-01-01").getTime() -
-        new Date(a?.validFrom || "1970-01-01").getTime()
-    );
-
-  if (activeRows.length > 0) return activeRows[0];
-
-  return [...rows].sort((a, b) => getNumber(b?.id) - getNumber(a?.id))[0] || null;
-};
-
-const getPriceParts = (priceRow) => {
-  if (!priceRow) return { base: 0, discount: 0, final: 0, hasDiscount: false };
-
-  const base = getNumber(priceRow?.price);
-  const discount = getNumber(priceRow?.discountPrice);
-  const final = Math.max(0, base - discount);
-
-  return {
-    base,
-    discount,
-    final,
-    hasDiscount: discount > 0 && base > final,
-  };
-};
-
-const getOptionTypeId = (x) => getNumber(x?.optionTypeId ?? x?.OptionTypeId, 0);
-const getOptionalValueId = (x) => getNumber(x?.id ?? x?.Id ?? x?.optionalValueId ?? x?.OptionalValueId, 0);
-const getVariantOptionValueId = (x) =>
-  getNumber(
-    x?.optionalValueId ?? x?.OptionalValueId ?? x?.optionValueId ?? x?.OptionValueId ?? x?.id ?? x?.Id,
-    0
-  );
-const getVariantOptionVariantId = (x) =>
-  getNumber(x?.variantId ?? x?.VariantId ?? x?.productVariantId ?? x?.ProductVariantId, 0);
-const getOptionValueText = (x) => x?.value ?? x?.Value ?? x?.name ?? x?.Name ?? "";
-const getOptionValuePrice = (x) => getNumber(x?.price ?? x?.Price, 0);
-const getVariantId = (v) => getNumber(v?.id ?? v?.variantId ?? v?.variantID, 0);
-const getVariantQuantity = (v) => getNumber(v?.quantity, 0);
-const getImageOptionalValueId = (x) =>
-  getNumber(x?.optionalValueId ?? x?.OptionalValueId ?? x?.optionValueId ?? x?.OptionValueId, 0);
-
-const getOptionTypeName = (optionTypeId) => {
-  if (optionTypeId === 1) return "Kích cỡ";
-  if (optionTypeId === 2) return "Màu sắc";
-  return `Tùy chọn #${optionTypeId || "Khác"}`;
+const slideUpItem = {
+  hidden: { opacity: 0, y: 15 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.25, ease: "easeOut" } }
 };
 
 export default function CustomerProductDetail() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const productId = getNumber(searchParams.get("id"), 0);
-  const { auth } = useAuth();
-  const token = auth?.accessToken;
-  const accountId = getNumber(auth?.accountId, 0);
+  const {
+    navigate, productsLoading, product, productName, shortDescription,
+    categoryName, providerName, variants, activeVariant, activeVariantName,
+    variantStock, optionGroups, selectedByGroup, activeVariantOptionValueIds,
+    finalPrice, oldPrice, savingsAmount, hasRankDiscount, rankMeta,
+    images, activeImage, quantity, screenError, notice, canBuy,
+    setNotice, setScreenError,setActiveVariant, setActiveImage, handleSelectOption, updateQty,
+    handleAddToCart, handleBuyNow, resolveImageUrl
+  } = useProductDetailLogic(); 
 
-  const { products, loading: productsLoading } = useProducts();
-  const { categories } = useCategories();
-  const { providers } = useProvider();
+ // ==========================================
+  // LOGIC TOAST NOTIFICATION (TỰ ĐỘNG ẨN SAU 2.5S)
+  // ==========================================
+    const [activeToast, setActiveToast] = useState(null);
 
-  const [product, setProduct] = useState(null);
-  const [variants, setVariants] = useState([]);
-  const [activeVariant, setActiveVariant] = useState(null);
-
-  const [images, setImages] = useState([]);
-  const [activeImage, setActiveImage] = useState(null);
-
-  const [activePriceRow, setActivePriceRow] = useState(null);
-  const [allVariantOptionLinks, setAllVariantOptionLinks] = useState([]);
-  const [optionalValueMap, setOptionalValueMap] = useState({});
-  const [rankCalculatedPrice, setRankCalculatedPrice] = useState(null);
-  const [rankMeta, setRankMeta] = useState({ appliedRank: "Standard", discountRate: 0 });
-
-  const [selectedByGroup, setSelectedByGroup] = useState({});
-  const [quantity, setQuantity] = useState(1);
-  const [screenError, setScreenError] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const resolveImageUrl = (url) => {
-    if (!url) return "";
-    return url.startsWith("http") ? url : `${API_HOST}/${String(url).replace(/^\/+/, "")}`;
-  };
-
-  const loadOptionalValues = async () => {
-    try {
-      const res = await axios.get(`${API_BASE}/optional-values`);
-      const map = {};
-      for (const row of res?.data || []) {
-        const id = getOptionalValueId(row);
-        if (id > 0) map[id] = row;
+  
+    useEffect(() => {
+      if (notice) {
+        setActiveToast({ type: 'success', msg: notice, id: Date.now() });
+        setNotice(""); // <--- RESET LẠI ĐỂ LẦN SAU BẤM VẪN NHẬN
       }
-      setOptionalValueMap(map);
-    } catch (err) {
-      console.error("Không thể tải danh sách OptionValue:", err);
-      setOptionalValueMap({});
-    }
-  };
+    }, [notice, setNotice]);
 
-  useEffect(() => {
-    loadOptionalValues();
-  }, []);
 
-  useEffect(() => {
-    if (!Array.isArray(products) || products.length === 0 || productId <= 0) {
-      setProduct(null);
-      return;
-    }
-
-    const found = products.find((p) => getNumber(p?.productID ?? p?.id) === productId);
-    setProduct(found || null);
-  }, [products, productId]);
-
-  useEffect(() => {
-    if (productId <= 0) return;
-
-    let mounted = true;
-    const loadVariants = async () => {
-      try {
-        setScreenError("");
-        const res = await productVariantsApi.getAll(productId);
-        const all = Array.isArray(res?.data) ? res.data : [];
-        const activeRows = all.filter((v) => getNumber(v?.status) === 1);
-
-        if (!mounted) return;
-        setVariants(activeRows);
-        setActiveVariant(activeRows[0] || null);
-      } catch (err) {
-        console.error("Không thể tải ProductVariant:", err);
-        if (!mounted) return;
-        setVariants([]);
-        setActiveVariant(null);
-        setScreenError("Không thể tải danh sách biến thể.");
+    useEffect(() => {
+      if (screenError) {
+        setActiveToast({ type: 'error', msg: screenError, id: Date.now() });
+        setScreenError(""); // <--- RESET LẠI ĐỂ LẦN SAU BẤM VẪN NHẬN
       }
-    };
+    }, [screenError, setScreenError]);
 
-    loadVariants();
-    return () => {
-      mounted = false;
-    };
-  }, [productId]);
-
-  useEffect(() => {
-    if (!activeVariant) {
-      setImages([]);
-      setActiveImage(null);
-      setActivePriceRow(null);
-      setRankCalculatedPrice(null);
-      setRankMeta({ appliedRank: "Standard", discountRate: 0 });
-      return;
-    }
-
-    let mounted = true;
-    const loadVariantData = async () => {
-      setScreenError("");
-      setNotice("");
-      // Keep previous variant data while fetching the next one to avoid UI flicker.
-
-      try {
-        const variantId = getVariantId(activeVariant);
-        const [imageRows, priceRes] = await Promise.all([
-          getImagesByVariantId(variantId),
-          variantPricesApi.getAllByVariantId(variantId),
-        ]);
-
-        if (!mounted) return;
-
-        const sortedImages = [...(Array.isArray(imageRows) ? imageRows : [])].sort(
-          (a, b) => getNumber(a?.sortOrder) - getNumber(b?.sortOrder)
-        );
-        setImages(sortedImages);
-        setActiveImage(sortedImages[0] || null);
-
-        const activePrice = getActivePriceRow(priceRes?.data || []);
-        setActivePriceRow(activePrice);
-
-      } catch (err) {
-        console.error("Không thể tải dữ liệu biến thể:", err);
-        if (!mounted) return;
-        setScreenError("Không thể tải dữ liệu ảnh/giá/tùy chọn của biến thể.");
+    useEffect(() => {
+      if (activeToast) {
+        const timer = setTimeout(() => setActiveToast(null), 2500);
+        return () => clearTimeout(timer);
       }
-    };
+    }, [activeToast]);
+  // ==========================================
 
-    loadVariantData();
-    return () => {
-      mounted = false;
-    };
-  }, [activeVariant]);
-
-  useEffect(() => {
-    const variantPriceId = getNumber(activePriceRow?.id ?? activePriceRow?.Id, 0);
-    if (variantPriceId <= 0 || (accountId <= 0 && !token)) {
-      setRankCalculatedPrice(null);
-      setRankMeta({ appliedRank: "Standard", discountRate: 0 });
-      return;
-    }
-
-    let mounted = true;
-    const loadRankPrice = async () => {
-      try {
-        const params = {};
-        if (accountId > 0) params.accountId = accountId;
-        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
-        const res = await variantPricesApi.getCalculatedPrice(variantPriceId, params, config);
-        const data = res?.data || {};
-        if (!mounted) return;
-
-        const calculated = getNumber(data?.price, Number.NaN);
-        setRankCalculatedPrice(Number.isFinite(calculated) ? calculated : null);
-        setRankMeta({
-          appliedRank: data?.appliedRank || "Standard",
-          discountRate: getNumber(data?.discountRate, 0),
-        });
-      } catch (err) {
-        if (!mounted) return;
-        console.error("Không thể tính giá theo rank:", err);
-        setRankCalculatedPrice(null);
-        setRankMeta({ appliedRank: "Standard", discountRate: 0 });
-      }
-    };
-
-    loadRankPrice();
-    return () => {
-      mounted = false;
-    };
-  }, [activePriceRow, accountId, token]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const loadAllVariantOptionLinks = async () => {
-      const variantIds = [...new Set((variants || []).map((v) => getVariantId(v)).filter((id) => id > 0))];
-      if (variantIds.length === 0) {
-        setAllVariantOptionLinks([]);
-        return;
-      }
-
-      try {
-        const responses = await Promise.all(
-          variantIds.map((variantId) =>
-            axios.get(`${API_BASE}/variant-option-values/by-variant/${variantId}`).catch(() => ({ data: [] }))
-          )
-        );
-        if (!mounted) return;
-
-        const dedup = new Map();
-        for (const response of responses) {
-          const rows = Array.isArray(response?.data) ? response.data : [];
-          for (const row of rows) {
-            const rowVariantId = getVariantOptionVariantId(row);
-            const optionValueId = getVariantOptionValueId(row);
-            if (rowVariantId <= 0 || optionValueId <= 0) continue;
-            dedup.set(`${rowVariantId}-${optionValueId}`, row);
-          }
-        }
-
-        setAllVariantOptionLinks([...dedup.values()]);
-      } catch (err) {
-        console.error("Khong the tai danh sach VariantOptionValue toan bo:", err);
-        if (!mounted) return;
-        setAllVariantOptionLinks([]);
-      }
-    };
-
-    loadAllVariantOptionLinks();
-    return () => {
-      mounted = false;
-    };
-  }, [variants]);
-
-  const activeVariantOptionValueIds = useMemo(() => {
-    const activeVariantId = getVariantId(activeVariant);
-    if (activeVariantId <= 0) return new Set();
-
-    const ids = new Set();
-    for (const row of allVariantOptionLinks) {
-      const rowVariantId = getVariantOptionVariantId(row);
-      if (rowVariantId !== activeVariantId) continue;
-
-      const optionValueId = getVariantOptionValueId(row);
-      if (optionValueId > 0) ids.add(optionValueId);
-    }
-
-    return ids;
-  }, [activeVariant, allVariantOptionLinks]);
-
-  const optionGroups = useMemo(() => {
-    const groups = {};
-    for (const row of allVariantOptionLinks) {
-      const optionValueId = getVariantOptionValueId(row);
-      if (!optionValueId || !optionalValueMap[optionValueId]) continue;
-
-      const optionDetail = optionalValueMap[optionValueId];
-      const optionTypeId = getOptionTypeId(optionDetail);
-
-      if (!groups[optionTypeId]) {
-        groups[optionTypeId] = {
-          optionTypeId,
-          label: getOptionTypeName(optionTypeId),
-          items: [],
-        };
-      }
-
-      if (!groups[optionTypeId].items.some((item) => item.id === optionValueId)) {
-        groups[optionTypeId].items.push({
-          id: optionValueId,
-          text: getOptionValueText(optionDetail) || `Option #${optionValueId}`,
-          price: getOptionValuePrice(optionDetail),
-        });
-      }
-    }
-
-    const sorted = Object.values(groups).map((g) => ({
-      ...g,
-      items: [...g.items].sort((a, b) => a.text.localeCompare(b.text)),
-    }));
-
-    return sorted.sort((a, b) => a.optionTypeId - b.optionTypeId);
-  }, [allVariantOptionLinks, optionalValueMap]);
-
-  useEffect(() => {
-    setSelectedByGroup((prev) => {
-      let changed = false;
-      const next = {};
-
-      for (const [groupId, optionValueId] of Object.entries(prev)) {
-        if (activeVariantOptionValueIds.has(getNumber(optionValueId, 0))) {
-          next[groupId] = optionValueId;
-        } else {
-          changed = true;
-        }
-      }
-
-      return changed ? next : prev;
-    });
-  }, [activeVariantOptionValueIds]);
-
-  const selectedOptionTotal = useMemo(() => {
-    let total = 0;
-    for (const optionValueId of Object.values(selectedByGroup)) {
-      const row = optionalValueMap[optionValueId];
-      total += getOptionValuePrice(row);
-    }
-    return total;
-  }, [optionalValueMap, selectedByGroup]);
-
-  const priceParts = useMemo(() => getPriceParts(activePriceRow), [activePriceRow]);
-  const baseAfterHardDiscount = priceParts.final;
-  const hasRankDiscount = rankCalculatedPrice != null && rankCalculatedPrice < baseAfterHardDiscount;
-  const effectiveBasePrice = hasRankDiscount ? rankCalculatedPrice : baseAfterHardDiscount;
-  const finalPrice = Math.max(0, effectiveBasePrice + selectedOptionTotal);
-  const oldPrice = hasRankDiscount
-    ? Math.max(0, baseAfterHardDiscount + selectedOptionTotal)
-    : priceParts.hasDiscount
-    ? Math.max(0, priceParts.base + selectedOptionTotal)
-    : null;
-  const savingsAmount = oldPrice != null ? Math.max(0, oldPrice - finalPrice) : 0;
-
-  const variantStock = getVariantQuantity(activeVariant);
-  const canBuy = !!activeVariant && variantStock > 0;
-
-  const pickImageBySelectedOptions = useCallback(
-    (selection) => {
-      const selectedIds = new Set(
-        Object.values(selection || {})
-          .map((id) => getNumber(id, 0))
-          .filter((id) => id > 0)
-      );
-      if (selectedIds.size === 0) return null;
-
-      return images.find((img) => selectedIds.has(getImageOptionalValueId(img))) || null;
-    },
-    [images]
+  if (productsLoading) return (
+    <div className="flex min-h-screen items-center justify-center bg-gray-50">
+      <div className="flex flex-col items-center gap-4 text-gray-400">
+        <svg className="w-8 h-8 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <span className="text-sm font-medium">Đang tải sản phẩm...</span>
+      </div>
+    </div>
   );
-
-  useEffect(() => {
-    if (images.length === 0) {
-      if (activeImage != null) setActiveImage(null);
-      return;
-    }
-
-    const matchedByOption = pickImageBySelectedOptions(selectedByGroup);
-    if (matchedByOption) {
-      if (getNumber(activeImage?.id, 0) !== getNumber(matchedByOption?.id, 0)) {
-        setActiveImage(matchedByOption);
-      }
-      return;
-    }
-
-    const activeStillExists = images.some((img) => getNumber(img?.id, 0) === getNumber(activeImage?.id, 0));
-    if (!activeStillExists) {
-      setActiveImage(images[0]);
-    }
-  }, [activeImage, images, pickImageBySelectedOptions, selectedByGroup]);
-
-  const handleSelectOption = (groupId, optionValueId) => {
-    if (!activeVariantOptionValueIds.has(optionValueId)) return;
-
-    setSelectedByGroup((prev) => {
-      const current = prev[groupId];
-      const next = { ...prev };
-      if (current === optionValueId) {
-        delete next[groupId];
-      } else {
-        next[groupId] = optionValueId;
-      }
-
-      // Uu tien anh cua option vua click.
-      const directMatch =
-        current === optionValueId
-          ? null
-          : images.find((img) => getImageOptionalValueId(img) === getNumber(optionValueId, 0)) || null;
-
-      const matchedByOption = directMatch || pickImageBySelectedOptions(next);
-      if (matchedByOption) {
-        setActiveImage(matchedByOption);
-      }
-      return next;
-    });
-  };
-
-  const updateQty = (value) => {
-    const next = Math.min(MAX_QTY, Math.max(MIN_QTY, getNumber(value, 1)));
-    setQuantity(next);
-  };
-
-  const addToCart = () => {
-    if (!canBuy || !activeVariant || !product) return false;
-
-    const payload = {
-      productId: getNumber(product?.productID ?? product?.id),
-      productName: product?.productName || "Sản phẩm",
-      variantId: getVariantId(activeVariant),
-      variantName: activeVariant?.variantName || "",
-      quantity,
-      optionValueIds: Object.values(selectedByGroup),
-      unitPrice: finalPrice,
-      createdAt: new Date().toISOString(),
-    };
-
-    try {
-      const current = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
-      current.push(payload);
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(current));
-      setNotice("Đã thêm sản phẩm vào giỏ hàng tạm thời.");
-      return true;
-    } catch (err) {
-      console.error("Không thể lưu giỏ hàng local:", err);
-      setNotice("Không thể thêm vào giỏ hàng lúc này.");
-      return false;
-    }
-  };
-
-  const handleAddToCart = () => {
-    addToCart();
-  };
-
-  const handleBuyNow = () => {
-    const added = addToCart();
-    if (added) navigate("/cart");
-  };
-
-  const productName = product?.productName || "Sản phẩm";
-  const shortDescription = product?.shortDescription || "Sản phẩm chưa có mô tả ngắn.";
-  const categoryName = useMemo(() => {
-    const inlineName =
-      product?.categoryName ??
-      product?.CategoryName ??
-      product?.accessoryName ??
-      product?.accessoriesName ??
-      product?.accessory?.name;
-    if (inlineName) return inlineName;
-
-    const categoryId = getNumber(product?.accessoriesID ?? product?.categoryID ?? product?.accessoryID, 0);
-    if (categoryId <= 0) return "ChÆ°a cáº­p nháº­t";
-
-    const found = (categories || []).find(
-      (c) => getNumber(c?.id ?? c?.categoryID ?? c?.CategoryID, 0) === categoryId
-    );
-    return found?.name ?? found?.categoryName ?? found?.CategoryName ?? "ChÆ°a cáº­p nháº­t";
-  }, [categories, product]);
-
-  const providerName = useMemo(() => {
-    const inlineName =
-      product?.providerName ??
-      product?.ProviderName ??
-      product?.provider?.name ??
-      product?.provider?.providerName;
-    if (inlineName) return inlineName;
-
-    const providerId = getNumber(product?.providerID ?? product?.ProviderID ?? product?.providerId, 0);
-    if (providerId <= 0) return "ChÆ°a cáº­p nháº­t";
-
-    const found = (providers || []).find(
-      (p) => getNumber(p?.id ?? p?.providerID ?? p?.ProviderID, 0) === providerId
-    );
-    return found?.name ?? found?.providerName ?? found?.ProviderName ?? "ChÆ°a cáº­p nháº­t";
-  }, [product, providers]);
-
-  const activeVariantName = activeVariant?.variantName || "Chưa chọn phân loại";
-
-  if (productsLoading) {
-    return (
-      <div className="min-h-screen bg-slate-50">
-        <Header />
-        <div className="mx-auto w-full max-w-[1700px] px-4 pb-20 pt-10 sm:px-6 lg:w-[90%] xl:w-[70%]">
-          <div className="animate-pulse space-y-5">
-            <div className="h-10 w-72 rounded-2xl bg-slate-200" />
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-10 lg:gap-7">
-              <div className="space-y-4 lg:col-span-3">
-                <div className="aspect-[4/5] rounded-3xl bg-slate-200" />
-                <div className="grid grid-cols-5 gap-2">
-                  {[...Array(5)].map((_, idx) => (
-                    <div key={idx} className="aspect-square rounded-xl bg-slate-200" />
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-4 lg:col-span-4">
-                <div className="h-44 rounded-3xl bg-slate-200" />
-                <div className="h-44 rounded-3xl bg-slate-200" />
-                <div className="h-52 rounded-3xl bg-slate-200" />
-              </div>
-              <div className="h-[520px] rounded-3xl bg-slate-200 lg:col-span-3" />
-            </div>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    );
-  }
-
-  if (!product) {
-    return (
-      <div className="min-h-screen bg-slate-50">
-        <Header />
-        <div className="mx-auto max-w-6xl px-4 py-16 text-center text-slate-500">
-          Không tìm thấy sản phẩm.
-        </div>
-        <Footer />
-      </div>
-    );
-  }
+  
+  if (!product) return <div className="flex min-h-screen items-center justify-center text-gray-500 bg-gray-50">Không tìm thấy sản phẩm.</div>;
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,#eff6ff_0%,#f8fafc_45%,#ffffff_100%)]">
+    <div className="min-h-screen text-gray-900 bg-gray-50">
       <Header />
 
-      <main className="mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8">
-        <div className="mx-auto w-full max-w-[1700px] lg:w-[90%] xl:w-[70%]">
-          <nav className="mb-6 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-500 backdrop-blur">
-            <button
-              onClick={() => navigate(-1)}
-              className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 font-semibold text-slate-600 transition-all duration-200 ease-out hover:bg-slate-100 active:translate-y-px"
+      {/* COMPONENT TOAST POPUP NỔI Ở GÓC PHẢI */}
+      <div className="fixed flex flex-col gap-3 pointer-events-none top-24 right-6 z-50">
+        <AnimatePresence mode="popLayout">
+          {activeToast && (
+            <motion.div
+              key={activeToast.id}
+              initial={{ opacity: 0, x: 50, scale: 0.95 }}
+              // LÚC XUẤT HIỆN: Nhanh và dứt khoát (0.3s)
+              animate={{ opacity: 1, x: 0, scale: 1, transition: { duration: 0.3, ease: "easeOut" } }}
+              // LÚC RÚT VÀO (EXIT): Từ từ, mượt mà trượt dài ra khỏi màn hình (0.5s)
+              exit={{ opacity: 0, x: 100, scale: 0.9, transition: { duration: 0.5, ease: "easeInOut" } }}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border pointer-events-auto min-w-[280px] max-w-md bg-white ${
+                activeToast.type === 'success' ? 'border-green-200 shadow-green-900/10' : 'border-red-200 shadow-red-900/10'
+              }`}
             >
-              <ArrowBackIosNewIcon sx={{ fontSize: 14 }} />
-              Quay láº¡i
-            </button>
-            <span>/</span>
-            <span className="font-medium text-slate-700">{productName}</span>
-          </nav>
-
-          {screenError && (
-            <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 shadow-sm">
-              {screenError}
-            </div>
+              {activeToast.type === 'success' ? (
+                <div className="flex items-center justify-center w-8 h-8 text-green-600 rounded-full bg-green-50">
+                  <CheckCircleIcon fontSize="small" />
+                </div>
+              ) : (
+                <div className="flex items-center justify-center w-8 h-8 text-red-600 rounded-full bg-red-50">
+                  <ErrorOutlineIcon fontSize="small" />
+                </div>
+              )}
+              <p className="text-sm font-semibold text-gray-800">{activeToast.msg}</p>
+            </motion.div>
           )}
+        </AnimatePresence>
+      </div>
 
-          {notice && (
-            <div className="toast-in mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 shadow-sm">
-              {notice}
-            </div>
-          )}
+      <motion.main 
+        variants={staggerContainer}
+        initial="hidden"
+        animate="show"
+        className="w-full px-6 py-10 mx-auto max-w-7xl"
+      >
+        <motion.nav variants={slideUpItem} className="flex items-center gap-2 mb-8 text-sm font-medium text-gray-500">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="-ml-3 text-gray-500 transition-all duration-200 ease-out hover:text-gray-900 active:scale-[0.98]">
+            <ArrowBackIosNewIcon sx={{ fontSize: 14 }} className="mr-1" /> Quay lại
+          </Button>
+          <span>/</span>
+          <span className="text-gray-900">{productName}</span>
+        </motion.nav>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-10 lg:gap-7">
-            <section className="space-y-5 lg:col-span-3">
-              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/50">
-                <div className="relative aspect-[4/5] bg-slate-50 p-4 sm:p-6">
-                  <button
-                    type="button"
-                    className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-all duration-200 ease-out hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 active:translate-y-px"
-                    title="Yêu thích sản phẩm"
-                  >
-                    <FavoriteBorderIcon fontSize="small" />
-                  </button>
-
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          
+          <motion.section variants={slideUpItem} className="space-y-4 lg:col-span-4">
+            <div className="overflow-hidden bg-white border border-gray-200 shadow-sm rounded-xl">
+              <div className="relative flex items-center justify-center p-6 aspect-square bg-gray-50 group">
+                <Button variant="outline" size="icon" className="absolute z-10 text-gray-500 transition-all duration-200 ease-out bg-white border-gray-200 shadow-sm right-4 top-4 rounded-xl hover:border-red-200 hover:bg-red-50 hover:text-red-500 active:scale-[0.98]">
+                  <FavoriteBorderIcon fontSize="small" />
+                </Button>
+                
+                <AnimatePresence mode="wait">
                   {activeImage ? (
-                    <img
-                      src={resolveImageUrl(activeImage?.url)}
-                      alt={productName}
-                      className="h-full w-full object-contain transition-transform duration-200 ease-out hover:scale-[1.02]"
-                      onError={(e) => {
-                        e.currentTarget.src = "https://via.placeholder.com/900x900?text=Image+Error";
-                      }}
+                    <motion.img 
+                      key={activeImage?.id}
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 1.02 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                      src={resolveImageUrl(activeImage?.url)} 
+                      alt={productName} 
+                      className="object-contain w-full h-full mix-blend-multiply" 
+                      onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/900x900?text=Image+Error"; }} 
                     />
                   ) : (
-                    <div className="grid h-full place-items-center text-sm font-medium text-slate-400">
-                      Chưa có ảnh cho biến thể này
-                    </div>
+                    <motion.div key="empty" className="grid h-full text-sm font-medium text-gray-400 place-items-center">Chưa có ảnh</motion.div>
                   )}
+                </AnimatePresence>
+              </div>
+              
+              <div className="flex gap-3 p-6 overflow-x-auto bg-white border-t border-gray-100 custom-scrollbar">
+                {images.length === 0 && <span className="text-sm text-gray-400">Không có ảnh phụ</span>}
+                {images.map((img) => (
+                  <button 
+                    key={getNumber(img?.id)} 
+                    onClick={() => setActiveImage(img)} 
+                    className={`shrink-0 h-20 w-20 overflow-hidden rounded-lg border bg-gray-50 transition-all duration-200 ease-out active:scale-[0.95] ${activeImage?.id === img?.id ? "border-blue-600 ring-1 ring-blue-600 shadow-sm" : "border-gray-200 hover:-translate-y-1 hover:border-gray-300 hover:shadow-sm"}`}
+                  >
+                    <img src={resolveImageUrl(img?.url)} alt={productName} className="object-cover w-full h-full mix-blend-multiply" onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/120x120?text=Error"; }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.section>
+
+          <motion.section variants={slideUpItem} className="space-y-6 lg:col-span-5">
+            <div className="p-6 transition-all duration-200 bg-white border border-gray-200 shadow-sm rounded-xl hover:shadow-md">
+              <h1 className="text-2xl font-bold leading-tight text-gray-900">{productName}</h1>
+              <p className="mt-2 text-sm leading-relaxed text-gray-500">{shortDescription}</p>
+
+              <div className="grid grid-cols-2 gap-4 mt-6">
+                <div className="p-3 transition-colors duration-200 border border-gray-100 rounded-lg bg-gray-50 hover:bg-gray-100">
+                  <p className="flex items-center gap-1 text-xs font-semibold tracking-wide text-gray-500 uppercase"><CategoryIcon fontSize="small" /> Danh mục</p>
+                  <p className="mt-1 font-semibold text-gray-900">{categoryName}</p>
+                </div>
+                <div className="p-3 transition-colors duration-200 border border-gray-100 rounded-lg bg-gray-50 hover:bg-gray-100">
+                  <p className="flex items-center gap-1 text-xs font-semibold tracking-wide text-gray-500 uppercase"><StorefrontIcon fontSize="small" /> Nhà cung cấp</p>
+                  <p className="mt-1 font-semibold text-gray-900">{providerName}</p>
                 </div>
               </div>
+            </div>
 
-              <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/40">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Danh sách ảnh</p>
-                <div className="mt-3 grid grid-cols-5 gap-2">
-                  {images.length === 0 && (
-                    <span className="col-span-full text-sm text-slate-400">Không có ảnh phụ</span>
-                  )}
-                  {images.map((img) => (
-                    <button
-                      type="button"
-                      key={getNumber(img?.id)}
-                      onClick={() => setActiveImage(img)}
-                      className={`aspect-square overflow-hidden rounded-xl border-2 transition-all duration-200 ease-out hover:-translate-y-1 active:translate-y-px ${
-                        activeImage?.id === img?.id
-                          ? "border-indigo-500 shadow-md shadow-indigo-100"
-                          : "border-slate-200 hover:border-indigo-300"
-                      }`}
-                    >
-                      <img
-                        src={resolveImageUrl(img?.url)}
-                        alt={productName}
-                        className="h-full w-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.src = "https://via.placeholder.com/120x120?text=Error";
-                        }}
-                      />
-                    </button>
+            <div className="p-6 transition-all duration-200 bg-white border border-gray-200 shadow-sm rounded-xl hover:shadow-md">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <h2 className="text-base font-semibold text-gray-900">Chọn phân loại</h2>
+                <Badge variant="secondary" className="text-gray-600 bg-gray-100 pointer-events-none">{variants.length} mẫu</Badge>
+              </div>
+
+              {variants.length === 0 ? (
+                <p className="text-sm text-gray-500">Sản phẩm chưa có phân loại đang hoạt động.</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+                  {variants.map((v) => {
+                    const vid = getVariantId(v);
+                    const stock = getVariantQuantity(v);
+                    const outOfStock = stock <= 0;
+                    const isActive = getVariantId(activeVariant) === vid;
+                    return (
+                      <button 
+                        key={vid} 
+                        onClick={() => setActiveVariant(v)} 
+                        className={`group rounded-lg border p-3 text-left transition-all duration-200 ease-out active:scale-[0.98] ${isActive ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : outOfStock ? "border-gray-200 bg-gray-50 opacity-60" : "border-gray-200 bg-white hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-sm"}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`h-2 w-2 shrink-0 rounded-full transition-colors duration-200 ${isActive ? "bg-blue-600" : outOfStock ? "bg-red-500" : "bg-green-500"}`} />
+                          <p className={`truncate text-sm font-semibold transition-colors duration-200 ${isActive ? "text-blue-900" : "text-gray-900"}`}>{v?.variantName || `Biến thể #${vid}`}</p>
+                        </div>
+                        <p className={`mt-1 text-xs font-medium transition-colors duration-200 ${outOfStock ? "text-red-600" : "text-gray-500"}`}>{outOfStock ? "Hết hàng" : `Kho: ${stock}`}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="p-6 transition-all duration-200 bg-white border border-gray-200 shadow-sm rounded-xl hover:shadow-md">
+              <div className="flex items-center gap-2 mb-4">
+                <TuneIcon fontSize="small" className="text-blue-600" />
+                <h2 className="text-base font-semibold text-gray-900">Tùy chọn thêm</h2>
+              </div>
+              
+              {optionGroups.length === 0 ? (
+                <p className="text-sm text-gray-500">Phân loại này chưa có tùy chọn thêm.</p>
+              ) : (
+                <div className="space-y-5">
+                  {optionGroups.map((group) => (
+                    <div key={group.optionTypeId}>
+                      <p className="mb-2 text-sm font-medium text-gray-700">{group.label}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {group.items.map((item) => {
+                          const active = selectedByGroup[group.optionTypeId] === item.id;
+                          const disabled = !activeVariantOptionValueIds.has(item.id);
+                          return (
+                            <Button 
+                              key={item.id} 
+                              variant="outline"
+                              disabled={disabled} 
+                              onClick={() => handleSelectOption(group.optionTypeId, item.id)} 
+                              className={`h-auto gap-1.5 px-4 py-2 transition-all duration-200 ease-out active:scale-[0.98] ${
+                                active 
+                                  ? "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800" 
+                                  : disabled 
+                                  ? "bg-gray-50 text-gray-400" 
+                                  : "text-gray-700 hover:-translate-y-0.5 hover:shadow-sm"
+                              }`}
+                            >
+                              <span>{item.text}</span>
+                              {item.price > 0 && <span className="rounded-md border border-gray-200 bg-white px-1.5 py-0.5 text-xs font-semibold text-gray-600 shadow-sm">+{money(item.price)}</span>}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   ))}
                 </div>
-              </div>
-            </section>
+              )}
+            </div>
+          </motion.section>
 
-            <section className="space-y-5 lg:col-span-4">
-              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/40">
-                <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 px-5 py-5 text-white">
-                  <h1 className="mt-2 text-2xl font-black leading-tight">{productName}</h1>
-                  <p className="mt-2 text-sm text-slate-200">{shortDescription}</p>
-                </div>
+          <motion.aside variants={slideUpItem} className="lg:col-span-3">
+            <div className="sticky p-6 transition-all duration-200 ease-out bg-white border border-gray-200 shadow-sm top-24 rounded-xl hover:shadow-md">
+              <AnimatePresence mode="wait">
+                <Motion_div
+                  key={activeVariantName}
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-4 mb-6 transition-colors duration-300 border border-blue-100 rounded-lg bg-blue-50"
+                >
+                  <p className="text-xs font-semibold tracking-wide text-blue-700 uppercase">Đang chọn</p>
+                  <p className="mt-1 text-sm font-bold text-gray-900">{activeVariantName}</p>
+                </Motion_div>
+              </AnimatePresence>
 
-                <div className="grid gap-3 p-5 sm:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <p className="mb-1 flex items-center gap-1 text-xs font-bold uppercase text-slate-500">
-                      <CategoryIcon fontSize="inherit" /> Danh mục
-                    </p>
-                    <p className="font-semibold text-slate-900">{categoryName}</p>
+              <p className="mb-1 text-sm font-medium text-gray-500">Giá sản phẩm</p>
+              <div className="text-3xl font-bold text-gray-900">{money(finalPrice)}</div>
+              {oldPrice && <div className="mt-1 text-sm font-medium text-gray-400 line-through">{money(oldPrice)}</div>}
+              
+              {savingsAmount > 0 && (
+                <Badge variant="outline" className="mt-2 text-green-700 border-green-200 pointer-events-none bg-green-50">
+                  Tiết kiệm {money(savingsAmount)}
+                </Badge>
+              )}
+              
+              {hasRankDiscount && rankMeta.appliedRank !== "Standard" && (
+                <p className="mt-2 text-xs font-medium text-blue-600">Ưu đãi hạng {rankMeta.appliedRank}: -{Math.round(rankMeta.discountRate * 100)}%</p>
+              )}
+
+              <div className="pt-6 my-6 border-t border-gray-100">
+                
+                <div className="flex flex-col mb-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium text-gray-700">Số lượng</span>
+                    {variantStock > 0 && variantStock <= 5 && (
+                      <span className="text-xs font-semibold text-red-500 animate-pulse">Chỉ còn {variantStock} sản phẩm</span>
+                    )}
                   </div>
-
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <p className="mb-1 flex items-center gap-1 text-xs font-bold uppercase text-slate-500">
-                      <StorefrontIcon fontSize="inherit" /> Nhà cung cấp
-                    </p>
-                    <p className="font-semibold text-slate-900">{providerName}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/40">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-black text-slate-900">Chọn phân loại</h2>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                    {variants.length} máº«u
-                  </span>
-                </div>
-
-                {variants.length === 0 ? (
-                  <p className="text-sm text-slate-500">Sản phẩm chưa có phân loại đang hoạt động.</p>
-                ) : (
-                  <div className="max-h-64 overflow-y-auto pr-1">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {variants.map((v) => {
-                        const vid = getVariantId(v);
-                        const stock = getVariantQuantity(v);
-                        const outOfStock = stock <= 0;
-                        const isActive = getVariantId(activeVariant) === vid;
-                        return (
-                          <button
-                            type="button"
-                            key={vid}
-                            onClick={() => setActiveVariant(v)}
-                            className={`rounded-lg border px-2.5 py-2 text-left transition-all duration-200 ease-out active:translate-y-px ${
-                              isActive
-                                ? "border-indigo-500 bg-indigo-50 shadow-sm shadow-indigo-100"
-                                : outOfStock
-                                ? "border-slate-200 bg-slate-50"
-                                : "border-slate-200 bg-white hover:border-indigo-300 hover:shadow-sm"
-                            }`}
-                            title={v?.variantName || `....... #${vid}`}
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={`inline-block h-2 w-2 rounded-full ${
-                                  isActive ? "bg-indigo-500" : outOfStock ? "bg-rose-500" : "bg-emerald-500"
-                                }`}
-                              />
-                              <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
-                                {v?.variantName || `Biến thể #${vid}`}
-                              </p>
-                            </div>
-                            <p className={`mt-1 text-[11px] font-semibold ${outOfStock ? "text-rose-600" : "text-slate-500"}`}>
-                              {outOfStock ? "Hết hàng" : `Kho ${stock}`}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/40">
-                <div className="mb-4 flex items-center gap-2">
-                  <TuneIcon sx={{ fontSize: 18, color: "#2563eb" }} />
-                  <h2 className="text-lg font-black text-slate-900">Tùy chọn màu</h2>
-                </div>
-                {optionGroups.length === 0 ? (
-                  <p className="text-sm text-slate-500">Phân loại này chưa có tùy chọn thêm.</p>
-                ) : (
-                  <div className="space-y-4">
-                    {optionGroups.map((group) => (
-                      <div key={group.optionTypeId} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-500">{group.label}</p>
-                        <div className="flex flex-wrap gap-2">
-                          {group.items.map((item) => {
-                            const active = selectedByGroup[group.optionTypeId] === item.id;
-                            const disabled = !activeVariantOptionValueIds.has(item.id);
-                            return (
-                              <button
-                                type="button"
-                                key={item.id}
-                                disabled={disabled}
-                                onClick={() => handleSelectOption(group.optionTypeId, item.id)}
-                                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-all duration-200 ease-out active:translate-y-px ${
-                                  active
-                                    ? "border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm"
-                                    : disabled
-                                    ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60"
-                                    : "border-slate-300 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40"
-                                }`}
-                              >
-                                <span>{item.text}</span>
-                                {item.price > 0 && (
-                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
-                                    +{money(item.price)}
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
-
-            <aside className="lg:col-span-3">
-              <div className="sticky top-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-300/40">
-                <div className="mb-4 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5">
-                  <p className="text-xs font-bold uppercase tracking-wide text-indigo-700">Phân loại đã chọn</p>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{activeVariantName}</p>
-                </div>
-
-                <p className="mb-2 flex items-center gap-1 text-sm font-semibold text-slate-500">
-                  <SellOutlinedIcon sx={{ fontSize: 18 }} />
-                  Giá hiện tại
-                </p>
-
-                <div className="mb-1 text-4xl font-black leading-none text-slate-900">{money(finalPrice)}</div>
-                {oldPrice && <div className="text-sm font-semibold text-slate-400 line-through">{money(oldPrice)}</div>}
-                {savingsAmount > 0 && (
-                  <div className="badge-pop mt-2 inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700">
-                    Tiáº¿t kiá»‡m {money(savingsAmount)}
-                  </div>
-                )}
-                {hasRankDiscount && rankMeta.appliedRank !== "Standard" && (
-                  <p className="mt-2 text-xs font-medium text-indigo-600">
-                    Ưu đãi hạng {rankMeta.appliedRank}: -{Math.round(rankMeta.discountRate * 100)}%
-                  </p>
-                )}
-
-                <div className="my-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500"></p>
-                  <p className={`mt-1 text-base font-bold ${variantStock > 0 ? "text-emerald-700" : "text-rose-600"}`}>
-                    {variantStock > 0 ? `Còn ${variantStock} sản phẩm` : "Hết hàng"}
-                  </p>
-                </div>
-
-                <div className="mb-5">
-                  <p className="mb-2 text-sm font-semibold text-slate-600">Sá»‘ lÆ°á»£ng</p>
-                  <div className="inline-flex overflow-hidden rounded-xl border border-slate-300">
-                    <button
-                      type="button"
-                      onClick={() => updateQty(quantity - 1)}
-                      className="h-10 w-10 text-lg font-bold text-slate-700 transition-all duration-200 ease-out hover:bg-slate-100 active:translate-y-px"
+                  
+                  <div className="inline-flex items-center h-10 overflow-hidden bg-white border border-gray-200 rounded-lg w-fit">
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      onClick={() => updateQty(quantity - 1)} 
+                      disabled={quantity <= MIN_QTY || variantStock === 0}
+                      className="w-10 h-full text-gray-500 transition-colors duration-200 ease-out rounded-none hover:bg-gray-100 active:bg-gray-200"
                     >
                       -
-                    </button>
-                    <input
-                      value={quantity}
+                    </Button>
+                    <input 
+                      value={quantity} 
                       onChange={(e) => updateQty(e.target.value)}
-                      className="h-10 w-14 border-x border-slate-300 text-center text-sm font-bold text-slate-900 outline-none"
+                      readOnly={variantStock === 0}
+                      className="w-12 text-sm font-medium text-center text-gray-900 transition-colors duration-200 border-gray-200 outline-none border-x disabled:bg-gray-50 disabled:text-gray-400" 
                     />
-                    <button
-                      type="button"
-                      onClick={() => updateQty(quantity + 1)}
-                      className="h-10 w-10 text-lg font-bold text-slate-700 transition-all duration-200 ease-out hover:bg-slate-100 active:translate-y-px"
+                    <Button 
+                      variant="ghost"
+                      size="icon" 
+                      onClick={() => updateQty(quantity + 1)} 
+                      disabled={quantity >= Math.min(MAX_QTY, variantStock) || variantStock === 0}
+                      className="w-10 h-full text-gray-500 transition-colors duration-200 ease-out rounded-none hover:bg-gray-100 active:bg-gray-200"
                     >
                       +
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  disabled={!canBuy}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-3.5 font-bold text-white transition-all duration-200 ease-out hover:from-indigo-700 hover:to-blue-700 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
+                <Button 
+                  size="lg"
+                  onClick={handleAddToCart} 
+                  disabled={!canBuy} 
+                  className="mb-3 w-full gap-2 bg-blue-600 font-semibold text-white transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
                 >
-                  <ShoppingCartCheckoutIcon />
-                  Thêm vào giỏ hàng
-                </button>
-                <button
-                  type="button"
-                  onClick={handleBuyNow}
-                  disabled={!canBuy}
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-3.5 font-bold text-emerald-700 transition-all duration-200 ease-out hover:bg-emerald-100 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <ShoppingBagIcon />
-                  Mua hàng
-                </button>
+                  <ShoppingCartCheckoutIcon fontSize="small" /> Thêm vào giỏ hàng
+                </Button>
 
-                <div className="mt-5 space-y-2 border-t border-slate-200 pt-5 text-sm">
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <LocalShippingIcon sx={{ fontSize: 18, color: "#16a34a" }} />
-                    Miễn phí vận chuyển nội thành
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <VerifiedIcon sx={{ fontSize: 18, color: "#2563eb" }} />
-                    Hàng chính hãng, đầy đủ bảo hành
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <AutorenewIcon sx={{ fontSize: 18, color: "#7c3aed" }} />
-                    Đổi trả trong 7 ngày nếu lỗi
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <Inventory2Icon sx={{ fontSize: 18, color: "#0f766e" }} />
-                    Giá»›i háº¡n mua tá»‘i Ä‘a {MAX_QTY} sản phẩm/láº§n
-                  </div>
-                </div>
+                <Button 
+                  size="lg"
+                  variant="outline"
+                  onClick={handleBuyNow} 
+                  disabled={!canBuy} 
+                  className="w-full gap-2 font-semibold text-gray-900 transition-all duration-200 ease-out bg-white border-gray-200 hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
+                >
+                  <ShoppingBagIcon fontSize="small" /> Mua ngay
+                </Button>
               </div>
-            </aside>
-          </div>
-        </div>
-      </main>
 
+              <div className="pt-6 mt-6 space-y-3 text-sm border-t border-gray-100">
+                <div className="flex items-center gap-2 text-gray-600"><LocalShippingIcon fontSize="small" className="text-gray-400" /> Miễn phí vận chuyển nội thành</div>
+                <div className="flex items-center gap-2 text-gray-600"><VerifiedIcon fontSize="small" className="text-gray-400" /> Hàng chính hãng, đủ bảo hành</div>
+                <div className="flex items-center gap-2 text-gray-600"><AutorenewIcon fontSize="small" className="text-gray-400" /> Đổi trả trong 7 ngày nếu lỗi</div>
+                <div className="flex items-center gap-2 text-gray-600"><Inventory2Icon fontSize="small" className="text-gray-400" /> Giới hạn tối đa {MAX_QTY} món/lần</div>
+              </div>
+            </div>
+          </motion.aside>
+        </div>
+      </motion.main>
       <Footer />
     </div>
   );
 }
-
-
