@@ -5,6 +5,7 @@ using UrbanStep.Domain.Entity.ECart;
 using UrbanStep.Domain.Entity.ECategory;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.EOptional;
+using UrbanStep.Domain.Entity.ENotification;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.EProvider;
 using UrbanStep.Domain.Entity.EVariant;
@@ -25,6 +26,8 @@ namespace UrbanStep.Infrastructure.Persistence
         public DbSet<CartItem> CartItems { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderDetail> OrderDetails { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+        public DbSet<ProductSubscription> ProductSubscriptions { get; set; }
         public DbSet<ProductVariant> productVariants => Set<ProductVariant>();
         public DbSet<ProductOverview> productOverviews => Set<ProductOverview>();
         public DbSet<OptionalValue> optionalValues => Set<OptionalValue>();

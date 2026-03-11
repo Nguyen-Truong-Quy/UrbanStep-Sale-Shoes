@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import useProducts from "./useProducts";
 import useCategories from "./useCategories";
@@ -11,10 +11,11 @@ import { useAuth } from "../Context/AuthProvider";
 import productVariantsApi from "../api/productVariants";
 import { getImagesByVariantId } from "../api/variantImages";
 import variantPricesApi from "../api/variantPrices";
+import { cartApi } from "../api/cart";
+import useRefreshToken from "./useRefreshToken";
 
 const API_HOST = "http://localhost:5000";
 const API_BASE = `${API_HOST}/api`;
-const CART_STORAGE_KEY = "urbanstep_cart";
 const MIN_QTY = 1;
 const MAX_QTY = 3;
 
@@ -73,9 +74,11 @@ const getOptionTypeName = (optionTypeId) => {
 // --- MAIN HOOK ---
 export default function useProductDetailLogic() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const productId = getNumber(searchParams.get("id"), 0);
   const { auth } = useAuth();
+  const refresh = useRefreshToken();
   const token = auth?.accessToken;
   const accountId = getNumber(auth?.accountId, 0);
 
@@ -328,33 +331,55 @@ export default function useProductDetailLogic() {
     setQuantity(Math.min(maxAllowed, Math.max(MIN_QTY, getNumber(value, 1)))); 
   };
 
-  const addToCart = () => {
+  const addToCart = async () => {
     if (!canBuy || !activeVariant || !product) return false;
-    const payload = {
-      productId: getNumber(product?.productID ?? product?.id),
-      productName: product?.productName || "Sản phẩm",
-      variantId: getVariantId(activeVariant),
-      variantName: activeVariant?.variantName || "",
-      quantity,
-      optionValueIds: Object.values(selectedByGroup),
-      unitPrice: finalPrice,
-      createdAt: new Date().toISOString(),
-    };
     try {
-      const current = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
-      current.push(payload);
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(current));
+      let accessToken = token || "";
+      if (!accessToken) {
+        const refreshed = await refresh();
+        accessToken = refreshed?.accessToken || "";
+      }
+
+      if (!accessToken) {
+        setNotice("Vui lòng đăng nhập để thêm vào giỏ hàng.");
+        navigate("/login", {
+          state: {
+            from: {
+              pathname: location.pathname,
+              search: location.search
+            }
+          }
+        });
+        return false;
+      }
+
+      await cartApi.addToCart(getVariantId(activeVariant), quantity, accessToken);
       setNotice("Đã thêm sản phẩm vào giỏ hàng.");
       return true;
     } catch (error) { 
       console.error(error);
+      if (error?.response?.status === 401) {
+        setNotice("Vui lòng đăng nhập để thêm vào giỏ hàng.");
+        navigate("/login", {
+          state: {
+            from: {
+              pathname: location.pathname,
+              search: location.search
+            }
+          }
+        });
+        return false;
+      }
       setNotice("Không thể thêm vào giỏ hàng lúc này."); 
       return false; 
     }
   };
 
-  const handleAddToCart = () => { addToCart(); };
-  const handleBuyNow = () => { const added = addToCart(); if (added) navigate("/cart"); };
+  const handleAddToCart = async () => { await addToCart(); };
+  const handleBuyNow = async () => {
+    const added = await addToCart();
+    if (added) navigate("/cart");
+  };
 
   const productName = product?.productName || "Sản phẩm";
   const shortDescription = product?.shortDescription || "Sản phẩm chưa có mô tả ngắn.";

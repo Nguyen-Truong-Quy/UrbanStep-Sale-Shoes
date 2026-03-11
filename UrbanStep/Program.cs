@@ -7,11 +7,13 @@ using UrbanStep.Application.UseCaseDTO.EmailDTO;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
+using UrbanStep.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddProblemDetails();
 
 // 1. Config Swagger
 builder.Services.AddSwaggerGen(option =>
@@ -82,6 +84,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<GlobalExceptionMiddleware>();
 
 app.UseCors("AllowReactApp");
 
@@ -106,13 +110,14 @@ app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     try
     {
         await db.Database.MigrateAsync();
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"Lỗi migration: {ex.Message}");
+        logger.LogError(ex, "Database migration failed.");
     }
 }
 
