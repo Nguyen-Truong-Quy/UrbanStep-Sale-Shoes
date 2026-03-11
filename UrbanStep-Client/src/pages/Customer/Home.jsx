@@ -24,7 +24,6 @@ const getNumber = (value, fallback = 0) => {
 
 const getVariantId = (row) => getNumber(row?.id ?? row?.variantId ?? row?.variantID, 0);
 const getVariantStatus = (row) => getNumber(row?.status, 0);
-const getVariantName = (row) => (row?.variantName ?? row?.name ?? "").trim();
 const getVariantOptionValueId = (row) =>
   getNumber(row?.optionalValueId ?? row?.OptionalValueId ?? row?.optionValueId ?? row?.id, 0);
 const getOptionTypeId = (row) => getNumber(row?.optionTypeId ?? row?.OptionTypeId, 0);
@@ -135,253 +134,8 @@ export default function BannerPage() {
   const { products, loading: productsLoading } = useProducts();
   const [displayProducts, setDisplayProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [customerName, setCustomerName] = useState("");
-
-  const getAccountIdFromToken = (token) => {
-    if (!token) return 0;
-
-    try {
-      const payloadPart = token.split(".")[1];
-      if (!payloadPart) return 0;
-
-      const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
-      const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-      const payload = JSON.parse(atob(padded));
-
-      const rawAccountId =
-        payload?.AccountId ??
-        payload?.accountId ??
-        payload?.sub ??
-        payload?.nameid ??
-        payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"];
-
-      const parsed = Number(rawAccountId);
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-    } catch {
-      return 0;
-    }
-  };
 
   useEffect(() => {
-    let mounted = true;
-
-    const loadBannerProducts = async () => {
-      if (!Array.isArray(products) || products.length === 0) {
-        if (mounted) {
-          setDisplayProducts([]);
-          setLoading(false);
-        }
-        return;
-      }
-
-      if (mounted) setLoading(true);
-
-      try {
-        const optionalValueMap = new Map();
-        let skipInvalidProductId = 0;
-        let skipNoVariant = 0;
-        let skipNoPrice = 0;
-        let fallbackPriceCount = 0;
-        let productErrorCount = 0;
-
-        if (HOME_DEBUG) {
-          console.log("[HOME_PRODUCTS] start", {
-            productsCount: products.length,
-            productSample: products[0] || null,
-          });
-        }
-
-        try {
-          const optionalValuesRes = await axios.get(`${API_BASE}/optional-values`);
-          unwrapRows(optionalValuesRes?.data).forEach((row) => {
-            const id = getNumber(row?.id ?? row?.Id ?? row?.optionalValueId ?? row?.OptionalValueId, 0);
-            if (id > 0) optionalValueMap.set(id, row);
-          });
-          if (HOME_DEBUG) {
-            console.log("[HOME_PRODUCTS] optional-values loaded", {
-              count: optionalValueMap.size,
-            });
-          }
-        } catch (error) {
-          if (HOME_DEBUG) {
-            console.warn("[HOME_PRODUCTS] optional-values failed, continue without option labels", getErrorMeta(error));
-          }
-        }
-
-        const productRows = await Promise.all(
-          products.map(async (product) => {
-            try {
-              const productId = getNumber(product?.productID ?? product?.id, 0);
-              if (productId <= 0) {
-                skipInvalidProductId += 1;
-                if (HOME_DEBUG) {
-                  console.warn("[HOME_PRODUCTS] skip invalid product id", { product });
-                }
-                return null;
-              }
-
-              const variantRes = await productVariantsApi.getAll(productId);
-              const variantRows = unwrapRows(variantRes?.data);
-              const activeVariant = variantRows.find((row) => getVariantStatus(row) === 1);
-              if (!activeVariant) {
-                skipNoVariant += 1;
-                if (HOME_DEBUG) {
-                  console.warn("[HOME_PRODUCTS] skip no active variant", {
-                    productId,
-                    productName: product?.productName,
-                    variantsCount: variantRows.length,
-                  });
-                }
-                return null;
-              }
-
-              const variantId = getVariantId(activeVariant);
-              if (variantId <= 0) return null;
-
-              const [images, priceRes, optionLinkRes] = await Promise.all([
-                getImagesByVariantId(variantId),
-                variantPricesApi.getAllByVariantId(variantId),
-                axios
-                  .get(`${API_BASE}/variant-option-values/by-variant/${variantId}`)
-                  .catch(() => ({ data: [] })),
-              ]);
-
-              const sortedImages = [...unwrapRows(images)].sort(
-                (a, b) => getNumber(a?.sortOrder) - getNumber(b?.sortOrder)
-              );
-              const primaryImage = sortedImages[0];
-
-              const activePrice = getActivePrice(priceRes?.data || []);
-              const chosenPrice = activePrice || getLatestPrice(priceRes?.data || []);
-              if (!chosenPrice) {
-                skipNoPrice += 1;
-                if (HOME_DEBUG) {
-                  console.warn("[HOME_PRODUCTS] skip no price", {
-                    productId,
-                    variantId,
-                    pricePayload: priceRes?.data,
-                  });
-                }
-                return null;
-              }
-              if (!activePrice) {
-                fallbackPriceCount += 1;
-                if (HOME_DEBUG) {
-                  console.warn("[HOME_PRODUCTS] no active price, fallback to latest", {
-                    productId,
-                    variantId,
-                    chosenPriceId: chosenPrice?.id,
-                    validFrom: chosenPrice?.validFrom,
-                    validTo: chosenPrice?.validTo,
-                  });
-                }
-              }
-
-              const originalPrice = getNumber(chosenPrice?.price, 0);
-              const discountAmount = getNumber(chosenPrice?.discountPrice, 0);
-              const salePrice = Math.max(0, originalPrice - discountAmount);
-
-              const seenOptionValueIds = new Set();
-              const optionLabels = [];
-              const optionLinks = unwrapRows(optionLinkRes?.data);
-
-              optionLinks.forEach((link) => {
-                const optionValueId = getVariantOptionValueId(link);
-                if (optionValueId <= 0 || seenOptionValueIds.has(optionValueId)) return;
-                seenOptionValueIds.add(optionValueId);
-
-                const fromGlobalMap = optionalValueMap.get(optionValueId);
-                const inlineOptionalValue = link?.optionalValue ?? link?.OptionalValue;
-                const fallbackValue = (
-                  link?.optionalValueName ??
-                  link?.optionValueName ??
-                  link?.value ??
-                  link?.Value ??
-                  ""
-                ).trim();
-
-                const baseOptionalValue = fromGlobalMap || inlineOptionalValue || {};
-                const optionLabel = buildOptionLabel({
-                  ...baseOptionalValue,
-                  value: getOptionValueText(baseOptionalValue) || fallbackValue,
-                });
-
-                if (optionLabel) optionLabels.push(optionLabel);
-              });
-
-              const displayName = [
-                (product?.productName ?? product?.name ?? "").trim(),
-                getVariantName(activeVariant),
-                ...optionLabels,
-              ]
-                .filter(Boolean)
-                .join(" ")
-                .replace(/\s+/g, " ")
-                .trim();
-
-              return {
-                id: productId,
-                variantId,
-                image: resolveImageUrl(primaryImage?.url),
-                displayName: displayName || (product?.productName ?? "San pham"),
-                originalPrice,
-                salePrice,
-              };
-            } catch (error) {
-              productErrorCount += 1;
-              if (HOME_DEBUG) {
-                console.error("[HOME_PRODUCTS] product build failed", {
-                  productId: getNumber(product?.productID ?? product?.id, 0),
-                  productName: product?.productName,
-                  error: getErrorMeta(error),
-                });
-              }
-              return null;
-            }
-          })
-        );
-
-        if (!mounted) return;
-        const finalRows = productRows.filter(Boolean).slice(0, 10);
-        if (HOME_DEBUG) {
-          console.log("[HOME_PRODUCTS] done", {
-            inputProducts: products.length,
-            renderedProducts: finalRows.length,
-            skipInvalidProductId,
-            skipNoVariant,
-            skipNoPrice,
-            fallbackPriceCount,
-            productErrorCount,
-          });
-        }
-        setDisplayProducts(finalRows);
-      } catch (error) {
-        if (!mounted) return;
-        console.error("Cannot build home products:", getErrorMeta(error));
-        setDisplayProducts([]);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-
-    loadBannerProducts();
-
-    return () => {
-      mounted = false;
-    };
-  }, [products]);
-
-  useEffect(() => {
-    const accessToken = auth?.accessToken;
-    if (!accessToken) {
-      setCustomerName("");
-      return;
-    }
-
-    const accountIdFromAuth = Number(auth?.accountId) || 0;
-    const accountId = accountIdFromAuth > 0 ? accountIdFromAuth : getAccountIdFromToken(accessToken);
-    if (accountId <= 0) return;
-
     let mounted = true;
 
     const loadBannerProducts = async () => {
@@ -634,25 +388,20 @@ export default function BannerPage() {
       <section className="duration-500 ease-out bg-white border-b border-gray-200 animate-in fade-in">
         <div className="grid items-center max-w-6xl grid-cols-1 gap-12 px-6 py-20 mx-auto md:grid-cols-2">
           <div>
-            {customerName && (
-              <p className="mb-4 text-sm font-semibold tracking-wide text-blue-700 uppercase">
-                Xin chao, {customerName}
-              </p>
-            )}
             <h1 className="mb-6 text-4xl font-extrabold leading-tight text-gray-900 md:text-5xl">
-              Buoc chan thanh thi
+              Bước chân thành thị
               <br />
-              <span className="text-blue-600">Phong cach UrbanStep</span>
+              <span className="text-blue-600">Phong cách UrbanStep</span>
             </h1>
             <p className="max-w-xl mb-8 text-base text-gray-500 md:text-lg">
-              Kham pha nhung mau giay hien dai, ben bi va thoai mai, duoc thiet ke cho nhip song nang dong moi ngay.
+              Khám phá những mẫu giày hiện đại, bền bỉ và thoải mái, được thiết kế cho nhịp sống năng động mỗi ngày.
             </p>
             <div className="flex gap-4">
               <Button asChild size="lg" className="bg-blue-600 hover:bg-blue-700">
                 <Link to="/browse">Mua ngay</Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link to="/browse">Tim hieu them</Link>
+                <Link to="/browse">Tìm hiểu thêm</Link>
               </Button>
             </div>
           </div>
@@ -676,17 +425,17 @@ export default function BannerPage() {
             <span className="inline-flex px-3 py-1 text-xs font-semibold tracking-wide text-blue-700 border border-blue-200 rounded-full bg-blue-50">
               Curated Selection
             </span>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Goi y danh cho ban</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Gợi ý dành cho bạn</h2>
             <p className="max-w-3xl text-sm leading-6 text-slate-500 md:text-base">
-              Ten hien thi theo dang Product + Variant + Option value, kem gia goc va gia giam.
+              Card chỉ hiển thị biến thể màu sắc và giá VND (giá gốc/giá giảm) tổng hợp từ products, variants, prices, images.
             </p>
           </div>
 
           {productsLoading || loading ? (
-            <div className="py-16 text-sm font-medium text-center text-slate-500 animate-pulse">Dang tai san pham...</div>
+            <div className="py-16 text-sm font-medium text-center text-slate-500 animate-pulse">Đang tải sản phẩm...</div>
           ) : displayProducts.length === 0 ? (
             <div className="py-16 text-sm font-medium text-center border border-dashed rounded-2xl border-slate-300 bg-slate-50/80 text-slate-500">
-              Chua co san pham de hien thi.
+              Chưa có sản phẩm để hiển thị
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
@@ -697,24 +446,6 @@ export default function BannerPage() {
           )}
         </div>
       </section>
-
-      <section className="max-w-6xl px-6 pb-20 mx-auto">
-        <div className="p-8 bg-white border shadow-sm rounded-3xl border-slate-200">
-          <div className="grid gap-8 md:grid-cols-3">
-            {[
-              { title: "Spacing 4px", desc: "Card va section dung token 24/32/48 de bo cuc thoang va dong nhat." },
-              { title: "Subtle Motion", desc: "Duration 200ms, ease-out, image zoom 1.02 va hover shadow nhe." },
-              { title: "Clear Hierarchy", desc: "Tieu de, gia goc, gia sale, CTA duoc tach cap ro rang de de quet mat." },
-            ].map((item) => (
-              <div key={item.title} className="p-6 border rounded-2xl border-slate-200 bg-slate-50/70">
-                <h3 className="text-lg font-semibold text-slate-900">{item.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <Footer />
     </div>
   );
