@@ -26,6 +26,9 @@ import ProductDetailsPage from './pages/Admin/Product/ProductDetailsPage';
 //Customer
 import Home from './pages/Customer/Home';
 import Cart from './pages/Customer/Cart';
+import CheckoutSuccess from './pages/Customer/CheckoutSuccess';
+import CheckoutFailure from './pages/Customer/CheckoutFailure';
+import MyOrders from './pages/Customer/MyOrders';
 
 // --- COMPONENT CHỨA LOGIC CHUYỂN TRANG ---
 const AppRoutes = () => {
@@ -43,6 +46,9 @@ const AppRoutes = () => {
         {/* TRANG CUSTOMER */}
         <Route path="/home" element={<Home />} />
         <Route path="/cart" element={<Cart />} />
+        <Route path="/order" element={<MyOrders />} />
+        <Route path="/checkout/success" element={<CheckoutSuccess />} />
+        <Route path="/checkout/failure" element={<CheckoutFailure />} />
 
         {/* Các trang Admin ... */}
           <Route path="/admin-dashboard" element={<AdminDashboard />} />  

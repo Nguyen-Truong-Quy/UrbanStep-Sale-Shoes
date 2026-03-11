@@ -376,6 +376,8 @@ export default function useProductDetailLogic() {
   };
 
   const handleAddToCart = async () => { await addToCart(); };
+
+  
   const handleBuyNow = async () => {
     const added = await addToCart();
     if (added) navigate("/cart");
@@ -430,6 +432,8 @@ export default function useProductDetailLogic() {
     quantity,
     screenError,
     notice,
+    setNotice,         
+    setScreenError,    
     canBuy,
     setActiveVariant,
     setActiveImage,

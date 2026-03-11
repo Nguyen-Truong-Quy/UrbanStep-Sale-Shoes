@@ -389,19 +389,19 @@ export default function BannerPage() {
         <div className="grid items-center max-w-6xl grid-cols-1 gap-12 px-6 py-20 mx-auto md:grid-cols-2">
           <div>
             <h1 className="mb-6 text-4xl font-extrabold leading-tight text-gray-900 md:text-5xl">
-              Buoc chan thanh thi
+              Bước chân thành thị
               <br />
-              <span className="text-blue-600">Phong cach UrbanStep</span>
+              <span className="text-blue-600">Phong cách UrbanStep</span>
             </h1>
             <p className="max-w-xl mb-8 text-base text-gray-500 md:text-lg">
-              Kham pha nhung mau giay hien dai, ben bi va thoai mai, duoc thiet ke cho nhip song nang dong moi ngay.
+              Khám phá những mẫu giày hiện đại, bền bỉ và thoải mái, được thiết kế cho nhịp sống năng động mỗi ngày.
             </p>
             <div className="flex gap-4">
               <Button asChild size="lg" className="bg-blue-600 hover:bg-blue-700">
                 <Link to="/browse">Mua ngay</Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link to="/browse">Tim hieu them</Link>
+                <Link to="/browse">Tìm hiểu thêm</Link>
               </Button>
             </div>
           </div>
@@ -416,26 +416,26 @@ export default function BannerPage() {
         </div>
       </section>
 
-      <section className="relative mx-auto max-w-6xl px-6 py-16 md:py-20">
-        <div className="pointer-events-none absolute -left-8 top-12 h-40 w-40 rounded-full bg-blue-200/30 blur-3xl" />
-        <div className="pointer-events-none absolute -right-10 top-20 h-44 w-44 rounded-full bg-rose-200/20 blur-3xl" />
+      <section className="relative max-w-6xl px-6 py-16 mx-auto md:py-20">
+        <div className="absolute w-40 h-40 rounded-full pointer-events-none -left-8 top-12 bg-blue-200/30 blur-3xl" />
+        <div className="absolute rounded-full pointer-events-none -right-10 top-20 h-44 w-44 bg-rose-200/20 blur-3xl" />
 
-        <div className="relative rounded-3xl border border-white/70 bg-white/70 p-8 shadow-xl shadow-slate-200/40 backdrop-blur-sm">
+        <div className="relative p-8 border shadow-xl rounded-3xl border-white/70 bg-white/70 shadow-slate-200/40 backdrop-blur-sm">
           <div className="mb-8 space-y-3">
-            <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold tracking-wide text-blue-700">
+            <span className="inline-flex px-3 py-1 text-xs font-semibold tracking-wide text-blue-700 border border-blue-200 rounded-full bg-blue-50">
               Curated Selection
             </span>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Goi y danh cho ban</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Gợi ý dành cho bạn</h2>
             <p className="max-w-3xl text-sm leading-6 text-slate-500 md:text-base">
-              Card chi hien thi bien the mau sac va gia VND (gia goc/gia giam) tong hop tu products, variants, prices, images.
+              Card chỉ hiển thị biến thể màu sắc và giá VND (giá gốc/giá giảm) tổng hợp từ products, variants, prices, images.
             </p>
           </div>
 
           {productsLoading || loading ? (
-            <div className="py-16 text-sm font-medium text-center text-slate-500 animate-pulse">Dang tai san pham...</div>
+            <div className="py-16 text-sm font-medium text-center text-slate-500 animate-pulse">Đang tải sản phẩm...</div>
           ) : displayProducts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 py-16 text-sm font-medium text-center text-slate-500">
-              Chua co san pham de hien thi.
+            <div className="py-16 text-sm font-medium text-center border border-dashed rounded-2xl border-slate-300 bg-slate-50/80 text-slate-500">
+              Chưa có sản phẩm để hiển thị
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
@@ -446,24 +446,6 @@ export default function BannerPage() {
           )}
         </div>
       </section>
-
-      <section className="mx-auto max-w-6xl px-6 pb-20">
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="grid gap-8 md:grid-cols-3">
-            {[
-              { title: "Spacing 4px", desc: "Card va section dung token 24/32/48 de bo cuc thoang va dong nhat." },
-              { title: "Subtle Motion", desc: "Duration 200ms, ease-out, image zoom 1.02 va hover shadow nhe." },
-              { title: "Clear Hierarchy", desc: "Tieu de, gia goc, gia sale, CTA duoc tach cap ro rang de de quet mat." },
-            ].map((item) => (
-              <div key={item.title} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6">
-                <h3 className="text-lg font-semibold text-slate-900">{item.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <Footer />
     </div>
   );

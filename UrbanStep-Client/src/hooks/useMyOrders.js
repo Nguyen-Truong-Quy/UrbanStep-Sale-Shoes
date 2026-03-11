@@ -1,0 +1,72 @@
+import { useState, useCallback } from 'react';
+import * as orderApi from '../api/orders';
+import { useAuth } from '../Context/AuthProvider';
+import useRefreshToken from './useRefreshToken';
+
+const useMyOrders = () => {
+    const { auth } = useAuth();
+    const refresh = useRefreshToken();
+
+    const [orders, setOrders] = useState([]);
+    const [selectedOrder, setSelectedOrder] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const [pagination, setPagination] = useState({ page: 1, total: 0, pageSize: 10 });
+
+    const getAccessToken = useCallback(async () => {
+        if (auth?.accessToken) return auth.accessToken;
+        const refreshed = await refresh();
+        return refreshed?.accessToken || '';
+    }, [auth?.accessToken, refresh]);
+
+    const fetchMyOrders = useCallback(async (query = { page: 1, pageSize: 10 }) => {
+        setLoading(true);
+        setError('');
+        try {
+            const accessToken = await getAccessToken();
+            const res = await orderApi.getMyOrders(query, accessToken);
+            setOrders(Array.isArray(res?.data?.items) ? res.data.items : []);
+            setPagination({
+                page: res?.data?.page || 1,
+                total: res?.data?.total || 0,
+                pageSize: res?.data?.pageSize || query.pageSize || 10
+            });
+        } catch (err) {
+            setError(err?.response?.data?.message || 'Khong the tai don hang cua ban.');
+            setOrders([]);
+        } finally {
+            setLoading(false);
+        }
+    }, [getAccessToken]);
+
+    const fetchMyOrderDetails = useCallback(async (id) => {
+        setLoading(true);
+        setError('');
+        try {
+            const accessToken = await getAccessToken();
+            const res = await orderApi.getMyOrderDetails(id, accessToken);
+            setSelectedOrder(res.data);
+            return res.data;
+        } catch (err) {
+            const msg = err?.response?.data?.message || 'Khong the xem chi tiet don hang.';
+            setError(msg);
+            return null;
+        } finally {
+            setLoading(false);
+        }
+    }, [getAccessToken]);
+
+    return {
+        orders,
+        selectedOrder,
+        loading,
+        error,
+        pagination,
+        fetchMyOrders,
+        fetchMyOrderDetails,
+        setSelectedOrder
+    };
+};
+
+export default useMyOrders;
+

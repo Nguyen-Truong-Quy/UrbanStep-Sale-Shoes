@@ -216,10 +216,13 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteVariantOptionValueByKey_UC>();
 
             //Order
+            services.AddScoped<CheckoutCodUc>();
             services.AddScoped<GetOrderDetailsUc>();
             services.AddScoped<UpdateOrderStatusUc>();
             services.AddScoped<CancelOrderUC>();
             services.AddScoped<GetOrdersUc>();
+            services.AddScoped<GetMyOrdersUc>();
+            services.AddScoped<GetMyOrderDetailsUc>();
 
             // Order state machine
             services.AddSingleton<IOrderState, ConfirmingState>();

@@ -1,12 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using UrbanStep.Application.Usecase.Order_UC;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CancleOrderBody_DTO;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
+using UrbanStep.Application.Usecase.Order_UC;
+using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
 using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Controllers
@@ -19,17 +21,49 @@ namespace UrbanStep.Controllers
         private readonly UpdateOrderStatusUc _updateStatusUc;
         private readonly CancelOrderUC _cancelUc;
         private readonly GetOrdersUc _getOrdersUc;
+        private readonly GetMyOrdersUc _getMyOrdersUc;
+        private readonly CheckoutCodUc _checkoutCodUc;
+        private readonly GetMyOrderDetailsUc _getMyOrderDetailsUc;
 
         public OrdersController(
             GetOrdersUc getOrdersUc,
+            GetMyOrdersUc getMyOrdersUc,
             GetOrderDetailsUc getDetailsUc,
+            GetMyOrderDetailsUc getMyOrderDetailsUc,
             UpdateOrderStatusUc updateStatusUc,
-            CancelOrderUC cancelUc)
+            CancelOrderUC cancelUc,
+            CheckoutCodUc checkoutCodUc)
         {
             _getOrdersUc = getOrdersUc;
+            _getMyOrdersUc = getMyOrdersUc;
             _getDetailsUc = getDetailsUc;
+            _getMyOrderDetailsUc = getMyOrderDetailsUc;
             _updateStatusUc = updateStatusUc;
             _cancelUc = cancelUc;
+            _checkoutCodUc = checkoutCodUc;
+        }
+
+        [Authorize]
+        [HttpPost("checkout-cod")]
+        public async Task<IActionResult> CheckoutCod([FromBody] CheckoutCodBody? body, CancellationToken ct)
+        {
+            try
+            {
+                var res = await _checkoutCodUc.ExecuteAsync(body?.OrderNote, ct);
+                return Ok(res);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.Message });
+            }
         }
 
         [HttpGet]
@@ -39,14 +73,16 @@ namespace UrbanStep.Controllers
             return Ok(res);
         }
 
-        // GET: /api/orders/{id}
-        [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetDetails([FromRoute] int id, CancellationToken ct)
+        [Authorize]
+        [HttpGet("my")]
+        public async Task<IActionResult> GetMyOrders(
+            [FromQuery] GetOrdersQuery query,
+            CancellationToken ct)
         {
             try
             {
-                var order = await _getDetailsUc.ExecuteAsync(id, ct);
-                return Ok(order); // bạn muốn DTO thì đổi UC trả DTO
+                var res = await _getMyOrdersUc.ExecuteAsync(query, ct);
+                return Ok(res);
             }
             catch (KeyNotFoundException ex)
             {
@@ -54,7 +90,29 @@ namespace UrbanStep.Controllers
             }
         }
 
-        // PUT: /api/orders/{id}/status
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetDetails(
+            [FromRoute] int id,
+            CancellationToken ct)
+        {
+            try
+            {
+                var isAuthenticatedCustomer =
+                    User?.Identity?.IsAuthenticated == true &&
+                    ResolveActorRole(User) == ActorRole.Customer;
+
+                var order = isAuthenticatedCustomer
+                    ? await _getMyOrderDetailsUc.ExecuteAsync(id, ct)
+                    : await _getDetailsUc.ExecuteAsync(id, ct);
+
+                return Ok(order);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
+
         [HttpPut("{id:int}/status")]
         public async Task<IActionResult> UpdateStatus(
             [FromRoute] int id,
@@ -86,7 +144,6 @@ namespace UrbanStep.Controllers
             }
         }
 
-        // PUT: /api/orders/{id}/start-delivery
         [HttpPut("{id:int}/start-delivery")]
         public async Task<IActionResult> StartDelivery(
             [FromRoute] int id,
@@ -117,7 +174,6 @@ namespace UrbanStep.Controllers
             }
         }
 
-        // PUT: /api/orders/{id}/complete-delivery
         [HttpPut("{id:int}/complete-delivery")]
         public async Task<IActionResult> CompleteDelivery(
             [FromRoute] int id,
@@ -148,7 +204,6 @@ namespace UrbanStep.Controllers
             }
         }
 
-        // PUT: /api/orders/{id}/cancel
         [HttpPut("{id:int}/cancel")]
         public async Task<IActionResult> Cancel(
             [FromRoute] int id,

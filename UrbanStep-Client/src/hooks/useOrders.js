@@ -14,7 +14,11 @@ const useOrders = () => {
             setOrders(res.data.items);
             setPagination({ page: res.data.page, total: res.data.total });
         } catch (err) {
-            console.error("Fetch orders failed", err);
+            console.error("Fetch orders failed", {
+                message: err?.message,
+                status: err?.response?.status,
+                data: err?.response?.data
+            });
             setOrders([]);
         } finally {
             setLoading(false);
