@@ -1,5 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using System.Text.Json;
 using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Upload_File;
@@ -15,7 +17,6 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddProblemDetails();
 
-// 1. Config Swagger
 builder.Services.AddSwaggerGen(option =>
 {
     option.SwaggerDoc("v1", new OpenApiInfo { Title = "UrbanStep API", Version = "v1" });
@@ -23,7 +24,7 @@ builder.Services.AddSwaggerGen(option =>
     option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         In = ParameterLocation.Header,
-        Description = "Vui lòng nhập Token vào ô bên dưới. Ví dụ: 'Bearer eyJhbGci...'",
+        Description = "Nhap token dang 'Bearer eyJhbGci...'",
         Name = "Authorization",
         Type = SecuritySchemeType.Http,
         BearerFormat = "JWT",
@@ -35,45 +36,57 @@ builder.Services.AddSwaggerGen(option =>
         {
             new OpenApiSecurityScheme
             {
-                Reference = new OpenApiReference { Type=ReferenceType.SecurityScheme, Id="Bearer" }
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
             },
-            new string[]{}
+            new string[] { }
         }
     });
 });
 
-
-// 2. Đăng ký Infrastructure 
-// (Hàm này giờ đã bao gồm cả DB, JWT Authentication, VNPAY, AI...)
 builder.Services.AddInfrastructure(builder.Configuration);
-
-
-// 3. Đăng ký UseCases
 builder.Services.AddApplicationUseCase();
-
-// 4. Đăng ký Repository Generic
 builder.Services.AddScoped(typeof(IRepository<,>), typeof(Repository<,>));
 
-// 5. Config CORS
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowReactApp",
-        policy =>
-        {
-            policy.WithOrigins("http://localhost:5173")
-                  .AllowAnyHeader()
-                  .AllowAnyMethod()
-                  .AllowCredentials();
-        });
+    options.AddPolicy("AllowReactApp", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
 });
 
-// Ví dụ trong Program.cs (.NET 6/7/8)
 builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection("UploadOptions"));
-
 
 var app = builder.Build();
 
-// --- Middleware Pipeline ---
+app.UseExceptionHandler(handler =>
+{
+    handler.Run(async context =>
+    {
+        var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        var statusCode = exception switch
+        {
+            UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
+            ArgumentException => StatusCodes.Status400BadRequest,
+            KeyNotFoundException => StatusCodes.Status404NotFound,
+            _ => StatusCodes.Status500InternalServerError
+        };
+
+        var message = exception switch
+        {
+            UnauthorizedAccessException => "Unauthorized request.",
+            ArgumentException or KeyNotFoundException => exception!.Message,
+            _ => "An unexpected error occurred."
+        };
+
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsync(JsonSerializer.Serialize(new { message }));
+    });
+});
 
 app.UseStaticFiles();
 
@@ -84,29 +97,22 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseMiddleware<GlobalExceptionMiddleware>();
-
 app.UseCors("AllowReactApp");
-
-// Kích hoạt Authentication & Authorization
 app.UseAuthentication();
-
 app.UseAuthorization();
 
-// Test AI API
 app.MapGet("/api/ai", async (string q, IAiService ai, CancellationToken ct) =>
 {
     var result = await ai.GenerateAsync(
-            new AiRequest(Prompt: q, Temperature: 0.7f, MaxOutputTokens: 300),
-            ct
-        );
+        new AiRequest(Prompt: q, Temperature: 0.7f, MaxOutputTokens: 300),
+        ct
+    );
+
     return Results.Ok(new { ans = result.Text });
 });
 
 app.MapControllers();
 
-// Auto Migration
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

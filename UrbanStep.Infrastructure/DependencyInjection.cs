@@ -27,9 +27,11 @@ using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Application.Usecase.Account_UC.Block;
 using UrbanStep.Application.Usecase.Account_UC.CRUD;
 using UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC.GetCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.RemoveCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.UpdateToCart_UC;
+using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
@@ -247,15 +249,13 @@ namespace UrbanStep.Infrastructure
             services.AddSingleton<IOrderState, DeliveredState>();
             services.AddSingleton<IOrderState, CancelledState>();
 
-       
-
-         
-
             //Cart
+            services.AddScoped<ICartTotalsService, CartTotalsService>();
             services.AddScoped<AddToCart_UC>();
             services.AddScoped<UpdateCartItemQuantityUC>();
             services.AddScoped<RemoveCartItemUC>();
             services.AddScoped<ToggleCartItemSelectedUC>();
+            services.AddScoped<GetCart_UC>();
 
             return services;
         }
