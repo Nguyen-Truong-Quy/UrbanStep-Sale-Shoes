@@ -40,6 +40,7 @@ using UrbanStep.Application.Usecase.Notification_UC.EventHandlers;
 using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.Concrete_states;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
+using UrbanStep.Application.Usecase.OTP_UC;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
