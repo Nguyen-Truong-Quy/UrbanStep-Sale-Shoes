@@ -2,6 +2,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UrbanStep.Application.Abstractions.AI;
+using UrbanStep.Application.Abstractions.Events;
+using UrbanStep.Application.Abstractions.Logging;
+using UrbanStep.Application.Events;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Interface.Email;
@@ -32,9 +35,12 @@ using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Application.Usecase.Category_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
+using UrbanStep.Application.Usecase.Notification_UC;
+using UrbanStep.Application.Usecase.Notification_UC.EventHandlers;
 using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.Concrete_states;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
+using UrbanStep.Application.Usecase.OTP_UC;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
@@ -45,7 +51,9 @@ using UrbanStep.Application.Usecase.VariantPrice_UC;
 using UrbanStep.Application.UseCaseDTO.EmailDTO;
 using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
 using UrbanStep.Infrastructure.AI;
+using UrbanStep.Infrastructure.Logging;
 using UrbanStep.Infrastructure.Persistence;
+using UrbanStep.Infrastructure.Events;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 using UrbanStep.Infrastructure.Repositories.Email;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
@@ -69,6 +77,7 @@ namespace UrbanStep.Infrastructure
             ));
 
             services.AddMemoryCache();
+            services.AddScoped(typeof(IAppLogger<>), typeof(AppLogger<>));
 
             // JWT generator
             services.Configure<JwtOptions>(config.GetSection("Jwt"));
@@ -98,6 +107,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
 
             services.AddScoped<ICurrentUser, CurrentUser>();
+            services.AddScoped<IAppEventDispatcher, AppEventDispatcher>();
 
             services.AddHttpContextAccessor();
             return services;
@@ -224,6 +234,18 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetMyOrdersUc>();
             services.AddScoped<GetMyOrderDetailsUc>();
 
+            // Notification
+            // Chi tiet thay doi Observer-like Notification: xem /OBSERVER_NOTIFICATION_CHANGELOG.md
+            services.AddScoped<CreateProductSubscription_UC>();
+            services.AddScoped<GetMyProductSubscriptions_UC>();
+            services.AddScoped<UnsubscribeProduct_UC>();
+            services.AddScoped<GetMyNotifications_UC>();
+            services.AddScoped<MarkNotificationAsRead_UC>();
+
+            // Event handlers
+            services.AddScoped<IAppEventHandler<OrderStatusChangedEvent>, OrderStatusChangedNotificationHandler>();
+            services.AddScoped<IAppEventHandler<ProductRestockedEvent>, ProductRestockedNotificationHandler>();
+
             // Order state machine
             services.AddSingleton<IOrderState, ConfirmingState>();
             services.AddSingleton<IOrderState, PackingState>();
@@ -243,39 +265,8 @@ namespace UrbanStep.Infrastructure
         }
     }
 }
-/* =================================================================================================
- * ⚠️ TRƯỚC KHI CHẠY MIGRATION (BẮT BUỘC)
- *
- *      git fetch
- *      git pull
- *
-dotnet ef migrations add ChinhSuaBangCart_CartItem ^ -p UrbanStep.Infrastructure ^ -s UrbanStep ^ -o Persistence\Migrations 
-
-
-dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
- *
- * -------------------------------------------------------------------------------------------------
- * 🟡 (3) XÓA MIGRATION MỚI TẠO (CHỈ KHI CHƯA UPDATE DATABASE)
- *
- * Dùng khi:
- * - Tạo migration bị sai
- * - Chưa chạy database update
- *
-dotnet ef migrations remove -p UrbanStep.Infrastructure -s UrbanStep
-
- *
- * -------------------------------------------------------------------------------------------------
- * 🔴 CẢNH BÁO QUAN TRỌNG
- *
- * ❌ KHÔNG xóa migration đã apply lên database
- * ❌ KHÔNG sửa migration bằng tay nếu không chắc
- * ❌ KHÔNG chạy migration khi chưa pull code mới
- *
- * ✅ Mỗi thay đổi DB = 1 migration mới
- * ✅ Migration phải commit lên Git
- * ✅ Team chạy migration theo đúng thứ tự
- *
- * =================================================================================================
+/* Migration notes:
+ * dotnet ef migrations add <Name> -p UrbanStep.Infrastructure -s UrbanStep -o Persistence\Migrations
+ * dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
+ * dotnet ef migrations remove -p UrbanStep.Infrastructure -s UrbanStep
  */
-
-

@@ -121,27 +121,15 @@ namespace UrbanStep.Controllers
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-            try
+            var actorRole = ResolveActorRole(User);
+            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
             {
-                var actorRole = ResolveActorRole(User);
+                OrderID = id,
+                NewStatus = body.NewStatus,
+                Note = body.Note
+            }, actorRole, ct);
 
-                await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
-                {
-                    OrderID = id,
-                    NewStatus = body.NewStatus,
-                    Note = body.Note
-                }, actorRole, ct);
-
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            return NoContent();
         }
 
         [HttpPut("{id:int}/start-delivery")]
@@ -152,26 +140,15 @@ namespace UrbanStep.Controllers
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-            try
+            var actorRole = ResolveActorRole(User);
+            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
             {
-                var actorRole = ResolveActorRole(User);
-                await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
-                {
-                    OrderID = id,
-                    NewStatus = OrderStatus.DangGiao,
-                    Note = body?.Note
-                }, actorRole, ct);
+                OrderID = id,
+                NewStatus = OrderStatus.DangGiao,
+                Note = body?.Note
+            }, actorRole, ct);
 
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            return NoContent();
         }
 
         [HttpPut("{id:int}/complete-delivery")]
@@ -182,26 +159,15 @@ namespace UrbanStep.Controllers
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-            try
+            var actorRole = ResolveActorRole(User);
+            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
             {
-                var actorRole = ResolveActorRole(User);
-                await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
-                {
-                    OrderID = id,
-                    NewStatus = OrderStatus.DaGiaoThanhCong,
-                    Note = body?.Note
-                }, actorRole, ct);
+                OrderID = id,
+                NewStatus = OrderStatus.DaGiaoThanhCong,
+                Note = body?.Note
+            }, actorRole, ct);
 
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            return NoContent();
         }
 
         [HttpPut("{id:int}/cancel")]
@@ -212,29 +178,14 @@ namespace UrbanStep.Controllers
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-            try
+            var actorRole = ResolveActorRole(User);
+            await _cancelUc.ExecuteAsync(new CancelOrderRequest
             {
-                var actorRole = ResolveActorRole(User);
-                await _cancelUc.ExecuteAsync(new CancelOrderRequest
-                {
-                    OrderID = id,
-                    Reason = body.Reason
-                }, actorRole, ct);
+                OrderID = id,
+                Reason = body.Reason
+            }, actorRole, ct);
 
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            return NoContent();
         }
 
         private static ActorRole ResolveActorRole(ClaimsPrincipal user)

@@ -358,6 +358,82 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("Customer", (string)null);
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ENotification.Notification", b =>
+                {
+                    b.Property<long>("NotificationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("IDNotification");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("NotificationId"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAccount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("SubjectID");
+
+                    b.Property<int>("SubjectType")
+                        .HasColumnType("int")
+                        .HasColumnName("SubjectType");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("NotificationId");
+
+                    b.HasIndex("AccountId", "IsRead", "CreatedAt");
+
+                    b.ToTable("Notification", (string)null);
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ENotification.ProductSubscription", b =>
+                {
+                    b.Property<long>("ProductSubscriptionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("IDProductSubscription");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ProductSubscriptionId"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAccount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("IDProduct");
+
+                    b.HasKey("ProductSubscriptionId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("AccountId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("ProductSubscription", (string)null);
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.EOTP.OtpToken", b =>
                 {
                     b.Property<long>("Id")
@@ -945,6 +1021,30 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ENotification.Notification", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ENotification.ProductSubscription", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UrbanStep.Domain.Entity.EProduct.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.Product", b =>

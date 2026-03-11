@@ -1,5 +1,6 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
+using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Sercurity.JWT.Interface;
@@ -23,6 +24,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
         private readonly IUnitOfWorkApplication _unitOfWork;
         private readonly IFacebookAuthService _facebookService;
         private readonly AccountFactory _accountFactory;
+        private readonly IAppLogger<FacebookLogin_UC> _logger;
 
         public FacebookLogin_UC(
             IRepository<Account, int> repoAccount,
@@ -32,7 +34,8 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
             IJwtTokenGenerator jwtGenerator,
             IUnitOfWorkApplication unitOfWork,
             IFacebookAuthService facebookService,
-            AccountFactory accountFactory)
+            AccountFactory accountFactory,
+            IAppLogger<FacebookLogin_UC> logger)
         {
             _repoAccount = repoAccount;
             _repoAccountLogin = repoAccountLogin;
@@ -42,10 +45,20 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
             _unitOfWork = unitOfWork;
             _facebookService = facebookService;
             _accountFactory = accountFactory;
+            _logger = logger;
         }
 
         public async Task<LoginOutputDTO> HandleAsync(FacebookLoginInputDTO input, CancellationToken ct)
         {
+            using var scope = _logger.BeginScope(new Dictionary<string, object?>
+            {
+                ["module"] = "Auth",
+                ["useCase"] = nameof(FacebookLogin_UC),
+                ["provider"] = "Facebook"
+            });
+
+            _logger.LogInformation("Facebook login flow started.");
+
             var fbInfo = await _facebookService.GetUserInfoAsync(input.AccessToken);
             var now = DateTime.UtcNow;
 
@@ -89,6 +102,8 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
                     await _repoCustomer.AddAsync(customer, ct);
                     await _unitOfWork.SaveChangesAsync(ct);
+
+                    _logger.LogInformation("Facebook login created new account. AccountId={AccountId}", account.IDAccount);
                 }
                 else
                 {
@@ -125,6 +140,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                     }
 
                     await _unitOfWork.SaveChangesAsync(ct);
+                    _logger.LogInformation("Facebook login matched existing account. AccountId={AccountId}", account.IDAccount);
                 }
 
                 var jwt = _jwtGenerator.GenerateWithJti(account);
@@ -147,6 +163,8 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                 await _unitOfWork.SaveChangesAsync(ct);
                 await _unitOfWork.CommitAsync(ct);
 
+                _logger.LogInformation("Facebook login succeeded. AccountId={AccountId}", account.IDAccount);
+
                 return new LoginOutputDTO(
                     AccessToken: jwt.AccessToken,
                     RefreshTokenRaw: rawRefresh,
@@ -154,11 +172,18 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                     AccountId: account.IDAccount,
                     Email: account.Email ?? createEmail,
                     RoleName: account.Role?.TenRole ?? "Customer",
-                    Avatar: account.Customer?.IMG ?? fbInfo.AvatarUrl
+                    Avatar: account.Customer?.IMG ?? fbInfo.AvatarUrl ?? string.Empty
                 );
             }
-            catch
+            catch (InvalidOperationException ex)
             {
+                _logger.LogWarning(ex, "Facebook login business validation failed.");
+                await _unitOfWork.RollbackAsync(ct);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Facebook login failed unexpectedly.");
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }

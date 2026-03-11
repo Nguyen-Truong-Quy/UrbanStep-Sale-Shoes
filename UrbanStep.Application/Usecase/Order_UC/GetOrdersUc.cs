@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Common.Pages;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
@@ -9,16 +10,30 @@ namespace UrbanStep.Application.Usecase.Order_UC
     public sealed class GetOrdersUc
     {
         private readonly IRepository<Order, int> _orderRepo;
+        private readonly IAppLogger<GetOrdersUc> _logger;
 
-        public GetOrdersUc(IRepository<Order, int> orderRepo)
+        public GetOrdersUc(
+            IRepository<Order, int> orderRepo,
+            IAppLogger<GetOrdersUc> logger)
         {
             _orderRepo = orderRepo;
+            _logger = logger;
         }
 
         public async Task<PagedResult<OrderListItemDto>> ExecuteAsync(GetOrdersQuery q, CancellationToken ct = default)
         {
             var page = q.Page <= 0 ? 1 : q.Page;
             var pageSize = q.PageSize <= 0 ? 20 : Math.Min(q.PageSize, 200);
+
+            using var scope = _logger.BeginScope(new Dictionary<string, object?>
+            {
+                ["module"] = "Order",
+                ["useCase"] = nameof(GetOrdersUc),
+                ["page"] = page,
+                ["pageSize"] = pageSize
+            });
+
+            _logger.LogInformation("Get orders started. Page={Page}, PageSize={PageSize}", page, pageSize);
 
             var query = _orderRepo.Query(asNoTracking: true);
 
@@ -37,10 +52,8 @@ namespace UrbanStep.Application.Usecase.Order_UC
             if (q.To.HasValue)
                 query = query.Where(x => x.OrderTime <= q.To.Value);
 
-            // total
             var total = await query.CountAsync(ct);
 
-            // paging + sort mới nhất trước
             var items = await query
                 .OrderByDescending(x => x.OrderTime)
                 .Skip((page - 1) * pageSize)
@@ -59,6 +72,13 @@ namespace UrbanStep.Application.Usecase.Order_UC
                     Status = x.Status
                 })
                 .ToListAsync(ct);
+
+            _logger.LogInformation(
+                "Get orders succeeded. Page={Page}, PageSize={PageSize}, Total={Total}, Returned={Returned}",
+                page,
+                pageSize,
+                total,
+                items.Count);
 
             return new PagedResult<OrderListItemDto>
             {

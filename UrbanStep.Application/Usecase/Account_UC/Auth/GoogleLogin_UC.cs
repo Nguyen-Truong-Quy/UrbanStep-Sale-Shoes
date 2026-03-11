@@ -1,5 +1,6 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
+using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Sercurity.JWT.Interface;
@@ -20,6 +21,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
         private readonly IJwtTokenGenerator _jwtGenerator;
         private readonly IUnitOfWorkApplication _unitOfWork;
         private readonly AccountFactory _accountFactory;
+        private readonly IAppLogger<GoogleLogin_UC> _logger;
 
         public GoogleLogin_UC(
             IRepository<Account, int> repoAccount,
@@ -28,7 +30,8 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
             IRepository<Customer, int> repoCustomer,
             IJwtTokenGenerator jwtGenerator,
             IUnitOfWorkApplication unitOfWork,
-            AccountFactory accountFactory)
+            AccountFactory accountFactory,
+            IAppLogger<GoogleLogin_UC> logger)
         {
             _repoAccount = repoAccount;
             _repoAccountLogin = repoAccountLogin;
@@ -37,10 +40,20 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
             _jwtGenerator = jwtGenerator;
             _unitOfWork = unitOfWork;
             _accountFactory = accountFactory;
+            _logger = logger;
         }
 
         public async Task<LoginOutputDTO> HandleAsync(GoogleLoginInputDTO input, CancellationToken ct)
         {
+            using var scope = _logger.BeginScope(new Dictionary<string, object?>
+            {
+                ["module"] = "Auth",
+                ["useCase"] = nameof(GoogleLogin_UC),
+                ["provider"] = "Google"
+            });
+
+            _logger.LogInformation("Google login flow started.");
+
             var now = DateTime.UtcNow;
             var email = NormalizeEmail(input.Email);
 
@@ -80,6 +93,8 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
 
                     await _repoCustomer.AddAsync(newCustomer, ct);
                     await _unitOfWork.SaveChangesAsync(ct);
+
+                    _logger.LogInformation("Google login created new account. AccountId={AccountId}", account.IDAccount);
                 }
                 else
                 {
@@ -116,6 +131,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                     }
 
                     await _unitOfWork.SaveChangesAsync(ct);
+                    _logger.LogInformation("Google login matched existing account. AccountId={AccountId}", account.IDAccount);
                 }
 
                 var jwt = _jwtGenerator.GenerateWithJti(account);
@@ -138,18 +154,27 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                 await _unitOfWork.SaveChangesAsync(ct);
                 await _unitOfWork.CommitAsync(ct);
 
+                _logger.LogInformation("Google login succeeded. AccountId={AccountId}", account.IDAccount);
+
                 return new LoginOutputDTO(
                     AccessToken: jwt.AccessToken,
                     RefreshTokenRaw: rawRefresh,
                     RefreshExpiresAt: refreshEntity.ExpiryDate,
                     AccountId: account.IDAccount,
-                    Email: account.Email ?? email,
+                    Email: account.Email ?? email ?? string.Empty,
                     RoleName: account.Role?.TenRole ?? "Customer",
-                    Avatar: account.Customer?.IMG ?? input.AvatarUrl
+                    Avatar: account.Customer?.IMG ?? input.AvatarUrl ?? string.Empty
                 );
             }
-            catch
+            catch (InvalidOperationException ex)
             {
+                _logger.LogWarning(ex, "Google login business validation failed.");
+                await _unitOfWork.RollbackAsync(ct);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Google login failed unexpectedly.");
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
