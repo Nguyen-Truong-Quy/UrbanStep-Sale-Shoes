@@ -1,0 +1,44 @@
+using UrbanStep.Application.Common.User;
+
+namespace UrbanStep.Application.Usecase.Order_UC.CommandPattern
+{
+    public sealed class OrderCommandInvoker
+    {
+        private readonly ICommandHistory _history;
+        private readonly ICurrentUser _currentUser;
+        private readonly IOrderCommandContext _context;
+
+        public OrderCommandInvoker(
+            ICommandHistory history,
+            ICurrentUser currentUser,
+            IOrderCommandContext context)
+        {
+            _history = history;
+            _currentUser = currentUser;
+            _context = context;
+        }
+
+        public async Task ExecuteAsync(int orderId, IOrderCommand command, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(command);
+
+            await command.ExecuteAsync(_context, ct);
+            _history.Push(BuildHistoryKey(orderId), command);
+        }
+
+        public async Task UndoAsync(int orderId, CancellationToken ct = default)
+        {
+            var key = BuildHistoryKey(orderId);
+
+            if (!_history.TryPop(key, out var command) || command is null)
+            {
+                throw new InvalidOperationException("No command to undo for this order.");
+            }
+
+            await command.UndoAsync(_context, ct);
+        }
+
+        private string BuildHistoryKey(int orderId)
+            => $"user:{_currentUser.UserId}:order:{orderId}";
+    }
+}

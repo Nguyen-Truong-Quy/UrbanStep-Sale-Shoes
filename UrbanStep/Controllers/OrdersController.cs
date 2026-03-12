@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.Commands;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CancleOrderBody_DTO;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod;
@@ -8,6 +9,7 @@ using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
 using UrbanStep.Application.Usecase.Order_UC;
+using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
 using UrbanStep.Domain.Entity.E_Order;
 
@@ -24,6 +26,7 @@ namespace UrbanStep.Controllers
         private readonly GetMyOrdersUc _getMyOrdersUc;
         private readonly CheckoutCodUc _checkoutCodUc;
         private readonly GetMyOrderDetailsUc _getMyOrderDetailsUc;
+        private readonly OrderCommandInvoker _commandInvoker;
 
         public OrdersController(
             GetOrdersUc getOrdersUc,
@@ -32,7 +35,8 @@ namespace UrbanStep.Controllers
             GetMyOrderDetailsUc getMyOrderDetailsUc,
             UpdateOrderStatusUc updateStatusUc,
             CancelOrderUC cancelUc,
-            CheckoutCodUc checkoutCodUc)
+            CheckoutCodUc checkoutCodUc,
+            OrderCommandInvoker commandInvoker)
         {
             _getOrdersUc = getOrdersUc;
             _getMyOrdersUc = getMyOrdersUc;
@@ -41,6 +45,7 @@ namespace UrbanStep.Controllers
             _updateStatusUc = updateStatusUc;
             _cancelUc = cancelUc;
             _checkoutCodUc = checkoutCodUc;
+            _commandInvoker = commandInvoker;
         }
 
         [Authorize]
@@ -110,6 +115,46 @@ namespace UrbanStep.Controllers
             catch (KeyNotFoundException ex)
             {
                 return NotFound(new { message = ex.Message });
+            }
+        }
+
+        [Authorize]
+        [HttpPost("{id:int}/commands/add-item")]
+        public async Task<IActionResult> AddItemCommand(
+            [FromRoute] int id,
+            [FromBody] AddOrderItemCommandBody body,
+            CancellationToken ct)
+        {
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+            var command = new AddOrderItemCommand(
+                orderId: id,
+                productId: body.ProductId,
+                productVariantId: body.ProductVariantId,
+                quantity: body.Quantity,
+                unitPrice: body.UnitPrice,
+                discount: body.Discount,
+                sku: body.SKU,
+                name: body.Name,
+                optionSummary: body.OptionSummary,
+                imageUrl: body.ImageUrl);
+
+            await _commandInvoker.ExecuteAsync(id, command, ct);
+            return Ok(new { orderId = id, command = nameof(AddOrderItemCommand), status = "Executed" });
+        }
+
+        [Authorize]
+        [HttpPost("{id:int}/commands/undo")]
+        public async Task<IActionResult> UndoCommand([FromRoute] int id, CancellationToken ct)
+        {
+            try
+            {
+                await _commandInvoker.UndoAsync(id, ct);
+                return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
         }
 

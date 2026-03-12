@@ -38,6 +38,7 @@ using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Notification_UC;
 using UrbanStep.Application.Usecase.Notification_UC.EventHandlers;
 using UrbanStep.Application.Usecase.Order_UC;
+using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.Concrete_states;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
 using UrbanStep.Application.Usecase.OTP_UC;
@@ -52,6 +53,7 @@ using UrbanStep.Application.UseCaseDTO.EmailDTO;
 using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
 using UrbanStep.Infrastructure.AI;
 using UrbanStep.Infrastructure.Logging;
+using UrbanStep.Infrastructure.OrderCommandHistory;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Events;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
@@ -108,6 +110,7 @@ namespace UrbanStep.Infrastructure
 
             services.AddScoped<ICurrentUser, CurrentUser>();
             services.AddScoped<IAppEventDispatcher, AppEventDispatcher>();
+            services.AddSingleton<ICommandHistory, InMemoryCommandHistory>();
 
             services.AddHttpContextAccessor();
             return services;
@@ -233,6 +236,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetOrdersUc>();
             services.AddScoped<GetMyOrdersUc>();
             services.AddScoped<GetMyOrderDetailsUc>();
+            services.AddScoped<IOrderCommandContext, OrderCommandContext>();
+            services.AddScoped<OrderCommandInvoker>();
 
             // Notification
             // Chi tiet thay doi Observer-like Notification: xem /OBSERVER_NOTIFICATION_CHANGELOG.md
