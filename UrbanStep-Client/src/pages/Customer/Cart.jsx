@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import AddIcon from '@mui/icons-material/Add';
@@ -14,7 +14,6 @@ import { Separator } from '@/components/ui/separator';
 
 export default function Cart() {
   const navigate = useNavigate();
-  const [isCheckingOut, setIsCheckingOut] = React.useState(false);
 
   const {
     cartItems,
@@ -23,8 +22,7 @@ export default function Cart() {
     error,
     updateQuantity,
     toggleSelect,
-    removeItem,
-    checkoutCod
+    removeItem
   } = usecart();
 
   const MOTION_DIV = motion.div;
@@ -44,21 +42,12 @@ export default function Cart() {
     });
   };
 
-  const handleCheckout = async () => {
-    if (totalSelectedItems === 0 || isCheckingOut) return;
-
-    setIsCheckingOut(true);
-    const result = await checkoutCod();
-    setIsCheckingOut(false);
-
-    if (result.success) {
-      const orderId = result?.data?.orderId;
-      navigate(`/checkout/success?orderId=${encodeURIComponent(orderId)}`);
+  const handleCheckout = () => {
+    if (totalSelectedItems === 0) {
+      alert('Vui lòng chọn ít nhất 1 sản phẩm để thanh toán.');
       return;
     }
-
-    const reason = result?.message || 'Đặt đơn thất bại.';
-    navigate(`/checkout/failure?reason=${encodeURIComponent(reason)}`);
+    navigate('/checkout/confirm');
   };
 
   if (isLoading) {
@@ -121,7 +110,7 @@ export default function Cart() {
         <div className="w-full max-w-6xl mx-auto">
           <h1 className="flex items-center gap-3 mb-8 text-2xl font-bold text-gray-900">
             <StorefrontIcon className="text-blue-600" />
-            Giỏ Hàng
+            Giỏ hàng
           </h1>
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -159,7 +148,7 @@ export default function Cart() {
                       <img
                         src={item.imageUrl}
                         alt={item.name}
-                        onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/300x300?text=Image+Error"; }}
+                        onError={(e) => { e.currentTarget.src = 'https://via.placeholder.com/300x300?text=Image+Error'; }}
                         className="object-cover w-20 h-20 border border-gray-200 rounded-lg bg-gray-50 transition-transform duration-200 ease-out hover:scale-[1.02]"
                       />
 
@@ -250,10 +239,10 @@ export default function Cart() {
                 <CardFooter>
                   <Button
                     onClick={handleCheckout}
-                    disabled={totalSelectedItems === 0 || isCheckingOut}
+                    disabled={totalSelectedItems === 0}
                     className="w-full bg-blue-600 hover:bg-blue-700 text-white h-11 rounded-lg transition-all duration-200 ease-out active:scale-[0.98]"
                   >
-                    {isCheckingOut ? 'Đang thanh toán...' : 'Tiến hành thanh toán'}
+                    Tiến hành thanh toán
                   </Button>
                 </CardFooter>
               </Card>

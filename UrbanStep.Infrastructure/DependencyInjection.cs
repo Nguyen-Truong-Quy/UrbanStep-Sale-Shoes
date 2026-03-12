@@ -158,6 +158,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetAllCustomers_UC>();
             services.AddScoped<GetCustomerById_UC>();
             services.AddScoped<GetCustomerByUserId_UC>();
+            services.AddScoped<UpdateMyCustomerInfo_UC>();
 
 
             /********************Product**************************/

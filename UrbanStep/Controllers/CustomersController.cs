@@ -13,6 +13,13 @@ namespace UrbanStep.Api.Controllers
     [Authorize]
     public sealed class CustomersController : ControllerBase
     {
+        public sealed class UpdateMyCustomerBody
+        {
+            public string Name { get; set; } = string.Empty;
+            public string Sdt { get; set; } = string.Empty;
+            public string Address { get; set; } = string.Empty;
+        }
+
         // 1) GET ALL: Chỉ Admin mới được xem danh sách
         [HttpGet]
         [Authorize(Roles = "Admin")]
@@ -79,6 +86,27 @@ namespace UrbanStep.Api.Controllers
             }
 
             return Ok(result);
+        }
+
+        [HttpPut("me")]
+        public async Task<IActionResult> UpdateMyInfo(
+            [FromBody] UpdateMyCustomerBody body,
+            [FromServices] UpdateMyCustomerInfo_UC uc,
+            CancellationToken ct)
+        {
+            try
+            {
+                var result = await uc.HandleAsync(body.Name, body.Sdt, body.Address, ct);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
         }
     }
 }
