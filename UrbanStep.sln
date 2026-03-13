@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.14.36518.9
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrbanStep", "UrbanStep\UrbanStep.csproj", "{B42CA30F-CF24-4E0F-A222-508BAC910FA6}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UrbanStep", "UrbanStep\UrbanStep.csproj", "{B42CA30F-CF24-4E0F-A222-508BAC910FA6}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "QuanLyBanGiay", "QuanLyBanGiay", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
@@ -15,13 +15,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Domain", "Domain", "{A9D849
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "API", "API", "{F496B182-E038-4B97-9768-761596AB8CBF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrbanStep.Infrastructure", "UrbanStep.Infrastructure\UrbanStep.Infrastructure.csproj", "{2DEDCD86-8224-4BC8-A366-D9B8FDBB4941}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UrbanStep.Infrastructure", "UrbanStep.Infrastructure\UrbanStep.Infrastructure.csproj", "{2DEDCD86-8224-4BC8-A366-D9B8FDBB4941}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrbanStep.Domain", "UrbanStep.Domain\UrbanStep.Domain.csproj", "{0BC2C49B-AEB0-490A-898B-1252C3E2870B}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UrbanStep.Domain", "UrbanStep.Domain\UrbanStep.Domain.csproj", "{0BC2C49B-AEB0-490A-898B-1252C3E2870B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrbanStep.Application", "UrbanStep.Application\UrbanStep.Application.csproj", "{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrbanStep.Application.Tests", "UrbanStep.Application.Tests\UrbanStep.Application.Tests.csproj", "{AC2D6461-5206-4474-A0C7-72AA63453B06}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UrbanStep.Application", "UrbanStep.Application\UrbanStep.Application.csproj", "{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -81,18 +79,6 @@ Global
 		{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}.Release|x64.Build.0 = Release|Any CPU
 		{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}.Release|x86.ActiveCfg = Release|Any CPU
 		{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}.Release|x86.Build.0 = Release|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Debug|x64.Build.0 = Debug|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Debug|x86.Build.0 = Debug|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Release|Any CPU.Build.0 = Release|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Release|x64.ActiveCfg = Release|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Release|x64.Build.0 = Release|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Release|x86.ActiveCfg = Release|Any CPU
-		{AC2D6461-5206-4474-A0C7-72AA63453B06}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

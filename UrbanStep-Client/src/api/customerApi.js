@@ -25,6 +25,14 @@ const customerApi = {
                 Authorization: `Bearer ${accessToken}`
             }
         });
+    },
+
+    updateMe: async (payload, accessToken) => {
+        return await axios.put('/customers/me', payload, {
+            headers: {
+                Authorization: `Bearer ${accessToken}`
+            }
+        });
     }
 };
 

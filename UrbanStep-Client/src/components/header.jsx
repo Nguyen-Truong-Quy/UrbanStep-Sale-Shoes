@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import {
   AppBar,
   Toolbar,
@@ -45,16 +45,6 @@ export default function Header() {
   const navigate = useNavigate();
   const HEADER_DEBUG = import.meta.env.DEV;
 
-  useEffect(() => {
-    if (!HEADER_DEBUG) return;
-    console.log("[Header] auth changed", {
-      accessToken: !!auth?.accessToken,
-      role: auth?.role || null,
-      user: auth?.user || null,
-      accountId: auth?.accountId || null,
-    });
-  }, [HEADER_DEBUG, auth?.accessToken, auth?.role, auth?.user, auth?.accountId]);
-
   const displayName = useMemo(() => {
     // 1. Nếu chưa có token (chưa đăng nhập) -> Trả về chữ tùy chọn
     if (!auth?.accessToken) return 'Khách hàng';
@@ -82,7 +72,7 @@ export default function Header() {
         <Toolbar disableGutters sx={{ height: 80, display: 'flex', justifyContent: 'space-between', gap: 2 }}>
           
           {/* LIFT SIDE: Logo + Search */}
-<Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, md: 4 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, md: 4 } }}>
             
             {/* Logo Hình Ảnh */}
             <Box

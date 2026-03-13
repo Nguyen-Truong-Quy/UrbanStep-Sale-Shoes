@@ -52,8 +52,8 @@ const useCart = () => {
   const [error, setError] = useState(null);
 
   const cartSummary = useMemo(() => {
-    const selectedItems = (cartItems || []).filter((item) => item.isSelected);
-    const subtotal = selectedItems.reduce((sum, item) => {
+    const selected = (cartItems || []).filter((item) => item.isSelected);
+    const subtotal = selected.reduce((sum, item) => {
       const unitPrice = Number(item.unitPrice) || 0;
       const quantity = Number(item.quantity) || 0;
       return sum + unitPrice * quantity;
@@ -66,6 +66,13 @@ const useCart = () => {
       grandTotal: subtotal
     };
   }, [cartItems]);
+
+  const selectedItems = useMemo(
+    () => (cartItems || []).filter((item) => item.isSelected),
+    [cartItems]
+  );
+
+  const selectedCount = selectedItems.length;
 
   const getAccessToken = useCallback(async () => {
     if (auth?.accessToken) return auth.accessToken;
@@ -85,10 +92,10 @@ const useCart = () => {
     } catch (err) {
       console.error('Loi khi tai gio hang:', err);
       if (err?.response?.status === 401) {
-        setError('Phien dang nhap da het han. Vui long dang nhap lai.');
+        setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         return;
       }
-      setError('Khong the tai gio hang. Vui long thu lai.');
+      setError('Không thể tải giỏ hàng. Vui lòng thử lại sau.');
     } finally {
       setIsLoading(false);
     }
@@ -119,7 +126,7 @@ const useCart = () => {
       const accessToken = await getAccessToken();
       await cartApi.toggleSelect(itemId, accessToken);
     } catch (err) {
-      console.error('Loi khi tick chon:', err);
+      console.error('Lỗi khi tick chọn:', err);
       fetchCart();
     }
   };
@@ -131,7 +138,7 @@ const useCart = () => {
       const accessToken = await getAccessToken();
       await cartApi.removeItem(itemId, accessToken);
     } catch (err) {
-      console.error('Loi khi xoa mon hang:', err);
+      console.error('Lỗi khi xóa món hàng:', err);
       fetchCart();
     }
   };
@@ -143,7 +150,7 @@ const useCart = () => {
       fetchCart();
       return { success: true };
     } catch (err) {
-      console.error('Loi them vao gio:', err);
+      console.error('Lỗi khi thêm vào giỏ:', err);
       return { success: false, error: err };
     }
   };
@@ -155,13 +162,15 @@ const useCart = () => {
       await fetchCart();
       return { success: true, data: response.data };
     } catch (err) {
-      const message = err?.response?.data?.message || 'Thanh toan COD that bai. Vui long thu lai.';
+      const message = err?.response?.data?.message || 'Thanh toán COD thất bại. Vui lòng thử lại.';
       return { success: false, message, error: err };
     }
   };
 
   return {
     cartItems,
+    selectedItems,
+    selectedCount,
     cartSummary,
     isLoading,
     error,
