@@ -1,12 +1,27 @@
 ﻿﻿import React from "react";
 import { Link } from "react-router-dom";
 
-const formatPrice = (value) =>
-  new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(Math.max(0, Number(value) || 0));
+const MILLION = 1_000_000;
+const BILLION = 1_000_000_000;
+
+const formatCompactNumber = (value, maxFractionDigits = 2) =>
+  Number(value)
+    .toFixed(maxFractionDigits)
+    .replace(/\.?0+$/, "");
+
+const formatPrice = (value) => {
+  const safeValue = Math.max(0, Number(value) || 0);
+
+  if (safeValue < MILLION) {
+    return `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(safeValue)} đ`;
+  }
+
+  if (safeValue < BILLION) {
+    return `${formatCompactNumber(safeValue / MILLION)} Triệu`;
+  }
+
+  return `${formatCompactNumber(safeValue / BILLION)} Tỷ`;
+};
 
 export default function HomeProductCard({ product }) {
   if (!product) return null;
@@ -80,20 +95,33 @@ export default function HomeProductCard({ product }) {
 
         <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-zinc-500">{description}</p>
 
-        <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5">
-          <div className="flex flex-col min-w-0">
+        <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5 pt-5">
+          <div className="flex min-w-0 flex-col">
             <span className="mb-0.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400">Price</span>
-            {hasDiscount && (
-              <div className="flex min-h-[18px] items-center gap-1.5">
-                <span className="text-[12px] font-semibold leading-none text-zinc-400 line-through">
-                  {formatPrice(originalPrice)}
-                </span>
-                <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
-                  -{discountPercent}%
-                </span>
-              </div>
-            )}
-            <span className="mt-0.5 whitespace-nowrap text-[1.45rem] font-extrabold leading-none tracking-tight text-zinc-900">
+            <div className="flex h-6 items-center gap-1.5">
+              {hasDiscount ? (
+                <>
+                  <span className="text-[12px] font-semibold leading-none text-zinc-400 line-through">
+                    {formatPrice(originalPrice)}
+                  </span>
+                  <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
+                    -{discountPercent}%
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-[12px] font-semibold leading-none text-zinc-400 line-through">
+                    <span aria-hidden="true" className="invisible">
+                      {formatPrice(originalPrice)}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="invisible rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
+                    -00%
+                  </span>
+                </>
+              )}
+            </div>
+            <span className="mt-0.5 line-clamp-2 max-w-full whitespace-normal break-all text-[1.45rem] font-extrabold leading-tight tracking-tight text-zinc-900">
               {formatPrice(salePrice)}
             </span>
           </div>
