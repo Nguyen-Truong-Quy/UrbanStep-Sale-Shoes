@@ -36,8 +36,8 @@ export default function HomeProductCard({ product }) {
   const imageSrc = product.image || "https://via.placeholder.com/400x300?text=No+Image";
 
   return (
-    <article className="group relative flex w-full flex-col overflow-hidden rounded-[24px] border border-white/70 bg-white shadow-[0_18px_36px_-18px_rgba(75,70,105,0.42),0_8px_16px_-12px_rgba(75,70,105,0.28)] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_24px_42px_-18px_rgba(75,70,105,0.5),0_12px_22px_-12px_rgba(75,70,105,0.35)]">
-      <div className="relative flex h-[260px] w-full items-center justify-center overflow-hidden rounded-t-[24px] bg-gradient-to-br from-[#7B73A6] to-[#4D4669]">
+    <article className="group relative flex w-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_16px_30px_-16px_rgba(15,23,42,0.28),0_8px_14px_-10px_rgba(15,23,42,0.22)] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_22px_36px_-16px_rgba(15,23,42,0.34),0_10px_16px_-10px_rgba(15,23,42,0.26)]">
+      <div className="relative flex h-[250px] w-full items-center justify-center overflow-hidden rounded-t-xl bg-gradient-to-br from-[#7B73A6] to-[#4D4669]">
         <button
           type="button"
           className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-[#786fb2]/80 text-white shadow-lg shadow-black/20 backdrop-blur-md transition-all duration-200 hover:bg-[#877cc5] active:scale-95"
@@ -74,7 +74,7 @@ export default function HomeProductCard({ product }) {
         </Link>
       </div>
 
-      <div className="relative z-20 -mt-5 flex flex-1 flex-col rounded-[24px] bg-white p-5">
+      <div className="relative z-20 flex flex-1 flex-col border-t border-zinc-100 bg-white p-5">
         <Link
           to={`/productdetail?id=${product.id}`}
           className="line-clamp-2 text-[1.2rem] font-extrabold leading-[1.25] tracking-tight text-zinc-900 transition-colors hover:text-[#5A517B]"
@@ -128,7 +128,7 @@ export default function HomeProductCard({ product }) {
 
           <Link
             to={`/productdetail?id=${product.id}`}
-            className="inline-flex h-10 min-w-[118px] items-center justify-center rounded-xl bg-[#5A517B] px-4 text-[0.95rem] font-semibold text-white shadow-md shadow-[#5A517B]/25 transition-all hover:bg-[#463F61] hover:shadow-lg hover:shadow-[#5A517B]/35"
+            className="inline-flex h-10 min-w-[118px] items-center justify-center rounded-lg bg-[#5A517B] px-4 text-[0.95rem] font-semibold text-white shadow-md shadow-[#5A517B]/25 transition-all hover:bg-[#463F61] hover:shadow-lg hover:shadow-[#5A517B]/35"
           >
             Mua hàng
           </Link>

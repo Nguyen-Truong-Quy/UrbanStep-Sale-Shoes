@@ -1,4 +1,4 @@
-namespace UrbanStep.Application.Abstractions.Logging
+﻿namespace UrbanStep.Application.Abstractions.Logging
 {
    
     public interface IAppLogger<T>
@@ -18,7 +18,7 @@ namespace UrbanStep.Application.Abstractions.Logging
     * - Dam bao huong phu thuoc dung theo Clean Architecture:
     *   Application chi biet contract, Infrastructure lo phan implement.
     *
-    * 2) Trước khi thay doi
+    * 2) TrÆ°á»›c khi thay doi
     * - Nhieu use case chua co logging hoac log khong dong nhat.
     * - Controller bat loi bang try/catch lap lai o nhieu noi.
     *
@@ -46,7 +46,7 @@ namespace UrbanStep.Application.Abstractions.Logging
     *   + PermanentDeleteProduct_UC
     * - Module Order:
     *   + GetOrderDetailsUc
-    *   + UpdateOrderStatusUc
+    *   + UpdateOrderStatus_UC
     *   + CancelOrderUC
     *   + GetOrdersUc
     *

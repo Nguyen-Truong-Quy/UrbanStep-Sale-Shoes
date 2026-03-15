@@ -7,7 +7,7 @@ using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder
 {
-    public class GetOrdersQuery
+    public class GetOrdersQueryDTO
     {
         public int Page { get; set; } = 1;       // 1-based
         public int PageSize { get; set; } = 20;  // default
@@ -20,3 +20,4 @@ namespace UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder
         public DateTime? To { get; set; }
     }
 }
+

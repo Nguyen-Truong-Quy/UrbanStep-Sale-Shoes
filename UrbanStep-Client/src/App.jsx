@@ -1,35 +1,31 @@
 ﻿import React from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { AuthProvider } from './Context/AuthProvider';
+import { AuthProvider } from './Context/AuthProvider'; 
+import NotificationCenter from './components/notification/NotificationCenter';
 
-// Auth
+// Auth & Layout
 import LoginPage from './pages/Auth/LoginPage';
-import CustomerHome from './pages/Customer/Home';
-import CustomerProductDetail from './pages/Customer/ProductDetail';
-
-// Account
-import CustomerManagement from './pages/Admin/Account/CustomerManagement';
-
-// Dashboard
-import AdminDashboard from './pages/Admin/Dashbroad/AdminDashboard';
 import PersistLogin from './components/PersistLogin';
 import RequireRole from './components/RequireRole';
 
-// Product
-import ProductVariantPage from './pages/Admin/Product/ProductVariantPage';
-import VariantImagesPage from './pages/Admin/Product/VariantImagesPage';
-import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
-import VariantOptionValuesPage from './pages/Admin/Product/variant-option-values/VariantOptionValuesPage';
-import ProductDetailsPage from './pages/Admin/Product/ProductDetailsPage';
-
-// Customer
+// Customer Pages
 import Home from './pages/Customer/Home';
+import CustomerProductDetail from './pages/Customer/ProductDetail';
 import Cart from './pages/Customer/Cart';
 import CheckoutConfirm from './pages/Customer/CheckoutConfirm';
 import CheckoutSuccess from './pages/Customer/CheckoutSuccess';
 import CheckoutFailure from './pages/Customer/CheckoutFailure';
 import MyOrders from './pages/Customer/MyOrders';
+
+// Admin Pages
+import AdminDashboard from './pages/Admin/Dashbroad/AdminDashboard';
+import CustomerManagement from './pages/Admin/Account/CustomerManagement';
+import ProductVariantPage from './pages/Admin/Product/ProductVariantPage';
+import VariantImagesPage from './pages/Admin/Product/VariantImagesPage';
+import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
+import VariantOptionValuesPage from './pages/Admin/Product/variant-option-values/VariantOptionValuesPage';
+import ProductDetailsPage from './pages/Admin/Product/ProductDetailsPage';
 
 // Error pages
 import ServerError from './pages/Error/ServerError';
@@ -43,25 +39,29 @@ const AppRoutes = () => {
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
+        {/* Public Routes */}
         <Route path="/" element={<LoginPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/browse" element={<CustomerHome />} />
-        <Route path="/productdetail" element={<CustomerProductDetail />} />
-
+        <Route path="/browse" element={<Home />} />
+        
+        {/* Error Routes */}
         <Route path="/unauthorized" element={<Unauthorized />} />
         <Route path="/forbidden" element={<Forbidden />} />
         <Route path="/server-error" element={<ServerError />} />
 
+        {/* Protected Routes (Yêu cầu duy trì đăng nhập) */}
         <Route element={<PersistLogin />}>
-          {/* Customer routes */}
+          
+          {/* Customer Routes */}
           <Route path="/home" element={<Home />} />
+          <Route path="/productdetail" element={<CustomerProductDetail />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout/confirm" element={<CheckoutConfirm />} />
           <Route path="/order" element={<MyOrders />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/checkout/failure" element={<CheckoutFailure />} />
 
-          {/* Admin-only routes */}
+          {/* Admin Routes (Yêu cầu quyền Admin) */}
           <Route element={<RequireRole allowedRoles={['Admin']} />}>
             <Route path="/admin-dashboard" element={<AdminDashboard />} />
             <Route path="/product-variants" element={<ProductVariantPage />} />
@@ -73,6 +73,7 @@ const AppRoutes = () => {
           </Route>
         </Route>
 
+        {/* Catch All */}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </AnimatePresence>
@@ -84,6 +85,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
+        <NotificationCenter />
       </AuthProvider>
     </BrowserRouter>
   );

@@ -1,8 +1,8 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace UrbanStep.Application.UseCaseDTO.OrderDTO.Commands
 {
-    public sealed class AddOrderItemCommandBody
+    public sealed class AddOrderItemCommandBodyDTO
     {
         public long? ProductId { get; set; }
 
@@ -33,3 +33,4 @@ namespace UrbanStep.Application.UseCaseDTO.OrderDTO.Commands
         public string? ImageUrl { get; set; }
     }
 }
+

@@ -33,10 +33,13 @@ using UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.UpdateToCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Application.Usecase.Category_UC;
+using UrbanStep.Application.UseCase.Customer_UC;
+using UrbanStep.Application.UseCase.Customer_UC.Loyalty;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Notification_UC;
 using UrbanStep.Application.Usecase.Notification_UC.EventHandlers;
+using UrbanStep.Application.UseCase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.Concrete_states;
@@ -53,7 +56,7 @@ using UrbanStep.Application.UseCaseDTO.EmailDTO;
 using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
 using UrbanStep.Infrastructure.AI;
 using UrbanStep.Infrastructure.Logging;
-using UrbanStep.Infrastructure.OrderCommandHistory;
+using UrbanStep.Infrastructure.Orders.History;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Events;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
@@ -155,10 +158,13 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteRole_UC>();
 
             //Customer
+            services.AddScoped<CustomerLoyaltyPolicy>();
             services.AddScoped<GetAllCustomers_UC>();
             services.AddScoped<GetCustomerById_UC>();
             services.AddScoped<GetCustomerByUserId_UC>();
             services.AddScoped<UpdateMyCustomerInfo_UC>();
+            services.AddScoped<GetMyLoyaltySummary_UC>();
+            services.AddScoped<BackfillCustomerLoyalty_UC>();
 
 
             /********************Product**************************/
@@ -232,7 +238,7 @@ namespace UrbanStep.Infrastructure
             //Order
             services.AddScoped<CheckoutCodUc>();
             services.AddScoped<GetOrderDetailsUc>();
-            services.AddScoped<UpdateOrderStatusUc>();
+            services.AddScoped<UpdateOrderStatus_UC>();
             services.AddScoped<CancelOrderUC>();
             services.AddScoped<GetOrdersUc>();
             services.AddScoped<GetMyOrdersUc>();
@@ -276,3 +282,4 @@ namespace UrbanStep.Infrastructure
  * dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
  * dotnet ef migrations remove -p UrbanStep.Infrastructure -s UrbanStep
  */
+

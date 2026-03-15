@@ -15,19 +15,11 @@ export default function CategoryPage() {
   const [form, setForm] = useState({ id: null, name: "" });
   const [query, setQuery] = useState("");
   const [uiError, setUiError] = useState("");
-  const [uiMessage, setUiMessage] = useState("");
   const normalizeName = (value) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
   useEffect(() => {
     refresh();
   }, [refresh]);
-
-  const stats = useMemo(() => {
-    const total = categories.length;
-    const active = categories.filter((c) => (c.name || "").trim().length > 0).length;
-    const emptyName = total - active;
-    return { total, active, emptyName };
-  }, [categories]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -38,34 +30,30 @@ export default function CategoryPage() {
   const resetForm = () => {
     setForm({ id: null, name: "" });
     setUiError("");
-    setUiMessage("");
   };
 
   const handleEdit = (cat) => {
     setForm({ id: cat.id, name: cat.name || "" });
     setUiError("");
-    setUiMessage("");
   };
 
   const handleDeleteClick = async (id) => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa Danh mục này không?")) return;
+    if (!window.confirm("Ban co chac chan muon xoa Danh muc nay khong?")) return;
 
     const ok = await deleteCategory(id);
     if (ok) {
-      setUiMessage("Đã xóa Danh mục thành công.");
       if (form.id === id) resetForm();
     } else {
-      setUiError("Xóa thất bại.");
+      setUiError("Xoa that bai.");
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setUiError("");
-    setUiMessage("");
 
     if (!form.name.trim()) {
-      setUiError("Tên danh mục là bắt buộc.");
+      setUiError("Ten danh muc la bat buoc.");
       return;
     }
 
@@ -85,14 +73,12 @@ export default function CategoryPage() {
 
     if (form.id) {
       ok = await updateCategory(form.id, payload);
-      if (ok) setUiMessage("Cập nhật thành công!");
     } else {
       ok = await createCategory(payload);
-      if (ok) setUiMessage("Tạo mới thành công!");
     }
 
     if (ok) resetForm();
-    if (!ok && !uiError) setUiError("Thao tác thất bại.");
+    if (!ok && !uiError) setUiError("Thao tac that bai.");
   };
 
   return (
@@ -102,20 +88,19 @@ export default function CategoryPage() {
       )}
 
       <div className="mx-auto max-w-5xl space-y-6">
-        {/* --- Header (giống RolesPage) --- */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">
               Catalog Management
             </p>
-            <h1 className="text-2xl font-bold text-slate-900">Quản lý Danh mục</h1>
-            <p className="text-sm text-slate-600">Thiết lập các danh mục sản phẩm.</p>
+            <h1 className="text-2xl font-bold text-slate-900">Quan ly Danh muc</h1>
+            <p className="text-sm text-slate-600">Thiet lap cac danh muc san pham.</p>
           </div>
 
           <div className="flex items-center gap-3">
             <input
               type="text"
-              placeholder="Tìm tên danh mục..."
+              placeholder="Tim ten danh muc..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="w-64 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 shadow-sm"
@@ -123,21 +108,19 @@ export default function CategoryPage() {
           </div>
         </div>
 
-        {/* --- Main Content Grid (giống RolesPage) --- */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* --- Cột Trái: Form --- */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden sticky top-6">
               <div className="px-5 py-4 border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-white">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-indigo-100 rounded-lg">
-                    <span className="text-indigo-600 text-lg">📦</span>
+                    <span className="text-indigo-600 text-lg">--</span>
                   </div>
                   <div>
                     <h2 className="text-lg font-semibold text-gray-900">
-                      {form.id ? "Cập nhật Danh mục" : "Thêm Danh mục mới"}
+                      {form.id ? "Cap nhat Danh muc" : "Them Danh muc moi"}
                     </h2>
-                    <p className="text-xs text-gray-500">Nhập thông tin bên dưới</p>
+                    <p className="text-xs text-gray-500">Nhap thong tin ben duoi</p>
                   </div>
                 </div>
               </div>
@@ -147,16 +130,11 @@ export default function CategoryPage() {
                   {uiError || apiError}
                 </div>
               )}
-              {uiMessage && (
-                <div className="mx-5 mt-4 rounded-md bg-emerald-50 p-3 border border-emerald-200 text-emerald-700 text-sm">
-                  {uiMessage}
-                </div>
-              )}
 
               <form onSubmit={handleSubmit} className="p-5 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Tên danh mục
+                    Ten danh muc
                   </label>
                   <input
                     value={form.name}
@@ -174,7 +152,7 @@ export default function CategoryPage() {
                       onClick={resetForm}
                       className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none transition-colors"
                     >
-                      Hủy
+                      Huy
                     </button>
                   )}
                   <button
@@ -182,20 +160,19 @@ export default function CategoryPage() {
                     disabled={loading}
                     className="inline-flex items-center px-6 py-2 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors shadow-sm disabled:opacity-50"
                   >
-                    {loading ? "Đang lưu..." : form.id ? "Lưu thay đổi" : "Lưu Danh mục"}
+                    {loading ? "Dang luu..." : form.id ? "Luu thay doi" : "Luu Danh muc"}
                   </button>
                 </div>
               </form>
             </div>
           </div>
 
-          {/* --- Cột Phải: Table --- */}
           <div className="lg:col-span-2">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden min-h-[400px]">
               <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900">Danh sách Danh mục</h3>
-                  <p className="text-sm text-gray-500">Tổng cộng {filtered.length} danh mục</p>
+                  <h3 className="text-lg font-semibold text-gray-900">Danh sach Danh muc</h3>
+                  <p className="text-sm text-gray-500">Tong cong {filtered.length} danh muc</p>
                 </div>
               </div>
 
@@ -204,15 +181,15 @@ export default function CategoryPage() {
                   <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-3">ID</th>
-                      <th className="px-4 py-3">Tên danh mục</th>
-                      <th className="px-4 py-3 text-right">Hành động</th>
+                      <th className="px-4 py-3">Ten danh muc</th>
+                      <th className="px-4 py-3 text-right">Hanh dong</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700">
                     {loading && categories.length === 0 && (
                       <tr>
                         <td colSpan="3" className="px-4 py-8 text-center text-indigo-500">
-                          ⏳ Đang tải dữ liệu...
+                          Dang tai du lieu...
                         </td>
                       </tr>
                     )}
@@ -230,13 +207,13 @@ export default function CategoryPage() {
                             onClick={() => handleEdit(cat)}
                             className="inline-flex items-center px-3 py-1.5 rounded-lg border border-indigo-200 text-indigo-700 text-xs font-semibold hover:bg-indigo-50 transition"
                           >
-                            Sửa
+                            Sua
                           </button>
                           <button
                             onClick={() => handleDeleteClick(cat.id)}
                             className="inline-flex items-center px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 transition"
                           >
-                            Xóa
+                            Xoa
                           </button>
                         </td>
                       </tr>
@@ -246,8 +223,8 @@ export default function CategoryPage() {
                       <tr>
                         <td colSpan="3" className="px-4 py-12 text-center text-slate-500">
                           <div className="flex flex-col items-center">
-                            <span className="text-4xl mb-2">📭</span>
-                            <p>Không tìm thấy Danh mục nào.</p>
+                            <span className="text-4xl mb-2">---</span>
+                            <p>Khong tim thay Danh muc nao.</p>
                           </div>
                         </td>
                       </tr>

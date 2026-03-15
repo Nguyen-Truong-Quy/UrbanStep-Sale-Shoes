@@ -1,4 +1,4 @@
-using UrbanStep.Application.Abstractions.Events;
+﻿using UrbanStep.Application.Abstractions.Events;
 using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Events;
 using UrbanStep.Application.Interface.Common;
@@ -29,7 +29,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
         }
 
         public async Task ExecuteAsync(
-            CancelOrderRequest req,
+            CancelOrderRequestDTO req,
             ActorRole actorRole,
             CancellationToken ct = default)
         {
@@ -115,3 +115,4 @@ namespace UrbanStep.Application.Usecase.Order_UC
         }
     }
 }
+
