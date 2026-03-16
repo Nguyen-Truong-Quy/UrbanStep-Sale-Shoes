@@ -1,7 +1,8 @@
-﻿import React from "react";
+import React from "react";
 import Header from "../../components/header";
 import Footer from "../../components/Footer";
-import { motion, AnimatePresence } from "framer-motion"; // IMPORT FRAMER MOTION
+import { motion, AnimatePresence } from "framer-motion"; 
+import NotifyMessage from "../../components/notification/NotifyMessage";
 
 // IMPORT SHADCN COMPONENTS
 import { Button } from "@/components/ui/button";
@@ -28,22 +29,15 @@ const Motion_div = motion.div;
 const MIN_QTY = 1;
 const MAX_QTY = 3;
 
-// ĐỊNH NGHĨA CÁC HIỆU ỨNG ANIMATION CHUẨN (150-200ms, ease-out)
+// ANIMATION CHUẨN (150-200ms, ease-out)
 const staggerContainer = {
   hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 } // Các khối xuất hiện cách nhau 0.1s
-  }
+  show: { opacity: 1, transition: { staggerChildren: 0.1 } }
 };
 
 const slideUpItem = {
   hidden: { opacity: 0, y: 15 },
-  show: { 
-    opacity: 1, 
-    y: 0, 
-    transition: { duration: 0.25, ease: "easeOut" } 
-  }
+  show: { opacity: 1, y: 0, transition: { duration: 0.25, ease: "easeOut" } }
 };
 
 export default function CustomerProductDetail() {
@@ -53,13 +47,12 @@ export default function CustomerProductDetail() {
     variantStock, optionGroups, selectedByGroup, activeVariantOptionValueIds,
     finalPrice, oldPrice, savingsAmount, hasRankDiscount, rankMeta,
     images, activeImage, quantity, screenError, notice, canBuy,
-    setActiveVariant, setActiveImage, handleSelectOption, updateQty,
+    setNotice, setScreenError,setActiveVariant, setActiveImage, handleSelectOption, updateQty,
     handleAddToCart, handleBuyNow, resolveImageUrl
   } = useProductDetailLogic(); 
 
-  // Skeleton Loading subtle
   if (productsLoading) return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50">
+    <div className="flex min-h-screen items-center justify-center bg-gray-50">
       <div className="flex flex-col items-center gap-4 text-gray-400">
         <svg className="w-8 h-8 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -70,13 +63,24 @@ export default function CustomerProductDetail() {
     </div>
   );
   
-  if (!product) return <div className="flex items-center justify-center min-h-screen text-gray-500 bg-gray-50">Không tìm thấy sản phẩm.</div>;
+  if (!product) return <div className="flex min-h-screen items-center justify-center text-gray-500 bg-gray-50">Không tìm thấy sản phẩm.</div>;
 
   return (
     <div className="min-h-screen text-gray-900 bg-gray-50">
       <Header />
+      <NotifyMessage
+        message={notice}
+        type="success"
+        onShown={() => setNotice("")}
+        dedupeKey={`notice:${notice}`}
+      />
+      <NotifyMessage
+        message={screenError}
+        type="error"
+        onShown={() => setScreenError("")}
+        dedupeKey={`screen-error:${screenError}`}
+      />
 
-      {/* SỬ DỤNG MOTION.MAIN ĐỂ BỌC HIỆU ỨNG TOÀN TRANG */}
       <motion.main 
         variants={staggerContainer}
         initial="hidden"
@@ -91,24 +95,19 @@ export default function CustomerProductDetail() {
           <span className="text-gray-900">{productName}</span>
         </motion.nav>
 
-        {screenError && <motion.div variants={slideUpItem} className="px-4 py-3 mb-6 text-sm font-medium text-red-700 border border-red-200 rounded-lg shadow-sm bg-red-50">{screenError}</motion.div>}
-        {notice && <motion.div variants={slideUpItem} className="px-4 py-3 mb-6 text-sm font-medium text-green-700 border border-green-200 rounded-lg shadow-sm bg-green-50">{notice}</motion.div>}
-
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           
-          {/* CỘT 1: HÌNH ẢNH SẢN PHẨM */}
           <motion.section variants={slideUpItem} className="space-y-4 lg:col-span-4">
             <div className="overflow-hidden bg-white border border-gray-200 shadow-sm rounded-xl">
               <div className="relative flex items-center justify-center p-6 aspect-square bg-gray-50 group">
-                <Button variant="outline" size="icon" className="absolute right-4 top-4 z-10 rounded-lg text-gray-500 shadow-sm transition-all duration-200 ease-out hover:border-red-200 hover:bg-red-50 hover:text-red-500 active:scale-[0.98]">
+                <Button variant="outline" size="icon" className="absolute z-10 text-gray-500 transition-all duration-200 ease-out bg-white border-gray-200 shadow-sm right-4 top-4 rounded-xl hover:border-red-200 hover:bg-red-50 hover:text-red-500 active:scale-[0.98]">
                   <FavoriteBorderIcon fontSize="small" />
                 </Button>
                 
-                {/* HIỆU ỨNG CROSSFADE KHI ĐỔI ẢNH BẰNG ANIMATE PRESENCE */}
                 <AnimatePresence mode="wait">
                   {activeImage ? (
                     <motion.img 
-                      key={activeImage?.id} // Key đổi sẽ kích hoạt hiệu ứng
+                      key={activeImage?.id}
                       initial={{ opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 1.02 }}
@@ -139,7 +138,6 @@ export default function CustomerProductDetail() {
             </div>
           </motion.section>
 
-          {/* CỘT 2: THÔNG TIN SẢN PHẨM & TÙY CHỌN */}
           <motion.section variants={slideUpItem} className="space-y-6 lg:col-span-5">
             <div className="p-6 transition-all duration-200 bg-white border border-gray-200 shadow-sm rounded-xl hover:shadow-md">
               <h1 className="text-2xl font-bold leading-tight text-gray-900">{productName}</h1>
@@ -234,10 +232,8 @@ export default function CustomerProductDetail() {
             </div>
           </motion.section>
 
-          {/* CỘT 3: TÍNH TIỀN & MUA HÀNG */}
           <motion.aside variants={slideUpItem} className="lg:col-span-3">
             <div className="sticky p-6 transition-all duration-200 ease-out bg-white border border-gray-200 shadow-sm top-24 rounded-xl hover:shadow-md">
-              {/* KHỐI FEEDBACK ANIMATION - ĐỔI MÀU NỀN KHI THAY ĐỔI */}
               <AnimatePresence mode="wait">
                 <Motion_div
                   key={activeVariantName}
@@ -316,7 +312,7 @@ export default function CustomerProductDetail() {
                   variant="outline"
                   onClick={handleBuyNow} 
                   disabled={!canBuy} 
-                  className="w-full gap-2 border-gray-200 font-semibold text-gray-900 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
+                  className="w-full gap-2 font-semibold text-gray-900 transition-all duration-200 ease-out bg-white border-gray-200 hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
                 >
                   <ShoppingBagIcon fontSize="small" /> Mua ngay
                 </Button>

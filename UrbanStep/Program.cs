@@ -9,11 +9,13 @@ using UrbanStep.Application.UseCaseDTO.EmailDTO;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
+using UrbanStep.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddSwaggerGen(option =>
 {
@@ -114,13 +116,14 @@ app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     try
     {
         await db.Database.MigrateAsync();
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"Migration error: {ex.Message}");
+        logger.LogError(ex, "Database migration failed.");
     }
 }
 

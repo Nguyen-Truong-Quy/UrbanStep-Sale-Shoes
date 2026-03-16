@@ -1,12 +1,27 @@
-﻿import React from "react";
+﻿﻿import React from "react";
 import { Link } from "react-router-dom";
 
-const formatPrice = (value) =>
-  new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(Math.max(0, Number(value) || 0));
+const MILLION = 1_000_000;
+const BILLION = 1_000_000_000;
+
+const formatCompactNumber = (value, maxFractionDigits = 2) =>
+  Number(value)
+    .toFixed(maxFractionDigits)
+    .replace(/\.?0+$/, "");
+
+const formatPrice = (value) => {
+  const safeValue = Math.max(0, Number(value) || 0);
+
+  if (safeValue < MILLION) {
+    return `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(safeValue)} đ`;
+  }
+
+  if (safeValue < BILLION) {
+    return `${formatCompactNumber(safeValue / MILLION)} Triệu`;
+  }
+
+  return `${formatCompactNumber(safeValue / BILLION)} Tỷ`;
+};
 
 export default function HomeProductCard({ product }) {
   if (!product) return null;
@@ -21,8 +36,8 @@ export default function HomeProductCard({ product }) {
   const imageSrc = product.image || "https://via.placeholder.com/400x300?text=No+Image";
 
   return (
-    <article className="group relative flex w-full flex-col overflow-hidden rounded-[24px] border border-white/70 bg-white shadow-[0_18px_36px_-18px_rgba(75,70,105,0.42),0_8px_16px_-12px_rgba(75,70,105,0.28)] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_24px_42px_-18px_rgba(75,70,105,0.5),0_12px_22px_-12px_rgba(75,70,105,0.35)]">
-      <div className="relative flex h-[260px] w-full items-center justify-center overflow-hidden rounded-t-[24px] bg-gradient-to-br from-[#7B73A6] to-[#4D4669]">
+    <article className="group relative flex w-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_16px_30px_-16px_rgba(15,23,42,0.28),0_8px_14px_-10px_rgba(15,23,42,0.22)] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_22px_36px_-16px_rgba(15,23,42,0.34),0_10px_16px_-10px_rgba(15,23,42,0.26)]">
+      <div className="relative flex h-[250px] w-full items-center justify-center overflow-hidden rounded-t-xl bg-gradient-to-br from-[#7B73A6] to-[#4D4669]">
         <button
           type="button"
           className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-[#786fb2]/80 text-white shadow-lg shadow-black/20 backdrop-blur-md transition-all duration-200 hover:bg-[#877cc5] active:scale-95"
@@ -34,7 +49,7 @@ export default function HomeProductCard({ product }) {
             viewBox="0 0 24 24"
             strokeWidth={2.25}
             stroke="currentColor"
-            className="h-5 w-5"
+            className="w-5 h-5"
           >
             <path
               strokeLinecap="round"
@@ -51,7 +66,7 @@ export default function HomeProductCard({ product }) {
           <img
             src={imageSrc}
             alt={product.displayName || "Product"}
-            className="h-full w-full object-contain drop-shadow-2xl"
+            className="object-contain w-full h-full drop-shadow-2xl"
             onError={(event) => {
               event.currentTarget.src = "https://via.placeholder.com/400x300?text=No+Image";
             }}
@@ -59,7 +74,7 @@ export default function HomeProductCard({ product }) {
         </Link>
       </div>
 
-      <div className="relative z-20 -mt-5 flex flex-1 flex-col rounded-[24px] bg-white p-5">
+      <div className="relative z-20 flex flex-1 flex-col border-t border-zinc-100 bg-white p-5">
         <Link
           to={`/productdetail?id=${product.id}`}
           className="line-clamp-2 text-[1.2rem] font-extrabold leading-[1.25] tracking-tight text-zinc-900 transition-colors hover:text-[#5A517B]"
@@ -80,27 +95,40 @@ export default function HomeProductCard({ product }) {
 
         <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-zinc-500">{description}</p>
 
-        <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5">
+        <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5 pt-5">
           <div className="flex min-w-0 flex-col">
             <span className="mb-0.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400">Price</span>
-            {hasDiscount && (
-              <div className="flex min-h-[18px] items-center gap-1.5">
-                <span className="text-[12px] font-semibold leading-none text-zinc-400 line-through">
-                  {formatPrice(originalPrice)}
-                </span>
-                <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
-                  -{discountPercent}%
-                </span>
-              </div>
-            )}
-            <span className="mt-0.5 whitespace-nowrap text-[1.45rem] font-extrabold leading-none tracking-tight text-zinc-900">
+            <div className="flex h-6 items-center gap-1.5">
+              {hasDiscount ? (
+                <>
+                  <span className="text-[12px] font-semibold leading-none text-zinc-400 line-through">
+                    {formatPrice(originalPrice)}
+                  </span>
+                  <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
+                    -{discountPercent}%
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-[12px] font-semibold leading-none text-zinc-400 line-through">
+                    <span aria-hidden="true" className="invisible">
+                      {formatPrice(originalPrice)}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="invisible rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
+                    -00%
+                  </span>
+                </>
+              )}
+            </div>
+            <span className="mt-0.5 line-clamp-2 max-w-full whitespace-normal break-all text-[1.45rem] font-extrabold leading-tight tracking-tight text-zinc-900">
               {formatPrice(salePrice)}
             </span>
           </div>
 
           <Link
             to={`/productdetail?id=${product.id}`}
-            className="inline-flex h-10 min-w-[118px] items-center justify-center rounded-xl bg-[#5A517B] px-4 text-[0.95rem] font-semibold text-white shadow-md shadow-[#5A517B]/25 transition-all hover:bg-[#463F61] hover:shadow-lg hover:shadow-[#5A517B]/35"
+            className="inline-flex h-10 min-w-[118px] items-center justify-center rounded-lg bg-[#5A517B] px-4 text-[0.95rem] font-semibold text-white shadow-md shadow-[#5A517B]/25 transition-all hover:bg-[#463F61] hover:shadow-lg hover:shadow-[#5A517B]/35"
           >
             Mua hàng
           </Link>

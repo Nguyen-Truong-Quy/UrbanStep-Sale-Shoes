@@ -41,6 +41,10 @@ namespace UrbanStep.Domain.Entity.E_Order
               string optionSummary,
               string imageUrl)
         {
+            if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be > 0.");
+            if (unitPrice < 0) throw new ArgumentOutOfRangeException(nameof(unitPrice), "UnitPrice must be >= 0.");
+            if (discount < 0) throw new ArgumentOutOfRangeException(nameof(discount), "Discount must be >= 0.");
+
             return new OrderDetail
             {
                 OrderID = orderId,
@@ -54,6 +58,18 @@ namespace UrbanStep.Domain.Entity.E_Order
                 OptionSummary = optionSummary,
                 ImageUrl = imageUrl
             };
+        }
+
+        public void IncreaseQuantity(int quantity)
+        {
+            if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be > 0.");
+            Quantity += quantity;
+        }
+
+        public void SetQuantity(int quantity)
+        {
+            if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be > 0.");
+            Quantity = quantity;
         }
     }
 }

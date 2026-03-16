@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
-using UrbanStep.Domain.Entity.E_Order;
+﻿using UrbanStep.Domain.Entity.E_Order;
 using UrbanStep.Domain.Entity.EAccount;
 
 namespace UrbanStep.Domain.Entity.ECustomer
@@ -30,6 +29,7 @@ namespace UrbanStep.Domain.Entity.ECustomer
         public Account Account { get; set; } = default!;
 
         public CustomerRank Rank { get; set; } = CustomerRank.Standard;
+        public int MemberPoint { get; set; } = 0;
 
         //1 customer có N order : 1-N
         public ICollection<Order> Orders { get; set; } = new List<Order>();

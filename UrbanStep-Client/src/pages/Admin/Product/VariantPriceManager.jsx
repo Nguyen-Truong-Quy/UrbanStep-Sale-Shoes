@@ -1,5 +1,5 @@
-﻿import React, { useEffect, useState, forwardRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState, forwardRef } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { NumericFormat } from "react-number-format";
 import {
   Button,
@@ -35,6 +35,7 @@ import {
 
 import Sidebar from "../../../components/Sidebar";
 import useVariantPrices from "../../../hooks/useVariantPrices";
+import notify from "../../../utils/notify";
 
 const RANK_PREVIEW = [
   { value: 0, label: "Standard", color: "text-slate-700", bg: "bg-slate-50 border-slate-200" },
@@ -42,6 +43,11 @@ const RANK_PREVIEW = [
   { value: 2, label: "Gold", color: "text-amber-700", bg: "bg-amber-50 border-amber-200" },
   { value: 3, label: "Diamond", color: "text-fuchsia-700", bg: "bg-fuchsia-50 border-fuchsia-200" },
 ];
+
+const parsePositiveInt = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+};
 
 const NumericFormatCustom = forwardRef(function NumericFormatCustom(props, ref) {
   const { onChange, ...other } = props;
@@ -65,8 +71,24 @@ const NumericFormatCustom = forwardRef(function NumericFormatCustom(props, ref) 
 });
 
 const VariantPriceManager = () => {
-  const { variantId } = useParams();
+  const { variantId: routeVariantId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const guardNotifiedRef = useRef(false);
+
+  const numericVariantId = useMemo(() => parsePositiveInt(routeVariantId), [routeVariantId]);
+  const from = searchParams.get("from");
+  const optionalValueId = useMemo(
+    () => parsePositiveInt(searchParams.get("optionalValueId")),
+    [searchParams]
+  );
+  const isValidContext = numericVariantId > 0 && optionalValueId > 0 && from === "option-values";
+  const contextQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("from", "option-values");
+    params.set("optionalValueId", String(optionalValueId));
+    return params.toString();
+  }, [optionalValueId]);
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("products");
@@ -83,7 +105,7 @@ const VariantPriceManager = () => {
   } = useVariantPrices();
 
   const [formData, setFormData] = useState({
-    variantId: parseInt(variantId, 10),
+    variantId: numericVariantId,
     currency: "VND",
     price: 0,
     discountPrice: 0,
@@ -98,10 +120,24 @@ const VariantPriceManager = () => {
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
-    if (variantId) {
-      fetchPriceHistory(variantId);
+    if (isValidContext) return;
+    if (guardNotifiedRef.current) return;
+
+    guardNotifiedRef.current = true;
+    notify.failed("Chi duoc vao trang gia tu danh sach OptionValue.");
+
+    if (numericVariantId > 0) {
+      navigate(`/variants/${numericVariantId}/option-values`, { replace: true });
+      return;
     }
-  }, [variantId, fetchPriceHistory]);
+
+    navigate("/product-variants", { replace: true });
+  }, [isValidContext, navigate, numericVariantId]);
+
+  useEffect(() => {
+    if (!isValidContext || numericVariantId <= 0) return;
+    fetchPriceHistory(numericVariantId);
+  }, [fetchPriceHistory, isValidContext, numericVariantId]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -132,22 +168,21 @@ const VariantPriceManager = () => {
     return date ? date.toISOString() : null;
   };
 
-  const normalizeRange = (from, to) => {
+  const normalizeRange = (fromValue, toValue) => {
     const MIN_DATE = new Date("1970-01-01T00:00:00.000Z");
     const MAX_DATE = new Date("9999-12-31T23:59:59.999Z");
     return {
-      start: toDateSafe(from) || MIN_DATE,
-      end: toDateSafe(to) || MAX_DATE,
+      start: toDateSafe(fromValue) || MIN_DATE,
+      end: toDateSafe(toValue) || MAX_DATE,
     };
   };
 
   const isRangeOverlap = (left, right) => {
-    // [start, end): cho phép mốc kết thúc trùng mốc bắt đầu của mốc tiếp theo.
     return left.start.getTime() < right.end.getTime() && right.start.getTime() < left.end.getTime();
   };
 
-  const findOverlappedPriceConfig = (from, to) => {
-    const incoming = normalizeRange(from, to);
+  const findOverlappedPriceConfig = (fromValue, toValue) => {
+    const incoming = normalizeRange(fromValue, toValue);
     return (
       (priceHistory || []).find((row) => {
         if (Number(row.status) === 0) return false;
@@ -158,9 +193,9 @@ const VariantPriceManager = () => {
   };
 
   const formatDateDisplay = (dateString) => {
-    if (!dateString) return "Không giới hạn";
+    if (!dateString) return "Khong gioi han";
     const date = new Date(dateString);
-    if (Number.isNaN(date.getTime())) return "Không hợp lệ";
+    if (Number.isNaN(date.getTime())) return "Khong hop le";
     return new Intl.DateTimeFormat("vi-VN", {
       day: "2-digit",
       month: "2-digit",
@@ -174,33 +209,33 @@ const VariantPriceManager = () => {
     return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount || 0);
   };
 
-  const getPriceStatus = (from, to, statusDB) => {
+  const getPriceStatus = (fromValue, toValue, statusDB) => {
     if (Number(statusDB) !== 0) {
-      return { label: "Đã hủy", bg: "bg-gray-100 text-gray-500 border-gray-200" };
+      return { label: "Da huy", bg: "bg-gray-100 text-gray-500 border-gray-200" };
     }
 
     const now = new Date();
-    const start = from ? new Date(from) : new Date("1970-01-01");
-    const end = to ? new Date(to) : new Date("2099-12-31");
+    const start = fromValue ? new Date(fromValue) : new Date("1970-01-01");
+    const end = toValue ? new Date(toValue) : new Date("2099-12-31");
 
     if (now < start) {
-      return { label: "Sắp diễn ra", bg: "bg-amber-50 text-amber-700 border border-amber-200" };
+      return { label: "Sap dien ra", bg: "bg-amber-50 text-amber-700 border border-amber-200" };
     }
     if (now >= start && now <= end) {
-      return { label: "Đang áp dụng", bg: "bg-green-50 text-green-700 border border-green-200" };
+      return { label: "Dang ap dung", bg: "bg-green-50 text-green-700 border border-green-200" };
     }
-    return { label: "Đã kết thúc", bg: "bg-red-50 text-red-700 border border-red-200" };
+    return { label: "Da ket thuc", bg: "bg-red-50 text-red-700 border border-red-200" };
   };
 
   const handleSubmitSafe = async () => {
     const newErrors = {};
 
     if (Number(formData.price) <= 0) {
-      newErrors.price = "Giá gốc phải lớn hơn 0.";
+      newErrors.price = "Gia goc phai lon hon 0.";
     }
 
     if (Number(formData.discountPrice) > Number(formData.price)) {
-      newErrors.discountPrice = "Giảm giá không được lớn hơn giá gốc.";
+      newErrors.discountPrice = "Giam gia khong duoc lon hon gia goc.";
     }
 
     let finalValidFrom = formData.validFrom;
@@ -220,10 +255,10 @@ const VariantPriceManager = () => {
     const startDate = toDateSafe(finalValidFrom);
     const endDate = toDateSafe(finalValidTo);
 
-    if (!startDate) newErrors.validFrom = "Thời gian bắt đầu không hợp lệ.";
-    if (!endDate) newErrors.validTo = "Thời gian kết thúc không hợp lệ.";
+    if (!startDate) newErrors.validFrom = "Thoi gian bat dau khong hop le.";
+    if (!endDate) newErrors.validTo = "Thoi gian ket thuc khong hop le.";
     if (startDate && endDate && startDate >= endDate) {
-      newErrors.timeRange = "Thời gian kết thúc phải lớn hơn thời gian bắt đầu.";
+      newErrors.timeRange = "Thoi gian ket thuc phai lon hon thoi gian bat dau.";
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -236,7 +271,7 @@ const VariantPriceManager = () => {
 
     if (conflictConfig) {
       setErrors({
-        timeRange: `Khung thời gian bị trùng với cấu hình #${conflictConfig.id} (${formatDateDisplay(
+        timeRange: `Khung thoi gian bi trung voi cau hinh #${conflictConfig.id} (${formatDateDisplay(
           conflictConfig.validFrom
         )} - ${formatDateDisplay(conflictConfig.validTo)}).`,
       });
@@ -245,7 +280,7 @@ const VariantPriceManager = () => {
 
     const apiPayload = {
       ...formData,
-      variantId: parseInt(variantId, 10),
+      variantId: numericVariantId,
       validFrom: toIsoOrNull(finalValidFrom),
       validTo: toIsoOrNull(finalValidTo),
     };
@@ -282,6 +317,10 @@ const VariantPriceManager = () => {
   const previewDiscountHard = formData.discountPrice;
   const previewAfterHardDiscount = Math.max(0, previewBasePrice - previewDiscountHard);
 
+  if (!isValidContext) {
+    return null;
+  }
+
   return (
     <div className="flex min-h-screen bg-gray-50 font-sans">
       <Sidebar
@@ -296,27 +335,34 @@ const VariantPriceManager = () => {
         <div className="max-w-7xl mx-auto">
           <div className="mb-6 flex flex-col gap-3">
             <div className="flex items-center gap-4">
-              <button onClick={() => navigate(-1)} className="text-gray-500 hover:text-indigo-600">
-                <ArrowBackIcon /> Quay lại
+              <button
+                onClick={() => navigate(`/variants/${numericVariantId}/option-values`)}
+                className="text-gray-500 hover:text-indigo-600"
+              >
+                <ArrowBackIcon /> Quay lai
               </button>
               <h1 className="text-2xl font-bold text-gray-800">
-                Thiết lập giá cho Biến thể <span className="text-indigo-600">#{variantId}</span>
+                Thiet lap gia cho Bien the <span className="text-indigo-600">#{numericVariantId}</span>
               </h1>
             </div>
+
+            <p className="text-sm text-slate-600">
+              Ngu canh OptionValue: <span className="font-mono font-semibold text-cyan-700">#{optionalValueId}</span>
+            </p>
 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => navigate(`/variants/${variantId}/images`)}
+                onClick={() => navigate(`/variants/${numericVariantId}/images?${contextQuery}`)}
                 className="inline-flex items-center gap-2 rounded-lg border border-teal-200 bg-white px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50 transition"
               >
                 <ImageIcon sx={{ fontSize: 18 }} />
-                Ảnh
+                Anh
               </button>
 
               <button
                 type="button"
-                onClick={() => navigate(`/variants/${variantId}/option-values`)}
+                onClick={() => navigate(`/variants/${numericVariantId}/option-values`)}
                 className="inline-flex items-center gap-2 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-semibold text-cyan-700 hover:bg-cyan-50 transition"
               >
                 <OptionValueIcon sx={{ fontSize: 18 }} />
@@ -329,19 +375,19 @@ const VariantPriceManager = () => {
             <div className="lg:col-span-2">
               <Card className="shadow-lg rounded-xl border-0 overflow-hidden">
                 <div className="bg-indigo-600 p-4 text-white font-bold flex items-center gap-2">
-                  <MoneyIcon /> Cấu hình giá niêm yết
+                  <MoneyIcon /> Cau hinh gia niem yet
                 </div>
 
                 <CardContent className="p-6 space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <TextField
-                      label="Giá gốc (Niêm yết)"
+                      label="Gia goc"
                       name="price"
                       fullWidth
                       value={formData.price}
                       onChange={handleChange}
                       error={!!errors.price}
-                      helperText={errors.price || "Nhập 10000 sẽ hiển thị 10,000"}
+                      helperText={errors.price || "Nhap 10000 se hien thi 10,000"}
                       InputProps={{
                         inputComponent: NumericFormatCustom,
                         endAdornment: <span className="text-gray-400 text-xs font-bold">VND</span>,
@@ -349,13 +395,13 @@ const VariantPriceManager = () => {
                     />
 
                     <TextField
-                      label="Giảm giá cứng (Discount)"
+                      label="Discount hard"
                       name="discountPrice"
                       fullWidth
                       value={formData.discountPrice}
                       onChange={handleChange}
                       error={!!errors.discountPrice}
-                      helperText={errors.discountPrice || "Số tiền giảm trực tiếp"}
+                      helperText={errors.discountPrice || "So tien giam truc tiep"}
                       InputProps={{
                         inputComponent: NumericFormatCustom,
                         endAdornment: <span className="text-gray-400 text-xs font-bold">VND</span>,
@@ -365,7 +411,7 @@ const VariantPriceManager = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <TextField
-                      label="Hiệu lực từ"
+                      label="Valid from"
                       name="validFrom"
                       type="datetime-local"
                       fullWidth
@@ -373,11 +419,11 @@ const VariantPriceManager = () => {
                       value={formData.validFrom}
                       onChange={handleChange}
                       error={!!(errors.validFrom || errors.timeRange)}
-                      helperText={errors.validFrom || errors.timeRange || "Để trống sẽ lấy thời điểm hiện tại"}
+                      helperText={errors.validFrom || errors.timeRange || "Empty -> use current time"}
                     />
 
                     <TextField
-                      label="Hiệu lực đến"
+                      label="Valid to"
                       name="validTo"
                       type="datetime-local"
                       fullWidth
@@ -385,17 +431,17 @@ const VariantPriceManager = () => {
                       value={formData.validTo}
                       onChange={handleChange}
                       error={!!(errors.validTo || errors.timeRange)}
-                      helperText={errors.validTo || errors.timeRange || "Để trống hệ thống tự cộng 6 tháng"}
+                      helperText={errors.validTo || errors.timeRange || "Empty -> auto +6 months"}
                     />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <TextField select label="Trạng thái" name="status" fullWidth value={formData.status} onChange={handleChange}>
-                      <MenuItem value={0}>Đang hoạt động</MenuItem>
-                      <MenuItem value={1}>Ngừng áp dụng</MenuItem>
+                    <TextField select label="Status" name="status" fullWidth value={formData.status} onChange={handleChange}>
+                      <MenuItem value={0}>Active</MenuItem>
+                      <MenuItem value={1}>Inactive</MenuItem>
                     </TextField>
 
-                    <TextField label="Đơn vị tiền tệ" name="currency" fullWidth value={formData.currency} disabled />
+                    <TextField label="Currency" name="currency" fullWidth value={formData.currency} disabled />
                   </div>
 
                   <Button
@@ -407,7 +453,7 @@ const VariantPriceManager = () => {
                     startIcon={<SaveIcon />}
                     className="bg-indigo-600 hover:bg-indigo-700 py-3 text-lg font-bold shadow-md"
                   >
-                    {loading ? "Đang xử lý..." : "LƯU CẤU HÌNH MỚI"}
+                    {loading ? "Dang xu ly..." : "Luu cau hinh moi"}
                   </Button>
                 </CardContent>
               </Card>
@@ -417,14 +463,14 @@ const VariantPriceManager = () => {
               <div className="sticky top-6 space-y-6">
                 <Card className="shadow-md rounded-xl border border-indigo-100">
                   <div className="bg-white p-4 border-b border-gray-100 font-bold text-gray-700 flex justify-between items-center">
-                    <span>Xem trước tính giá</span>
+                    <span>Xem truoc tinh gia</span>
                     <Chip label="Real-time" size="small" color="primary" variant="outlined" />
                   </div>
 
                   <CardContent className="p-0">
                     <div className="p-4 border-b border-dashed border-gray-200">
                       <div className="flex justify-between items-center mb-2">
-                        <span className="text-gray-500">Giá gốc</span>
+                        <span className="text-gray-500">Gia goc</span>
                         <span className="font-medium text-lg text-gray-800 line-through decoration-gray-400">
                           {formatCurrency(previewBasePrice)}
                         </span>
@@ -432,7 +478,7 @@ const VariantPriceManager = () => {
 
                       <div className="flex justify-between items-center bg-red-50 p-2 rounded text-red-700">
                         <span className="flex items-center gap-1 text-sm font-bold">
-                          <DiscountIcon fontSize="small" /> Giảm giá cứng
+                          <DiscountIcon fontSize="small" /> Discount hard
                         </span>
                         <span className="font-bold">- {formatCurrency(previewDiscountHard)}</span>
                       </div>
@@ -440,17 +486,17 @@ const VariantPriceManager = () => {
 
                     <div className="p-4 bg-indigo-50">
                       <div className="flex justify-between items-center">
-                        <span className="text-indigo-800 font-medium">Giá áp dụng (Base)</span>
+                        <span className="text-indigo-800 font-medium">Final base price</span>
                         <span className="font-bold text-xl text-indigo-700">{formatCurrency(previewAfterHardDiscount)}</span>
                       </div>
                     </div>
 
                     <div className="p-4 border-t border-gray-100 text-xs text-gray-500 bg-gray-50">
                       <p className="flex items-center gap-1 mb-1">
-                        <CalendarIcon fontSize="inherit" /> Bắt đầu: <b>{formatDateDisplay(formData.validFrom || new Date())}</b>
+                        <CalendarIcon fontSize="inherit" /> Start: <b>{formatDateDisplay(formData.validFrom || new Date())}</b>
                       </p>
                       <p className="flex items-center gap-1">
-                        <CalendarIcon fontSize="inherit" /> Kết thúc: <b>{formatDateDisplay(formData.validTo)}</b>
+                        <CalendarIcon fontSize="inherit" /> End: <b>{formatDateDisplay(formData.validTo)}</b>
                       </p>
                     </div>
                   </CardContent>
@@ -464,7 +510,7 @@ const VariantPriceManager = () => {
                       </div>
                       <CardContent className="p-5">
                         <Typography variant="h6" className="text-gray-800 font-bold mb-2 flex items-center gap-2">
-                          <CalculateIcon className="text-amber-500" /> Giá khách nhìn thấy
+                          <CalculateIcon className="text-amber-500" /> Gia khach nhin thay
                         </Typography>
                         <div className="text-center">
                           <div className="text-4xl font-extrabold text-green-600 mt-2 tracking-tight">
@@ -472,7 +518,7 @@ const VariantPriceManager = () => {
                           </div>
                           {calculatedData?.appliedRank && (
                             <div className="mt-2 text-sm font-semibold text-amber-700">
-                              Rank áp dụng: {calculatedData.appliedRank}
+                              Rank ap dung: {calculatedData.appliedRank}
                             </div>
                           )}
                         </div>
@@ -518,10 +564,10 @@ const VariantPriceManager = () => {
             <div className="bg-white p-5 border-b border-gray-200 flex justify-between items-center">
               <h3 className="font-bold text-xl text-gray-800 flex items-center gap-2">
                 <HistoryIcon className="text-indigo-600" />
-                Lịch sử và kế hoạch giá
+                Lich su va ke hoach gia
               </h3>
               <span className="bg-gray-100 text-gray-600 text-xs px-3 py-1 rounded-full font-medium">
-                {priceHistory ? priceHistory.length : 0} bản ghi
+                {priceHistory ? priceHistory.length : 0} ban ghi
               </span>
             </div>
 
@@ -530,12 +576,12 @@ const VariantPriceManager = () => {
                 <TableHead className="bg-gray-50">
                   <TableRow>
                     <TableCell className="font-bold text-gray-600">ID</TableCell>
-                    <TableCell className="font-bold text-gray-600">Thời gian áp dụng</TableCell>
-                    <TableCell align="right" className="font-bold text-gray-600">Giá gốc</TableCell>
-                    <TableCell align="right" className="font-bold text-gray-600">Giảm giá</TableCell>
-                    <TableCell align="right" className="font-bold text-gray-600">Giá bán (Base)</TableCell>
-                    <TableCell align="center" className="font-bold text-gray-600">Trạng thái</TableCell>
-                    <TableCell align="right" className="font-bold text-gray-600">Hành động</TableCell>
+                    <TableCell className="font-bold text-gray-600">Thoi gian ap dung</TableCell>
+                    <TableCell align="right" className="font-bold text-gray-600">Gia goc</TableCell>
+                    <TableCell align="right" className="font-bold text-gray-600">Giam gia</TableCell>
+                    <TableCell align="right" className="font-bold text-gray-600">Gia ban (Base)</TableCell>
+                    <TableCell align="center" className="font-bold text-gray-600">Trang thai</TableCell>
+                    <TableCell align="right" className="font-bold text-gray-600">Hanh dong</TableCell>
                   </TableRow>
                 </TableHead>
 
@@ -543,7 +589,7 @@ const VariantPriceManager = () => {
                   {!priceHistory || priceHistory.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={7} align="center" className="py-8 text-gray-400 italic">
-                        Chưa có cấu hình giá nào cho biến thể này.
+                        Chua co cau hinh gia nao cho bien the nay.
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -561,11 +607,11 @@ const VariantPriceManager = () => {
                             <div className="flex flex-col text-sm">
                               <span className="flex items-center gap-1 text-gray-700">
                                 <TimeIcon fontSize="inherit" className="text-green-600" />
-                                Từ: {formatDateDisplay(row.validFrom)}
+                                Tu: {formatDateDisplay(row.validFrom)}
                               </span>
                               <span className="flex items-center gap-1 text-gray-700 mt-1">
                                 <TimeIcon fontSize="inherit" className="text-red-500" />
-                                Đến: {formatDateDisplay(row.validTo)}
+                                Den: {formatDateDisplay(row.validTo)}
                               </span>
                             </div>
                           </TableCell>
@@ -592,8 +638,8 @@ const VariantPriceManager = () => {
                             <IconButton
                               size="small"
                               color="error"
-                              onClick={() => deletePrice(row.id, variantId)}
-                              title="Xóa cấu hình này"
+                              onClick={() => deletePrice(row.id, numericVariantId)}
+                              title="Xoa cau hinh nay"
                             >
                               <DeleteIcon fontSize="small" />
                             </IconButton>

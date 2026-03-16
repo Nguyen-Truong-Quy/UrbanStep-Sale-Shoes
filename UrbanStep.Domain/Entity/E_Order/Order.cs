@@ -78,5 +78,40 @@ namespace UrbanStep.Domain.Entity.E_Order
                 GrandTotal = grandTotal
             };
         }
+
+        public void AddItem(OrderDetail item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+
+            if (item.Quantity <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(item.Quantity), "Quantity must be > 0.");
+            }
+
+            if (Details.Any(d => d.ProductVariantID == item.ProductVariantID))
+            {
+                throw new InvalidOperationException($"Order item with variant '{item.ProductVariantID}' already exists.");
+            }
+
+            item.OrderID = OrderID;
+            Details.Add(item);
+            RecalculateTotalsFromDetails();
+        }
+
+        public void RemoveItem(int productVariantId)
+        {
+            var item = Details.FirstOrDefault(d => d.ProductVariantID == productVariantId)
+                ?? throw new KeyNotFoundException($"Order item with variant '{productVariantId}' not found.");
+
+            Details.Remove(item);
+            RecalculateTotalsFromDetails();
+        }
+
+        public void RecalculateTotalsFromDetails()
+        {
+            Subtotal = Details.Sum(d => Math.Max(0m, d.UnitPrice) * d.Quantity);
+            DiscountTotal = Details.Sum(d => Math.Max(0m, d.Discount) * d.Quantity);
+            ShippingFee = Math.Max(0m, ShippingFee);
+        }
     }
 }

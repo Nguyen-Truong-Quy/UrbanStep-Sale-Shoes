@@ -1,0 +1,168 @@
+using Microsoft.EntityFrameworkCore;
+using UrbanStep.Application.Common.User;
+using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod;
+using UrbanStep.Domain.Entity.ECart;
+using UrbanStep.Domain.Entity.ECustomer;
+using UrbanStep.Domain.Entity.EPayment;
+using UrbanStep.Domain.Entity.EProduct;
+using UrbanStep.Domain.Entity.E_Order;
+
+namespace UrbanStep.Application.Usecase.Order_UC
+{
+    public sealed class CheckoutCodUc
+    {
+        private readonly IRepository<Cart, int> _cartRepo;
+        private readonly IRepository<CartItem, int> _cartItemRepo;
+        private readonly IRepository<Customer, int> _customerRepo;
+        private readonly IRepository<PaymentMethod, int> _paymentMethodRepo;
+        private readonly IRepository<ProductVariant, int> _productVariantRepo;
+        private readonly IRepository<Order, int> _orderRepo;
+        private readonly ICurrentUser _currentUser;
+        private readonly IUnitOfWorkApplication _uow;
+
+        public CheckoutCodUc(
+            IRepository<Cart, int> cartRepo,
+            IRepository<CartItem, int> cartItemRepo,
+            IRepository<Customer, int> customerRepo,
+            IRepository<PaymentMethod, int> paymentMethodRepo,
+            IRepository<ProductVariant, int> productVariantRepo,
+            IRepository<Order, int> orderRepo,
+            ICurrentUser currentUser,
+            IUnitOfWorkApplication uow)
+        {
+            _cartRepo = cartRepo;
+            _cartItemRepo = cartItemRepo;
+            _customerRepo = customerRepo;
+            _paymentMethodRepo = paymentMethodRepo;
+            _productVariantRepo = productVariantRepo;
+            _orderRepo = orderRepo;
+            _currentUser = currentUser;
+            _uow = uow;
+        }
+
+        public async Task<CheckoutCodResultDTO> ExecuteAsync(string? orderNote, CancellationToken ct = default)
+        {
+            await _uow.BeginTransactionAsync(ct);
+            try
+            {
+                var userId = _currentUser.UserId;
+
+                var cart = await _cartRepo.Query(asNoTracking: false)
+                    .Include(c => c.Items)
+                    .FirstOrDefaultAsync(c => c.UserID == userId && c.Status == 0, ct);
+
+                var selectedItems = (cart?.Items ?? Enumerable.Empty<CartItem>())
+                    .Where(i => i.IsSelected)
+                    .ToList();
+
+                if (selectedItems.Count == 0)
+                {
+                    throw new ArgumentException("Khong co san pham duoc chon de thanh toan.");
+                }
+
+                if (selectedItems.Any(i => i.ProductVariantID is null || i.Quantity <= 0))
+                {
+                    throw new ArgumentException("Du lieu gio hang khong hop le de tao don hang.");
+                }
+
+                var customer = await _customerRepo.Query(asNoTracking: true)
+                    .FirstOrDefaultAsync(c => c.IDAccount == userId, ct);
+                if (customer is null)
+                {
+                    throw new KeyNotFoundException("Khong tim thay thong tin khach hang.");
+                }
+
+                var cod = await _paymentMethodRepo.Query(asNoTracking: true)
+                    .FirstOrDefaultAsync(p => p.Code == "COD" && p.IsActive, ct);
+                if (cod is null)
+                {
+                    throw new InvalidOperationException("Phuong thuc thanh toan COD khong kha dung.");
+                }
+
+                var variantIds = selectedItems
+                    .Select(i => i.ProductVariantID!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var variantMap = await _productVariantRepo.Query(asNoTracking: true)
+                    .Where(v => variantIds.Contains(v.Id))
+                    .Select(v => new { v.Id, v.ProductId, v.SKU })
+                    .ToDictionaryAsync(v => v.Id, ct);
+
+                if (variantMap.Count != variantIds.Count)
+                {
+                    throw new ArgumentException("Mot so bien the san pham trong gio hang khong ton tai.");
+                }
+
+                var subtotal = selectedItems.Sum(i => i.UnitPrice * i.Quantity);
+                const decimal discountTotal = 0m;
+                const decimal shippingFee = 0m;
+
+                var order = Order.Create(
+                    DateTime.UtcNow,
+                    customer.CustomerID,
+                    cod.PaymentID,
+                    OrderStatus.ChoXacNhan,
+                    orderNote,
+                    subtotal,
+                    discountTotal,
+                    shippingFee);
+
+                foreach (var item in selectedItems)
+                {
+                    var variantId = item.ProductVariantID!.Value;
+                    var variant = variantMap[variantId];
+
+                    var detail = OrderDetail.Create(
+                        0,
+                        variant.ProductId,
+                        variantId,
+                        item.Quantity,
+                        item.UnitPrice,
+                        0m,
+                        variant.SKU ?? $"VAR-{variantId}",
+                        item.Name,
+                        item.OptionSummary,
+                        item.ImageUrl);
+
+                    order.Details.Add(detail);
+                }
+
+                await _orderRepo.AddAsync(order, ct);
+
+                foreach (var item in selectedItems)
+                {
+                    _cartItemRepo.Remove(item);
+                }
+
+                if (cart is not null)
+                {
+                    var currentSelected = cart.Items.Where(i => i.IsSelected && !selectedItems.Contains(i));
+                    cart.Subtotal = currentSelected.Sum(i => i.UnitPrice * i.Quantity);
+                    cart.DiscountTotal = 0m;
+                    cart.ShippingFee = 0m;
+                    cart.RecalculateTotals();
+                    _cartRepo.Update(cart);
+                }
+
+                await _uow.SaveChangesAsync(ct);
+                await _uow.CommitAsync(ct);
+
+                return new CheckoutCodResultDTO
+                {
+                    OrderId = order.OrderID,
+                    PaymentCode = "COD",
+                    GrandTotal = order.GrandTotal,
+                    Message = "Checkout COD thanh cong"
+                };
+            }
+            catch
+            {
+                await _uow.RollbackAsync(ct);
+                throw;
+            }
+        }
+    }
+}

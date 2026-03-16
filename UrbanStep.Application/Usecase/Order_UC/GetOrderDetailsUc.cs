@@ -1,9 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.OrderDetailsDTO;
 using UrbanStep.Application.UseCaseDTO.OrderDTO;
@@ -14,22 +10,38 @@ namespace UrbanStep.Application.Usecase.Order_UC
     public sealed class GetOrderDetailsUc
     {
         private readonly IRepository<Order, int> _orderRepo;
+        private readonly IAppLogger<GetOrderDetailsUc> _logger;
 
-        public GetOrderDetailsUc(IRepository<Order, int> orderRepo)
+        public GetOrderDetailsUc(
+            IRepository<Order, int> orderRepo,
+            IAppLogger<GetOrderDetailsUc> logger)
         {
             _orderRepo = orderRepo;
+            _logger = logger;
         }
 
-        public async Task<OrderDtoInput> ExecuteAsync(int orderId, CancellationToken ct = default)
+        public async Task<OrderInputDTO> ExecuteAsync(int orderId, CancellationToken ct = default)
         {
+            using var scope = _logger.BeginScope(new Dictionary<string, object?>
+            {
+                ["module"] = "Order",
+                ["useCase"] = nameof(GetOrderDetailsUc),
+                ["orderId"] = orderId
+            });
+
+            _logger.LogInformation("Get order details started. OrderId={OrderId}", orderId);
+
             var order = await _orderRepo.Query(asNoTracking: true)
                 .Include(o => o.Details)
                 .FirstOrDefaultAsync(o => o.OrderID == orderId, ct);
 
             if (order is null)
+            {
+                _logger.LogWarning(null, "Order details not found. OrderId={OrderId}", orderId);
                 throw new KeyNotFoundException($"Order '{orderId}' not found.");
+            }
 
-            var dto = new OrderDtoInput
+            var dto = new OrderInputDTO
             {
                 OrderID = order.OrderID,
                 OrderTime = order.OrderTime,
@@ -46,7 +58,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
 
             foreach (var d in order.Details)
             {
-                dto.Details.Add(new OrderDetailsDtoInput
+                dto.Details.Add(new OrderDetailsInputDTO
                 {
                     ProductID = d.ProductID,
                     ProductVariantID = d.ProductVariantID,
@@ -61,7 +73,9 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 });
             }
 
+            _logger.LogInformation("Get order details succeeded. OrderId={OrderId}, DetailCount={DetailCount}", orderId, dto.Details.Count);
             return dto;
         }
     }
 }
+

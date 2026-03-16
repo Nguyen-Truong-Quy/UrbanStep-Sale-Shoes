@@ -8,6 +8,7 @@ export const AuthProvider = ({ children }) => {
     // Đây chính là "Memory" để lưu Access Token
     const [auth, setAuth] = useState({
         accessToken: null,
+        accountId: null,
         role: null,
         user: null
     });

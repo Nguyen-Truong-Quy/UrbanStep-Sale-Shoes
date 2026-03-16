@@ -6,6 +6,7 @@ import {
   deleteProduct,
   deleteProductPermanent,
 } from "../api/products";
+import notify from "../utils/notify";
 
 const HOOK_DEBUG = import.meta.env.DEV;
 
@@ -60,9 +61,12 @@ export default function useProducts() {
       const created = await createProduct(newProduct);
       setProducts((prev) => [...prev, created]);
       setError(null);
+      notify.success("Tao san pham thanh cong!");
       return true;
     } catch (err) {
-      setError(err?.response?.data?.message || err.message);
+      const msg = err?.response?.data?.message || err.message || "Tao san pham that bai.";
+      setError(msg);
+      notify.failed(msg);
       return false;
     } finally {
       setLoading(false);
@@ -81,9 +85,12 @@ export default function useProducts() {
         prev.map((p) => (p.productID === product.productID ? updated : p))
       );
       setError(null);
+      notify.success("Cap nhat san pham thanh cong!");
       return true;
     } catch (err) {
-      setError(err?.response?.data?.message || err.message);
+      const msg = err?.response?.data?.message || err.message || "Cap nhat san pham that bai.";
+      setError(msg);
+      notify.failed(msg);
       return false;
     } finally {
       setLoading(false);
@@ -102,9 +109,12 @@ export default function useProducts() {
       await deleteProduct(id, deleteInput);
       setProducts((prev) => prev.filter((p) => p.productID !== id));
       setError(null);
+      notify.success("Xoa san pham thanh cong!");
       return true;
     } catch (err) {
-      setError(err?.response?.data?.message || err.message);
+      const msg = err?.response?.data?.message || err.message || "Xoa san pham that bai.";
+      setError(msg);
+      notify.failed(msg);
       return false;
     } finally {
       setLoading(false);

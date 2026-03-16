@@ -35,7 +35,7 @@ const useLogin = () => {
 
   const handleError = (err, fallbackMessage) => {
     if (!err?.response) {
-      setError('Khong co phan hoi tu server');
+      setError('Không có phản hồi từ server');
       return;
     }
 
@@ -50,7 +50,7 @@ const useLogin = () => {
       const response = await googleLoginApi(idToken);
       handleAuthSuccess(response.data);
     } catch (err) {
-      handleError(err, 'Dang nhap Google that bai');
+      handleError(err, 'Đăng nhập Google thất bại');
     } finally {
       setIsLoading(false);
     }
@@ -64,7 +64,7 @@ const useLogin = () => {
       const response = await facebookLoginAPI(accessToken);
       handleAuthSuccess(response.data);
     } catch (err) {
-      handleError(err, 'Dang nhap Facebook that bai');
+      handleError(err, 'Đăng nhập Facebook thất bại');
     } finally {
       setIsLoading(false);
     }

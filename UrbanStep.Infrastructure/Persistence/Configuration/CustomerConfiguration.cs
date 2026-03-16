@@ -38,6 +38,10 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
              .HasDefaultValue(CustomerRank.Standard) // Giá trị mặc định là Standard (0)
              .IsRequired();
 
+            e.Property(x => x.MemberPoint)
+             .HasDefaultValue(0)
+             .IsRequired();
+
 
             // 1-1: Customer -> Account (FK duy nhất IDAccount)
             e.HasOne(x => x.Account)

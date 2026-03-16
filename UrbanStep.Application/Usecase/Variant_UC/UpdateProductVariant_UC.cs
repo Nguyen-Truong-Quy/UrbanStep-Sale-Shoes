@@ -1,3 +1,5 @@
+using UrbanStep.Application.Abstractions.Events;
+using UrbanStep.Application.Events;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.UseCaseDTO.ProductVariant_DTO;
@@ -12,13 +14,17 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
         private readonly IRepository<ProductVariant, int> _variantRepo;
         private readonly IUnitOfWorkApplication _uow;
         private readonly IProductVariantValidationHandler<UpdateProductVariantValidationContext> _validationChain;
+        private readonly IAppEventDispatcher _eventDispatcher;
+
         public UpdateProductVariant_UC(
             IRepository<ProductVariant, int> variantRepo,
             IRepository<Product, long> productRepo,
-            IUnitOfWorkApplication uow)
+            IUnitOfWorkApplication uow,
+            IAppEventDispatcher eventDispatcher)
         {
             _variantRepo = variantRepo;
             _uow = uow;
+            _eventDispatcher = eventDispatcher;
             _validationChain = UpdateProductVariantValidationChain.Build(productRepo, variantRepo);
         }
 
@@ -28,6 +34,8 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
             await _validationChain.HandleAsync(context, ct);
 
             var entity = context.Entity!;
+            var oldQty = entity.Quantity;
+
             entity.ProductId = context.Input.ProductId;
             entity.SKU = context.NormalizedSku;
             entity.Status = context.Input.Status;
@@ -35,6 +43,19 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
             entity.VariantName = context.NormalizedVariantName;
 
             _variantRepo.Update(entity);
+
+            if (entity.Quantity > oldQty)
+            {
+                await _eventDispatcher.PublishAsync(
+                    new ProductRestockedEvent(
+                        entity.ProductId,
+                        entity.Id,
+                        oldQty,
+                        entity.Quantity,
+                        DateTime.UtcNow),
+                    ct);
+            }
+
             await _uow.SaveChangesAsync(ct);
 
             return entity.ToResult();

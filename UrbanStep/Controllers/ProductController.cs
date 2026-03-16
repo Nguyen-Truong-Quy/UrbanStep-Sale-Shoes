@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.UseCaseDTO.Product_DTO;
@@ -93,20 +92,9 @@ namespace UrbanStep.API.Controllers
             if (id != input.ProductID)
                 return BadRequest("ProductID mismatch.");
 
-            try
-            {
-                var ok = await uc.HandleAsync(input, ct);
-                if (!ok) return NotFound();
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (DbUpdateException)
-            {
-                return Conflict(new { message = "Cannot permanently delete this product because related data still exists." });
-            }
+            var ok = await uc.HandleAsync(input, ct);
+            if (!ok) return NotFound();
+            return NoContent();
         }
     }
 }

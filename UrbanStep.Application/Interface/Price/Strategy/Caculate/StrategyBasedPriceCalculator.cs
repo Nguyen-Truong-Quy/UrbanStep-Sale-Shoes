@@ -1,8 +1,10 @@
-﻿using UrbanStep.Application.Interface.Price.Decorator;
+﻿using UrbanStep.Application.Interface.Price.Decorator.Interface;
+using UrbanStep.Application.Interface.Price.Strategy.Interface;
 using UrbanStep.Domain.Entity.EVariant;
 
 namespace UrbanStep.Application.Interface.Price.Strategy.Caculate
 {
+    //đây chính là concrete component , làm tiền đề cho mẫu Decorator
     public class StrategyBasedPriceCalculator : IPriceCalculator
     {
         private readonly IPriceStrategy _price;

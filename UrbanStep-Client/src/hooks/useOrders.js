@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import * as orderApi from '../api/orders';
+import notify from '../utils/notify';
 
 const useOrders = () => {
     const [orders, setOrders] = useState([]);
@@ -14,7 +15,11 @@ const useOrders = () => {
             setOrders(res.data.items);
             setPagination({ page: res.data.page, total: res.data.total });
         } catch (err) {
-            console.error("Fetch orders failed", err);
+            console.error("Fetch orders failed", {
+                message: err?.message,
+                status: err?.response?.status,
+                data: err?.response?.data
+            });
             setOrders([]);
         } finally {
             setLoading(false);
@@ -28,7 +33,7 @@ const useOrders = () => {
             setSelectedOrder(res.data);
             return res.data;
         } catch (err) {
-            alert(err.response?.data?.message || "Order not found");
+            notify.failed(err.response?.data?.message || "Order not found");
         } finally {
             setLoading(false);
         }
@@ -39,7 +44,7 @@ const useOrders = () => {
             await orderApi.updateOrderStatus(id, { newStatus, note });
             return true;
         } catch (err) {
-            alert(err.response?.data?.message || "Update failed");
+            notify.failed(err.response?.data?.message || "Update failed");
             return false;
         }
     };
@@ -49,7 +54,7 @@ const useOrders = () => {
             await orderApi.cancelOrder(id, { reason });
             return true;
         } catch (err) {
-            alert(err.response?.data?.message || "Cancel failed");
+            notify.failed(err.response?.data?.message || "Cancel failed");
             return false;
         }
     };

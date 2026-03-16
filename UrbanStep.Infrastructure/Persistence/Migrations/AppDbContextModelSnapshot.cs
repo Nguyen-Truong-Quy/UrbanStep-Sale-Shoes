@@ -278,8 +278,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_CartItem_CartID");
 
                     b.HasIndex("ProductVariantID")
-                        .IsUnique()
                         .HasDatabaseName("IX_CartItem_ProductVariantID");
+
+                    b.HasIndex("CartID", "ProductVariantID")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CartItem_CartID_ProductVariantID");
 
                     b.ToTable("CartItem", null, t =>
                         {
@@ -330,6 +333,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<int>("MemberPoint")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -356,6 +364,82 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Customer", (string)null);
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ENotification.Notification", b =>
+                {
+                    b.Property<long>("NotificationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("IDNotification");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("NotificationId"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAccount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("SubjectID");
+
+                    b.Property<int>("SubjectType")
+                        .HasColumnType("int")
+                        .HasColumnName("SubjectType");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("NotificationId");
+
+                    b.HasIndex("AccountId", "IsRead", "CreatedAt");
+
+                    b.ToTable("Notification", (string)null);
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ENotification.ProductSubscription", b =>
+                {
+                    b.Property<long>("ProductSubscriptionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("IDProductSubscription");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ProductSubscriptionId"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAccount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("IDProduct");
+
+                    b.HasKey("ProductSubscriptionId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("AccountId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("ProductSubscription", (string)null);
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EOTP.OtpToken", b =>
@@ -945,6 +1029,30 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ENotification.Notification", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.ENotification.ProductSubscription", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.EAccount.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UrbanStep.Domain.Entity.EProduct.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProduct.Product", b =>

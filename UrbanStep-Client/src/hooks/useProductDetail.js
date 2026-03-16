@@ -186,13 +186,19 @@ export default function useProductDetailLogic() {
 
   useEffect(() => {
     const variantPriceId = getNumber(activePriceRow?.id ?? activePriceRow?.Id, 0);
-    if (variantPriceId <= 0 || (accountId <= 0 && !token)) {
+    if (variantPriceId <= 0) {
       setRankCalculatedPrice(null); setRankMeta({ appliedRank: "Standard", discountRate: 0 }); return;
     }
     let mounted = true;
     const loadRankPrice = async () => {
       try {
-        const params = {}; if (accountId > 0) params.accountId = accountId;
+        const params = {};
+        if (accountId > 0) {
+          params.accountId = accountId;
+        } else if (!token) {
+          // Guest flow: always hit calculate endpoint with Standard rank.
+          params.rank = 0;
+        }
         const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
         const res = await variantPricesApi.getCalculatedPrice(variantPriceId, params, config);
         const data = res?.data || {};
@@ -376,6 +382,8 @@ export default function useProductDetailLogic() {
   };
 
   const handleAddToCart = async () => { await addToCart(); };
+
+  
   const handleBuyNow = async () => {
     const added = await addToCart();
     if (added) navigate("/cart");
@@ -430,6 +438,8 @@ export default function useProductDetailLogic() {
     quantity,
     screenError,
     notice,
+    setNotice,         
+    setScreenError,    
     canBuy,
     setActiveVariant,
     setActiveImage,
