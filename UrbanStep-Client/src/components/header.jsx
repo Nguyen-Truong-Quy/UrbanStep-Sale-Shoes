@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+﻿import React, { useMemo, useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -17,10 +17,6 @@ import {
 import MenuIcon from '@mui/icons-material/Menu';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import SearchIcon from '@mui/icons-material/Search';
-
-import HomeIcon from '@mui/icons-material/Home';
-import ExploreIcon from '@mui/icons-material/Explore';
-import ContactSupportIcon from '@mui/icons-material/ContactSupport';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -33,7 +29,7 @@ import { useNavigate } from 'react-router-dom';
 const navItems = [
   { label: 'Trang chủ', href: '/home', hasDropdown: false },
   { label: 'Khám phá', href: '/browse', hasDropdown: true },
-  { label: 'Liên hệ', href: '/contact', hasDropdown: false },
+  { label: 'Liên hệ', href: '/contact', hasDropdown: false }
 ];
 
 export default function Header() {
@@ -43,55 +39,41 @@ export default function Header() {
   const logout = useLogout();
   const { auth } = useAuth();
   const navigate = useNavigate();
-  const HEADER_DEBUG = import.meta.env.DEV;
 
   const displayName = useMemo(() => {
-    // 1. Nếu chưa có token (chưa đăng nhập) -> Trả về chữ tùy chọn
     if (!auth?.accessToken) return 'Khách hàng';
-
-    // 2. Nếu đã đăng nhập và có dữ liệu user 
-    if (typeof auth.user === 'string' && auth.user.trim() !== '') {
-      return auth.user; 
-    }
-
-    // 3. Trường hợp dự phòng nếu API không trả về user
+    if (typeof auth.user === 'string' && auth.user.trim() !== '') return auth.user;
     return 'Tài khoản của tôi';
   }, [auth]);
-
 
   return (
     <AppBar
       position="sticky"
       elevation={0}
-      sx={{ 
-        bgcolor: '#fdfcfb', // Màu nền hơi ngà giống ảnh mẫu
-        borderBottom: '1px solid #f3f4f6' 
+      sx={{
+        bgcolor: '#fdfcfb',
+        borderBottom: '1px solid #f3f4f6'
       }}
     >
       <Container maxWidth="xl">
         <Toolbar disableGutters sx={{ height: 80, display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-          
-          {/* LIFT SIDE: Logo + Search */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, md: 4 } }}>
-            
-            {/* Logo Hình Ảnh */}
             <Box
               component="img"
               src="https://logo-icons.com/cdn/shop/files/3032-logo-1739063166.302.svg?v=1739221530"
               alt="UrbanStep Logo"
               onClick={() => navigate('/home')}
-              sx={{ 
-                height: 120, 
+              sx={{
+                height: 120,
                 width: 'auto',
                 cursor: 'pointer',
                 transition: 'transform 0.2s',
                 '&:hover': {
-                  transform: 'scale(1.05)' 
+                  transform: 'scale(1.05)'
                 }
               }}
             />
 
-            {/* Search Bar (Ẩn trên mobile nhỏ) */}
             <Box
               sx={{
                 display: { xs: 'none', sm: 'flex' },
@@ -110,14 +92,13 @@ export default function Header() {
               }}
             >
               <SearchIcon sx={{ color: '#9ca3af', mr: 1, fontSize: 20 }} />
-              <InputBase 
-                placeholder="Search products..." 
-                sx={{ width: '100%', fontSize: '0.875rem', color: '#374151' }} 
+              <InputBase
+                placeholder="Tìm kiếm sản phẩm..."
+                sx={{ width: '100%', fontSize: '0.875rem', color: '#374151' }}
               />
             </Box>
           </Box>
 
-          {/* MIDDLE: Nav Links (Chỉ hiện trên PC) */}
           <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1 }}>
             {navItems.map((item) => (
               <Button
@@ -125,7 +106,7 @@ export default function Header() {
                 href={item.href}
                 endIcon={item.hasDropdown ? <KeyboardArrowDownIcon fontSize="small" sx={{ ml: -0.5 }} /> : null}
                 sx={{
-                  color: '#4b5563', // Màu xám đậm
+                  color: '#4b5563',
                   fontWeight: 600,
                   fontSize: '0.9rem',
                   textTransform: 'none',
@@ -139,11 +120,8 @@ export default function Header() {
             ))}
           </Box>
 
-          {/* RIGHT SIDE: Auth / Cart */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, md: 2 } }}>
-            
-            {/* Nút Giỏ hàng */}
-            <IconButton 
+            <IconButton
               sx={{ color: '#4b5563', '&:hover': { color: '#9333ea' } }}
               onClick={() => navigate('/cart')}
             >
@@ -152,9 +130,7 @@ export default function Header() {
 
             <Divider orientation="vertical" variant="middle" flexItem sx={{ display: { xs: 'none', md: 'block' }, mx: 1 }} />
 
-            {/* Trạng thái Đăng nhập / Chưa đăng nhập */}
             {auth?.accessToken ? (
-              // ĐÃ ĐĂNG NHẬP: Hiện User Menu
               <>
                 <Button
                   onClick={(e) => setAnchorUser(e.currentTarget)}
@@ -177,9 +153,12 @@ export default function Header() {
                   anchorEl={anchorUser}
                   open={Boolean(anchorUser)}
                   onClose={() => setAnchorUser(null)}
-                  PaperProps={{ sx: { mt: 1, borderRadius: 3, minWidth: 200, boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' } }}
+                  PaperProps={{ sx: { mt: 1, borderRadius: 3, minWidth: 220, boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' } }}
                 >
-                  <MenuItem onClick={() => navigate('/order')} sx={{ py: 1.5 }}>
+                  <MenuItem onClick={() => { navigate('/customer-info'); setAnchorUser(null); }} sx={{ py: 1.5 }}>
+                    <ListItemIcon><AccountCircleIcon fontSize="small" /></ListItemIcon> Thông tin của tôi
+                  </MenuItem>
+                  <MenuItem onClick={() => { navigate('/order'); setAnchorUser(null); }} sx={{ py: 1.5 }}>
                     <ListItemIcon><ReceiptLongIcon fontSize="small" /></ListItemIcon> Đơn hàng của tôi
                   </MenuItem>
                   <Divider />
@@ -189,7 +168,6 @@ export default function Header() {
                 </Menu>
               </>
             ) : (
-              // CHƯA ĐĂNG NHẬP: Hiện nút Login
               <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1 }}>
                 <Button
                   onClick={() => navigate('/login')}
@@ -201,12 +179,11 @@ export default function Header() {
                     '&:hover': { color: '#9333ea', bgcolor: 'transparent' }
                   }}
                 >
-                  Login
+                  Đăng nhập
                 </Button>
               </Box>
             )}
 
-            {/* HAMBURGER MENU CHO MOBILE */}
             <IconButton
               onClick={(e) => setAnchorMobile(e.currentTarget)}
               sx={{ color: '#111827', display: { xs: 'inline-flex', md: 'none' } }}

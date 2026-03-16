@@ -33,3 +33,7 @@ export const getMyOrders = (params, accessToken) => {
 export const getMyOrderDetails = (id, accessToken) => {
     return axios.get(`/orders/${id}`, authConfig(accessToken));
 };
+
+export const cancelMyOrder = (id, data, accessToken) => {
+    return axios.put(`/orders/${id}/cancel`, data, authConfig(accessToken));
+};

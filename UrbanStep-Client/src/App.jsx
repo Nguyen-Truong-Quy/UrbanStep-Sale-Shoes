@@ -30,6 +30,7 @@ import CheckoutConfirm from './pages/Customer/CheckoutConfirm';
 import CheckoutSuccess from './pages/Customer/CheckoutSuccess';
 import CheckoutFailure from './pages/Customer/CheckoutFailure';
 import MyOrders from './pages/Customer/MyOrders';
+import CustomerInfo from './pages/Customer/CustomerInfo';
 
 // Error pages
 import ServerError from './pages/Error/ServerError';
@@ -57,6 +58,7 @@ const AppRoutes = () => {
           <Route path="/home" element={<Home />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout/confirm" element={<CheckoutConfirm />} />
+          <Route path="/customer-info" element={<CustomerInfo />} />
           <Route path="/order" element={<MyOrders />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/checkout/failure" element={<CheckoutFailure />} />

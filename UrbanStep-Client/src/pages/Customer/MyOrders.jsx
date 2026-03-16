@@ -14,6 +14,15 @@ const STATUS_CONFIG = {
   5: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' }
 };
 
+const CANCEL_REASONS = [
+  { code: 'DELAY', label: 'Do chậm trễ' },
+  { code: 'WRONG_ORDER', label: 'Do đặt nhầm hàng' },
+  { code: 'DUPLICATE', label: 'Do đặt hàng trùng lắp' },
+  { code: 'BOUGHT_OFFLINE', label: 'Do đã mua tại quầy' },
+  { code: 'CHANGE_REQUEST', label: 'Thay đổi yêu cầu' },
+  { code: 'YTC', label: 'YTC' }
+];
+
 const MOTION_DIV = motion.div;
 
 const resolveImageUrl = (url) => {
@@ -31,8 +40,15 @@ export default function MyOrders() {
     error,
     fetchMyOrders,
     fetchMyOrderDetails,
+    cancelMyOrder,
     setSelectedOrder
   } = useMyOrders();
+  const [cancelDialog, setCancelDialog] = React.useState({
+    open: false,
+    orderId: null,
+    reasonCode: CANCEL_REASONS[0].code,
+    customReason: ''
+  });
 
   useEffect(() => {
     fetchMyOrders({ page: 1, pageSize: 10 });
@@ -40,6 +56,48 @@ export default function MyOrders() {
 
   const formatDate = (value) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
   const formatPrice = (value) => `${(Number(value) || 0).toLocaleString('vi-VN')}đ`;
+
+  const openCancelDialog = (orderId) => {
+    setCancelDialog({
+      open: true,
+      orderId,
+      reasonCode: CANCEL_REASONS[0].code,
+      customReason: ''
+    });
+  };
+
+  const closeCancelDialog = () => {
+    setCancelDialog({
+      open: false,
+      orderId: null,
+      reasonCode: CANCEL_REASONS[0].code,
+      customReason: ''
+    });
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!cancelDialog.orderId) return;
+    const selectedReason = CANCEL_REASONS.find((x) => x.code === cancelDialog.reasonCode);
+    const custom = String(cancelDialog.customReason || '').trim();
+    const reason =
+      cancelDialog.reasonCode === 'YTC'
+        ? custom
+        : (selectedReason?.label || 'Khach hang yeu cau huy don');
+
+    if (!reason) {
+      alert('Vui lòng nhập nội dung khách hủy.');
+      return;
+    }
+
+    const res = await cancelMyOrder(cancelDialog.orderId, reason);
+    if (res?.success) {
+      await fetchMyOrders({ page: 1, pageSize: 10 });
+      if (selectedOrder?.orderID === cancelDialog.orderId) {
+        setSelectedOrder(null);
+      }
+      closeCancelDialog();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -151,6 +209,77 @@ export default function MyOrders() {
                   <span>Tổng tiền</span>
                   <span className="text-base font-extrabold text-slate-800">{formatPrice(selectedOrder.grandTotal)}</span>
                 </div>
+              </div>
+
+              {selectedOrder.orderStatus === 1 && (
+                <button
+                  onClick={() => openCancelDialog(selectedOrder.orderID)}
+                  className="w-full py-3 mt-4 font-bold text-red-600 border border-red-200 rounded-2xl bg-red-50 hover:bg-red-100"
+                >
+                  Hủy đơn hàng này
+                </button>
+              )}
+            </MOTION_DIV>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {cancelDialog.open && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+            <MOTION_DIV
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              className="w-full max-w-lg p-6 bg-white shadow-2xl rounded-3xl"
+            >
+              <h3 className="text-xl font-bold text-slate-800">Chọn lý do hủy đơn</h3>
+              <p className="mt-1 text-sm text-slate-500">Đơn #{cancelDialog.orderId}</p>
+
+              <div className="mt-5 space-y-2">
+                {CANCEL_REASONS.map((reason) => (
+                  <label
+                    key={reason.code}
+                    className="flex items-center gap-3 p-3 border rounded-xl border-slate-200 hover:bg-slate-50"
+                  >
+                    <input
+                      type="radio"
+                      name="cancelReason"
+                      checked={cancelDialog.reasonCode === reason.code}
+                      onChange={() => setCancelDialog((prev) => ({ ...prev, reasonCode: reason.code }))}
+                    />
+                    <span className="text-sm font-medium text-slate-700">{reason.label}</span>
+                  </label>
+                ))}
+              </div>
+
+              {cancelDialog.reasonCode === 'YTC' && (
+                <div className="mt-4">
+                  <label className="block mb-2 text-sm font-medium text-slate-700">
+                    Nội dung khách hủy
+                  </label>
+                  <textarea
+                    value={cancelDialog.customReason}
+                    onChange={(e) => setCancelDialog((prev) => ({ ...prev, customReason: e.target.value }))}
+                    placeholder="Nhập nội dung khách hủy..."
+                    className="w-full p-3 text-sm border rounded-xl border-slate-300 min-h-24 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={closeCancelDialog}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50"
+                >
+                  Quay lại
+                </button>
+                <button
+                  onClick={handleConfirmCancelOrder}
+                  className="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700"
+                >
+                  Xác nhận hủy
+                </button>
               </div>
             </MOTION_DIV>
           </div>

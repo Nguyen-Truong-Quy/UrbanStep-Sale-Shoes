@@ -56,6 +56,30 @@ const useMyOrders = () => {
         }
     }, [getAccessToken]);
 
+    const cancelMyOrder = useCallback(async (id, reason) => {
+        setLoading(true);
+        setError('');
+        try {
+            const accessToken = await getAccessToken();
+            await orderApi.cancelMyOrder(id, { reason }, accessToken);
+            setOrders((prev) =>
+                prev.map((o) =>
+                    o.orderID === id ? { ...o, orderStatus: 5 } : o
+                )
+            );
+            if (selectedOrder?.orderID === id) {
+                setSelectedOrder((prev) => (prev ? { ...prev, orderStatus: 5 } : prev));
+            }
+            return { success: true };
+        } catch (err) {
+            const msg = err?.response?.data?.message || 'Khong the huy don hang.';
+            setError(msg);
+            return { success: false, message: msg };
+        } finally {
+            setLoading(false);
+        }
+    }, [getAccessToken, selectedOrder?.orderID]);
+
     return {
         orders,
         selectedOrder,
@@ -64,6 +88,7 @@ const useMyOrders = () => {
         pagination,
         fetchMyOrders,
         fetchMyOrderDetails,
+        cancelMyOrder,
         setSelectedOrder
     };
 };
