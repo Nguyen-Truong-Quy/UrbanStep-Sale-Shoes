@@ -1,42 +1,51 @@
-using UrbanStep.Application.Abstractions.Events;
+﻿using UrbanStep.Application.Abstractions.Events;
 using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Events;
 using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.UseCase.Customer_UC.Loyalty;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
+using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.E_Order;
+using Microsoft.EntityFrameworkCore;
 
-namespace UrbanStep.Application.Usecase.Order_UC
+namespace UrbanStep.Application.UseCase.Order_UC
 {
-    public sealed class UpdateOrderStatusUc
+    public sealed class UpdateOrderStatus_UC
     {
         private readonly IRepository<Order, int> _orderRepo;
+        private readonly IRepository<Customer, int> _customerRepo;
         private readonly IReadOnlyCollection<IOrderState> _states;
-        private readonly IAppLogger<UpdateOrderStatusUc> _logger;
+        private readonly IAppLogger<UpdateOrderStatus_UC> _logger;
         private readonly IAppEventDispatcher _eventDispatcher;
+        private readonly CustomerLoyaltyPolicy _loyaltyPolicy;
 
-        public UpdateOrderStatusUc(
+        public UpdateOrderStatus_UC(
             IRepository<Order, int> orderRepo,
+            IRepository<Customer, int> customerRepo,
             IEnumerable<IOrderState> states,
-            IAppLogger<UpdateOrderStatusUc> logger,
-            IAppEventDispatcher eventDispatcher)
+            IAppLogger<UpdateOrderStatus_UC> logger,
+            IAppEventDispatcher eventDispatcher,
+            CustomerLoyaltyPolicy loyaltyPolicy)
         {
             _orderRepo = orderRepo;
+            _customerRepo = customerRepo;
             _states = states.ToArray();
             _logger = logger;
             _eventDispatcher = eventDispatcher;
+            _loyaltyPolicy = loyaltyPolicy;
         }
 
         public async Task ExecuteAsync(
-            UpdateOrderStatusRequest req,
+            UpdateOrderStatusRequestDTO req,
             ActorRole actorRole,
             CancellationToken ct = default)
         {
             using var scope = _logger.BeginScope(new Dictionary<string, object?>
             {
                 ["module"] = "Order",
-                ["useCase"] = nameof(UpdateOrderStatusUc),
+                ["useCase"] = nameof(UpdateOrderStatus_UC),
                 ["orderId"] = req.OrderID,
                 ["targetStatus"] = req.NewStatus,
                 ["actorRole"] = actorRole
@@ -70,6 +79,22 @@ namespace UrbanStep.Application.Usecase.Order_UC
 
                 ctx.MoveTo(next);
                 order.OrderStatus = next;
+
+                if (oldStatus != next && next == OrderStatus.DaGiaoThanhCong)
+                {
+                    var customer = await _customerRepo.Query(asNoTracking: false)
+                        .FirstOrDefaultAsync(x => x.CustomerID == order.IDCustomer, ct);
+
+                    if (customer != null)
+                    {
+                        var earnedPoint = _loyaltyPolicy.CalculateEarnedPoints(order.GrandTotal);
+                        customer.MemberPoint = earnedPoint >= int.MaxValue - customer.MemberPoint
+                            ? int.MaxValue
+                            : customer.MemberPoint + earnedPoint;
+                        customer.Rank = _loyaltyPolicy.ResolveRank(customer.MemberPoint);
+                        _customerRepo.Update(customer);
+                    }
+                }
 
                 if (!string.IsNullOrWhiteSpace(req.Note))
                 {
@@ -128,3 +153,4 @@ namespace UrbanStep.Application.Usecase.Order_UC
             };
     }
 }
+

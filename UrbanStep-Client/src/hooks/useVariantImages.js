@@ -1,74 +1,74 @@
-// src/hooks/useVariantImages.js
-import { useState, useCallback } from 'react';
-import { 
-    getImagesByVariantId, 
-    createVariantImage, 
-    deleteVariantImage 
-} from '../api/variantImages';
+import { useState, useCallback } from "react";
+import {
+  getImagesByVariantId,
+  createVariantImage,
+  deleteVariantImage,
+} from "../api/variantImages";
+import notify from "../utils/notify";
 
 const useVariantImages = () => {
-    const [images, setImages] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+  const [images, setImages] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-    // Hàm lấy danh sách ảnh
-    const fetchImages = useCallback(async (variantId) => {
-        setLoading(true);
-        try {
-            const data = await getImagesByVariantId(variantId);
-            setImages(data);
-            setError(null);
-        } catch (err) {
-            console.error(err);
-            setError("Không thể tải danh sách ảnh.");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+  const fetchImages = useCallback(async (variantId) => {
+    setLoading(true);
+    try {
+      const data = await getImagesByVariantId(variantId);
+      setImages(data);
+      setError(null);
+    } catch (err) {
+      console.error(err);
+      setError("Khong the tai danh sach anh.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    // Hàm upload ảnh
-    const uploadImage = async (payload) => {
-        setLoading(true);
-        try {
-            await createVariantImage(payload);
-            // Sau khi upload thành công, load lại danh sách ảnh ngay lập tức
-            await fetchImages(payload.variantId);
-            return { success: true };
-        } catch (err) {
-            const msg = err.response?.data?.message || "Lỗi khi upload ảnh.";
-            setError(msg);
-            return { success: false, message: msg };
-        } finally {
-            setLoading(false);
-        }
-    };
+  const uploadImage = async (payload) => {
+    setLoading(true);
+    try {
+      await createVariantImage(payload);
+      await fetchImages(payload.variantId);
+      notify.success("Tai anh thanh cong!");
+      return { success: true };
+    } catch (err) {
+      const msg = err.response?.data?.message || "Loi khi upload anh.";
+      setError(msg);
+      notify.failed(msg);
+      return { success: false, message: msg };
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    // Hàm xóa ảnh
-    const removeImage = async (id, variantId) => {
-        if (!window.confirm("Bạn có chắc chắn muốn xóa ảnh này?")) return;
+  const removeImage = async (id) => {
+    if (!window.confirm("Ban co chac chan muon xoa anh nay?")) return;
 
-        setLoading(true);
-        try {
-            await deleteVariantImage(id);
-            // Cập nhật lại UI bằng cách lọc bỏ ảnh vừa xóa (nhanh hơn gọi API lại)
-            setImages(prev => prev.filter(img => img.id !== id));
-            return { success: true };
-        } catch (err) {
-            setError("Lỗi khi xóa ảnh.");
-            return { success: false };
-        } finally {
-            setLoading(false);
-        }
-    };
+    setLoading(true);
+    try {
+      await deleteVariantImage(id);
+      setImages((prev) => prev.filter((img) => img.id !== id));
+      notify.success("Xoa anh thanh cong!");
+      return { success: true };
+    } catch (err) {
+      const msg = err.response?.data?.message || "Loi khi xoa anh.";
+      setError(msg);
+      notify.failed(msg);
+      return { success: false, message: msg };
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return {
-        images,
-        loading,
-        error,
-        fetchImages,
-        uploadImage,
-        removeImage
-    };
+  return {
+    images,
+    loading,
+    error,
+    fetchImages,
+    uploadImage,
+    removeImage,
+  };
 };
 
 export default useVariantImages;

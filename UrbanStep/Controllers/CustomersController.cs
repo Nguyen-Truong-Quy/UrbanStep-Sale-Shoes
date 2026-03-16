@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims; // Cần thêm cái này để check ID người dùng
+using System.Security.Claims;
+using UrbanStep.Application.UseCase.Customer_UC;
 using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.UseCaseDTO.Customer_DTO.getCustomerByID;
 using UrbanStep.Application.UseCaseDTO.Customer_DTO.getCustomerByUserID;
@@ -9,7 +10,6 @@ namespace UrbanStep.Api.Controllers
 {
     [ApiController]
     [Route("api/customers")]
-    // BỎ [Authorize(Roles = "Admin")] Ở ĐÂY để Customer có thể truy cập được
     [Authorize]
     public sealed class CustomersController : ControllerBase
     {
@@ -52,42 +52,28 @@ namespace UrbanStep.Api.Controllers
 
         // 3) GET BY USER ID: Customer tự xem của mình HOẶC Admin xem
         [HttpGet("by-user/{userId:int}")]
-        // Không để Roles="Admin" ở đây, chỉ cần đã đăng nhập là được vào
         public async Task<IActionResult> GetByUserId(
             [FromRoute] int userId,
             [FromServices] GetCustomerByUserId_UC uc,
             CancellationToken ct)
         {
-            // --- BẢO MẬT QUAN TRỌNG ---
-            // Ngăn chặn Customer A nhập ID của Customer B để xem trộm
-            // Lấy ID của người đang đăng nhập từ Token
             var currentUserIdStr = User.FindFirst("AccountId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
 
             if (currentUserIdStr != null)
             {
                 int currentId = int.Parse(currentUserIdStr);
-
-                // Nếu không phải Admin VÀ ID muốn xem khác ID đang đăng nhập -> Chặn
                 if (currentUserRole != "Admin" && currentId != userId)
                 {
-                    return Forbid(); // Trả về 403: Mày không có quyền xem thông tin thằng khác
+                    return Forbid(); 
                 }
             }
-            // ---------------------------
 
             var result = await uc.HandleAsync(new CustomerGetCustomerByUserID_Request(userId), ct);
-
-            // Nếu list rỗng (chưa tạo profile customer)
-            if (result == null || result.Count == 0)
-            {
-                // Tùy logic, có thể trả về NotFound hoặc mảng rỗng
-                // return NotFound("Chưa có thông tin khách hàng");
-            }
-
             return Ok(result);
         }
 
+        // 4) UPDATE MY INFO: User tự cập nhật thông tin của mình
         [HttpPut("me")]
         public async Task<IActionResult> UpdateMyInfo(
             [FromBody] UpdateMyCustomerBody body,
@@ -107,6 +93,34 @@ namespace UrbanStep.Api.Controllers
             {
                 return NotFound(new { message = ex.Message });
             }
+        }
+
+        // 5) CUSTOMER LOYALTY SUMMARY: User tự xem loyalty của chính mình
+        [HttpGet("me/loyalty")]
+        public async Task<IActionResult> GetMyLoyaltySummary(
+            [FromServices] GetMyLoyaltySummary_UC uc,
+            CancellationToken ct)
+        {
+            try
+            {
+                var result = await uc.HandleAsync(ct);
+                return Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
+
+        // 6) BACKFILL LOYALTY: Chỉ Admin được chạy thủ công (để tính lại điểm cho user cũ)
+        [HttpPost("loyalty/backfill")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> BackfillLoyalty(
+            [FromServices] BackfillCustomerLoyalty_UC uc,
+            CancellationToken ct)
+        {
+            var result = await uc.HandleAsync(ct);
+            return Ok(result);
         }
     }
 }

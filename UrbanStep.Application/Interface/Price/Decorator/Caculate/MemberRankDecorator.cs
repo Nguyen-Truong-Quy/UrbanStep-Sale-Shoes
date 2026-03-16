@@ -1,3 +1,5 @@
+using UrbanStep.Application.Interface.Price.Decorator.Interface;
+
 namespace UrbanStep.Application.Interface.Price.Decorator.Caculate
 {
     public class MemberRankDecorator : PriceDecorator

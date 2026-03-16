@@ -3,6 +3,7 @@ import useCategories from "../../../hooks/useCategories";
 import useProducts from "../../../hooks/useProducts";
 import useProviders from "../../../hooks/useProvider";
 import { useNavigate } from "react-router-dom";
+import notify from "../../../utils/notify";
 
 import {
   Box,
@@ -266,7 +267,7 @@ export default function ProductManagement() {
     const providerID = toNumber(formData.providerID);
 
     if (!Number.isFinite(accessoriesID) || !Number.isFinite(providerID)) {
-      window.alert("Danh mục hoặc Nhà cung cấp chưa hợp lệ. Vui lòng chọn lại.");
+      notify.error("Danh muc hoac Nha cung cap chua hop le. Vui long chon lai.");
       return;
     }
 

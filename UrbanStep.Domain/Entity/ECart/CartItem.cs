@@ -1,5 +1,4 @@
-﻿using System;
-using UrbanStep.Domain.Entity.EProduct;
+﻿using UrbanStep.Domain.Entity.EProduct;
 
 namespace UrbanStep.Domain.Entity.ECart
 {
@@ -18,7 +17,7 @@ namespace UrbanStep.Domain.Entity.ECart
         public DateTime CreatedAt { get; set; }
         public bool IsSelected { get; set; }
 
-        // Navigation (Chỉ cần móc nối với Cart tổng là đủ)
+        // Navigation
         public Cart Cart { get; set; }
 
         public ProductVariant ProductVariant { get; set; } = null!;

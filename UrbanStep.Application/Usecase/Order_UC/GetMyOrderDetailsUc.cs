@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.OrderDTO;
@@ -22,7 +22,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _currentUser = currentUser;
         }
 
-        public async Task<OrderDtoInput> ExecuteAsync(int orderId, CancellationToken ct = default)
+        public async Task<OrderInputDTO> ExecuteAsync(int orderId, CancellationToken ct = default)
         {
             var userId = _currentUser.UserId;
 
@@ -40,3 +40,4 @@ namespace UrbanStep.Application.Usecase.Order_UC
         }
     }
 }
+

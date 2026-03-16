@@ -14,6 +14,7 @@ const useRefreshToken = () => {
             return { 
                 ...prev, 
                 accessToken: response.data.accessToken, 
+                accountId: response.data.accountId ?? prev?.accountId ?? null,
                 role: response.data.role,
                 user: response.data.user
             }

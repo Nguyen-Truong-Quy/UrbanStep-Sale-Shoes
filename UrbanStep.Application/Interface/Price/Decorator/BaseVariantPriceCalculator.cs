@@ -1,4 +1,5 @@
-﻿using UrbanStep.Domain.Entity.EVariant;
+﻿using UrbanStep.Application.Interface.Price.Decorator.Interface;
+using UrbanStep.Domain.Entity.EVariant;
 
 namespace UrbanStep.Application.Interface.Price.Decorator
 {

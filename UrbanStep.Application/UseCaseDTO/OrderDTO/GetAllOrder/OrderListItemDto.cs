@@ -2,7 +2,7 @@
 
 namespace UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder
 {
-    public sealed class OrderListItemDto
+    public sealed class OrderListItemDTO
     {
         public int OrderID { get; set; }
         public DateTime OrderTime { get; set; }

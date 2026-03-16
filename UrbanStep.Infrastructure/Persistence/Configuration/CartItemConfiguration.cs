@@ -56,7 +56,11 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
 
             // Index gợi ý
             builder.HasIndex(x => x.CartID).HasDatabaseName("IX_CartItem_CartID");
-            builder.HasIndex(x => x.ProductVariantID).IsUnique().HasDatabaseName("IX_CartItem_ProductVariantID");
+            // A variant can appear in many carts; only enforce uniqueness inside one cart.
+            builder.HasIndex(x => new { x.CartID, x.ProductVariantID })
+                   .IsUnique()
+                   .HasDatabaseName("IX_CartItem_CartID_ProductVariantID");
+            builder.HasIndex(x => x.ProductVariantID).HasDatabaseName("IX_CartItem_ProductVariantID");
 
             // Check constraints
             builder.HasCheckConstraint("CK_CartItem_Quantity_Positive", "[Quantity] > 0")

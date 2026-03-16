@@ -68,12 +68,6 @@ namespace UrbanStep.Application.Usecase.VariantImage_UC
                     throw new InvalidOperationException(
                         "OptionalValue chua duoc gan cho product nay, khong the gan anh theo option.");
 
-                bool optionImageExists = await _repo.AnyAsync(
-                    x => x.ProductId == productId && x.OptionalValueId == input.OptionalValueId.Value,
-                    ct);
-
-                if (optionImageExists)
-                    throw new InvalidOperationException("OptionValue nay da co anh trong product.");
             }
 
             string finalUrl;

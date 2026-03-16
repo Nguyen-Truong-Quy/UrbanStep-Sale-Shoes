@@ -42,7 +42,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _uow = uow;
         }
 
-        public async Task<CheckoutCodResultDto> ExecuteAsync(string? orderNote, CancellationToken ct = default)
+        public async Task<CheckoutCodResultDTO> ExecuteAsync(string? orderNote, CancellationToken ct = default)
         {
             await _uow.BeginTransactionAsync(ct);
             try
@@ -150,7 +150,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 await _uow.SaveChangesAsync(ct);
                 await _uow.CommitAsync(ct);
 
-                return new CheckoutCodResultDto
+                return new CheckoutCodResultDTO
                 {
                     OrderId = order.OrderID,
                     PaymentCode = "COD",

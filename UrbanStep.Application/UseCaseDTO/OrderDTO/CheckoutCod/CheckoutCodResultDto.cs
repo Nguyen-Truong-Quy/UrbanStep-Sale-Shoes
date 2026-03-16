@@ -1,6 +1,6 @@
 namespace UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod
 {
-    public sealed class CheckoutCodResultDto
+    public sealed class CheckoutCodResultDTO
     {
         public int OrderId { get; set; }
         public string PaymentCode { get; set; } = "COD";

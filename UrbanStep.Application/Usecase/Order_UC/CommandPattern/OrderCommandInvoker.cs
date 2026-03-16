@@ -22,8 +22,15 @@ namespace UrbanStep.Application.Usecase.Order_UC.CommandPattern
         {
             ArgumentNullException.ThrowIfNull(command);
 
+            if (command.OrderId != orderId)
+            {
+                throw new ArgumentException(
+                    $"Route orderId '{orderId}' does not match command orderId '{command.OrderId}'.",
+                    nameof(orderId));
+            }
+
             await command.ExecuteAsync(_context, ct);
-            _history.Push(BuildHistoryKey(orderId), command);
+            _history.Push(BuildHistoryKey(command.OrderId), command);
         }
 
         public async Task UndoAsync(int orderId, CancellationToken ct = default)
