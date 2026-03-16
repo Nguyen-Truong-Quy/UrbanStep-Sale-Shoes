@@ -62,6 +62,7 @@ using UrbanStep.Infrastructure.Events;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 using UrbanStep.Infrastructure.Repositories.Email;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
+using UrbanStep.Application.Interface.Price.Strategy.Interface;
 
 namespace UrbanStep.Infrastructure
 {

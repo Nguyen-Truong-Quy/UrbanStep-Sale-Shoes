@@ -1,6 +1,6 @@
 ﻿using UrbanStep.Domain.Entity.EVariant;
 
-namespace UrbanStep.Application.Interface.Price.Strategy
+namespace UrbanStep.Application.Interface.Price.Strategy.Interface
 {
     public interface IPriceStrategy
     {

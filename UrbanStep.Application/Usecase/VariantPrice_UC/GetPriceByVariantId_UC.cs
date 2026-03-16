@@ -1,8 +1,8 @@
 ﻿using UrbanStep.Application.Interface.Common;
-using UrbanStep.Application.Interface.Price.Decorator;
 using UrbanStep.Application.Interface.Price.Decorator.Caculate;
-using UrbanStep.Application.Interface.Price.Strategy;
+using UrbanStep.Application.Interface.Price.Decorator.Interface;
 using UrbanStep.Application.Interface.Price.Strategy.Caculate; // Cần namespace này cho StrategyBasedPriceCalculator
+using UrbanStep.Application.Interface.Price.Strategy.Interface;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.EVariant;
 
