@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useState } from 'react';
 import useOrders from '../../../hooks/useOrders';
 import { motion, AnimatePresence } from 'framer-motion';
+import notify from '../../../utils/notify';
 
 const API_HOST = 'http://localhost:5000';
 const IMAGE_PLACEHOLDER = 'https://via.placeholder.com/120x120?text=No+Image';
@@ -50,7 +51,10 @@ const OrderManagement = () => {
   };
 
   const onCancel = async (id) => {
-    if (!reason) return alert('Please enter reason');
+    if (!reason) {
+      notify.failed('Please enter reason');
+      return;
+    }
     if (await handleCancel(id, reason)) {
       fetchOrders();
       setSelectedOrder(null);

@@ -4,12 +4,10 @@ import { Box, IconButton, Tooltip } from "@mui/material";
 import {
   Add as AddIcon,
   ArrowBack as ArrowBackIcon,
-  AttachMoney as PriceIcon,
   AutoFixHigh as MagicIcon,
   Close as CloseIcon,
   Delete as DeleteIcon,
   Edit as EditIcon,
-  Image as ImageIcon,
   Menu as MenuIcon,
   Save as SaveIcon,
   Tune as OptionValueIcon,
@@ -17,6 +15,7 @@ import {
 
 import Sidebar from "../../../components/Sidebar";
 import useProductVariants from "../../../hooks/useProductVariants";
+import { VARIANT_STATUS } from "../../../constrants/status";
 
 const DEFAULT_SHOE_SIZES = [35, 36, 37, 38, 39, 40, 41, 42, 43, 44];
 
@@ -59,12 +58,11 @@ const ProductVariantPage = () => {
     sku: "",
     variantName: "",
     quantity: 0,
-    status: 1,
+    status: VARIANT_STATUS.ACTIVE,
   });
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [formError, setFormError] = useState("");
-  const [uiMessage, setUiMessage] = useState("");
   const [selectedSizes, setSelectedSizes] = useState([]);
 
   useEffect(() => {
@@ -95,7 +93,6 @@ const ProductVariantPage = () => {
 
     if (name === "variantName") {
       setFormError("");
-      setUiMessage("");
     }
   };
 
@@ -150,7 +147,6 @@ const ProductVariantPage = () => {
     }
 
     setFormError("");
-    setUiMessage("");
 
     if (selectedSizes.length === 0) {
       setFormError("Vui lòng chọn ít nhất 1 size trước khi tạo.");
@@ -160,7 +156,7 @@ const ProductVariantPage = () => {
     const sizesToCreate = selectedSizes.filter((size) => !existingSizeSet.has(size));
 
     if (sizesToCreate.length === 0) {
-      setUiMessage("Các size đã chọn đã tồn tại, không cần tạo thêm.");
+      setFormError("Các size đã chọn đã tồn tại, không cần tạo thêm.");
       return;
     }
 
@@ -174,13 +170,12 @@ const ProductVariantPage = () => {
       sku: generateAutoSku(),
       variantName: `Size ${size}`,
       quantity: 0,
-      status: 1,
+      status: VARIANT_STATUS.ACTIVE,
     }));
 
     const result = await createVariantsBulk(payloads, currentProductId);
 
     if (result.success) {
-      setUiMessage(`Đã tạo thành công ${result.created} biến thể size.`);
       setSelectedSizes([]);
       return;
     }
@@ -207,7 +202,6 @@ const ProductVariantPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError("");
-    setUiMessage("");
 
     if (!formData.sku) {
       setFormError("Vui lòng bấm nút tạo tự động để sinh SKU.");
@@ -228,7 +222,7 @@ const ProductVariantPage = () => {
       ...formData,
       productId: currentProductId,
       quantity: toInt(formData.quantity, 0),
-      status: toInt(formData.status, 1),
+      status: toInt(formData.status, VARIANT_STATUS.ACTIVE),
     };
 
     const result = isEditMode
@@ -236,7 +230,6 @@ const ProductVariantPage = () => {
       : await createVariant(payload);
 
     if (result && result.success) {
-      setUiMessage(isEditMode ? "Cập nhật biến thể thành công." : "Thêm biến thể thành công.");
       resetForm();
     }
   };
@@ -248,10 +241,9 @@ const ProductVariantPage = () => {
       sku: variant.sku,
       variantName: variant.variantName,
       quantity: toInt(variant.quantity, 0),
-      status: toInt(variant.status, 1),
+      status: toInt(variant.status, VARIANT_STATUS.ACTIVE),
     });
     setFormError("");
-    setUiMessage("");
     setIsEditMode(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -263,7 +255,7 @@ const ProductVariantPage = () => {
       sku: "",
       variantName: "",
       quantity: 0,
-      status: 1,
+      status: VARIANT_STATUS.ACTIVE,
     });
     setFormError("");
     setIsEditMode(false);
@@ -380,12 +372,6 @@ const ProductVariantPage = () => {
               </div>
             )}
 
-            {uiMessage && (
-              <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-6 rounded-r shadow-sm animate-fade-in">
-                <p className="text-sm text-emerald-700 font-medium">{uiMessage}</p>
-              </div>
-            )}
-
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-1">
                 <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden sticky top-6">
@@ -461,8 +447,8 @@ const ProductVariantPage = () => {
                           onChange={handleChange}
                           className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all duration-200 bg-white"
                         >
-                          <option value={1}>Hoạt động</option>
-                          <option value={0}>Ngừng hoạt động</option>
+                          <option value={VARIANT_STATUS.ACTIVE}>Hoạt động</option>
+                          <option value={VARIANT_STATUS.INACTIVE}>Ngừng hoạt động</option>
                         </select>
                       </div>
                     </div>
@@ -550,35 +536,19 @@ const ProductVariantPage = () => {
                               <td className="p-4 text-center">
                                 <span
                                   className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                    v.status === 1 ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-500"
+                                    toInt(v.status, VARIANT_STATUS.INACTIVE) === VARIANT_STATUS.ACTIVE
+                                      ? "bg-green-100 text-green-800"
+                                      : "bg-gray-100 text-gray-500"
                                   }`}
                                 >
-                                  {v.status === 1 ? "Hoạt động" : "Ngừng hoạt động"}
+                                  {toInt(v.status, VARIANT_STATUS.INACTIVE) === VARIANT_STATUS.ACTIVE
+                                    ? "Hoạt động"
+                                    : "Ngừng hoạt động"}
                                 </span>
                               </td>
 
                               <td className="p-4 text-right">
                                 <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-x-4 group-hover:translate-x-0">
-                                  <Tooltip title="Quản lý ảnh biến thể" arrow>
-                                    <button
-                                      onClick={() => navigate(`/variants/${variantId}/images`)}
-                                      disabled={variantId == null}
-                                      className="p-2 bg-white text-teal-600 rounded-lg shadow-sm border border-gray-200 hover:bg-teal-600 hover:text-white hover:border-teal-600 transition-all duration-200 hover:scale-110 active:scale-95"
-                                    >
-                                      <ImageIcon fontSize="small" />
-                                    </button>
-                                  </Tooltip>
-
-                                  <Tooltip title="Thiết lập giá" arrow>
-                                    <button
-                                      onClick={() => navigate(`/variants/${variantId}/price-manager`)}
-                                      disabled={variantId == null}
-                                      className="p-2 bg-white text-amber-600 rounded-lg shadow-sm border border-gray-200 hover:bg-amber-600 hover:text-white hover:border-amber-600 transition-all duration-200 hover:scale-110 active:scale-95"
-                                    >
-                                      <PriceIcon fontSize="small" />
-                                    </button>
-                                  </Tooltip>
-
                                   <Tooltip title="Quản lý OptionValue" arrow>
                                     <button
                                       onClick={() => navigate(`/variants/${variantId}/option-values`)}

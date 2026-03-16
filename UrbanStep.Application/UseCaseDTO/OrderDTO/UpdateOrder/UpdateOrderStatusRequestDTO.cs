@@ -7,10 +7,11 @@ using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder
 {
-    public class UpdateOrderStatusRequest
+    public class UpdateOrderStatusRequestDTO
     {
         public int OrderID { get; set; }
         public OrderStatus NewStatus { get; set; }
         public string? Note { get; set; }
     }
 }
+

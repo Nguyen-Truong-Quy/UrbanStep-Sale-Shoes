@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
 
-namespace UrbanStep.Infrastructure.OrderCommandHistory
+namespace UrbanStep.Infrastructure.Orders.History
 {
     public sealed class InMemoryCommandHistory : ICommandHistory
     {

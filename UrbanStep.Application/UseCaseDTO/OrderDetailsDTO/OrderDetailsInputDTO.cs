@@ -8,7 +8,7 @@ using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Application.UseCaseDTO.OrderDetailsDTO
 {
-    public class OrderDetailsDtoInput
+    public class OrderDetailsInputDTO
     {
         public long? ProductID { get; set; }
         public int ProductVariantID { get; set; }
@@ -24,3 +24,4 @@ namespace UrbanStep.Application.UseCaseDTO.OrderDetailsDTO
         public string ImageUrl { get; set; } = default!;
     }
 }
+

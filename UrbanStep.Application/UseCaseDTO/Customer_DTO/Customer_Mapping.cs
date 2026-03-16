@@ -30,7 +30,8 @@ namespace UrbanStep.Application.UseCaseDTO.Customer_DTO
                 e.address,
                 e.Date,
                 e.IDAccount,
-                e.Rank 
+                e.Rank,
+                e.MemberPoint
             );
         }
     }

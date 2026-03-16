@@ -20,7 +20,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _logger = logger;
         }
 
-        public async Task<PagedResult<OrderListItemDto>> ExecuteAsync(GetOrdersQuery q, CancellationToken ct = default)
+        public async Task<PagedResult<OrderListItemDTO>> ExecuteAsync(GetOrdersQueryDTO q, CancellationToken ct = default)
         {
             var page = q.Page <= 0 ? 1 : q.Page;
             var pageSize = q.PageSize <= 0 ? 20 : Math.Min(q.PageSize, 200);
@@ -58,7 +58,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 .OrderByDescending(x => x.OrderTime)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(x => new OrderListItemDto
+                .Select(x => new OrderListItemDTO
                 {
                     OrderID = x.OrderID,
                     OrderTime = x.OrderTime,
@@ -80,7 +80,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 total,
                 items.Count);
 
-            return new PagedResult<OrderListItemDto>
+            return new PagedResult<OrderListItemDTO>
             {
                 Page = page,
                 PageSize = pageSize,
@@ -90,3 +90,4 @@ namespace UrbanStep.Application.Usecase.Order_UC
         }
     }
 }
+

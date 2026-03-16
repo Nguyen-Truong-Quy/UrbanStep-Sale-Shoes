@@ -1,4 +1,4 @@
-﻿﻿import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import Header from "../../components/header";
@@ -6,10 +6,15 @@ import Footer from "../../components/Footer";
 import BannerImage from "../../assets/bannershoe.png";
 
 import useProducts from "../../hooks/useProducts";
+import useCategories from "../../hooks/useCategories";
+import useProvider from "../../hooks/useProvider";
 import productVariantsApi from "../../api/productVariants";
 import { getImagesByVariantId } from "../../api/variantImages";
 import variantPricesApi from "../../api/variantPrices";
 import HomeProductCard from "../../components/HomeProductCard";
+import HomeFilterSidebar from "../../components/home/HomeFilterSidebar";
+import NotifyMessage from "../../components/notification/NotifyMessage";
+import { PRICE_STATUS, PRODUCT_STATUS, VARIANT_STATUS } from "../../constrants/status";
 
 import { Button } from "@/components/ui/button";
 
@@ -23,7 +28,13 @@ const getNumber = (value, fallback = 0) => {
 };
 
 const getVariantId = (row) => getNumber(row?.id ?? row?.variantId ?? row?.variantID, 0);
-const getVariantStatus = (row) => getNumber(row?.status, 0);
+const getVariantStatus = (row) => getNumber(row?.status, VARIANT_STATUS.INACTIVE);
+const getProductStatus = (row) => getNumber(row?.status, PRODUCT_STATUS.INACTIVE);
+const getPriceStatus = (row) => getNumber(row?.status, PRICE_STATUS.INACTIVE);
+const getProductCategoryId = (row) =>
+  getNumber(row?.accessoriesID ?? row?.categoryID ?? row?.CategoryID ?? row?.accessoryID, 0);
+const getProductProviderId = (row) =>
+  getNumber(row?.providerID ?? row?.ProviderID ?? row?.providerId ?? row?.idProvider, 0);
 const getVariantOptionValueId = (row) =>
   getNumber(row?.optionalValueId ?? row?.OptionalValueId ?? row?.optionValueId ?? row?.id, 0);
 const getOptionTypeId = (row) => getNumber(row?.optionTypeId ?? row?.OptionTypeId, 0);
@@ -86,7 +97,7 @@ const isLikelyColorValue = (value) => {
   return words.some((word) => COLOR_WORDS.has(word));
 };
 const cleanColorLabel = (value) =>
-  normalizeText(value).replace(/^(size|mau|màu|color)\s*[:\-]?\s*/i, "");
+  normalizeText(value).replace(/^(size|mau|màu|color)\s*[:-]?\s*/i, "");
 const buildDisplayName = (productName, primaryColor) => {
   const cleanProductName = normalizeText(productName);
   const cleanColor = normalizeText(primaryColor);
@@ -102,8 +113,19 @@ const buildDisplayName = (productName, primaryColor) => {
 
 const getActivePrice = (prices = []) => {
   const now = new Date();
-  return unwrapRows(prices).find((row) => {
-    if (getNumber(row?.status) !== 1) return false;
+  const rows = unwrapRows(prices);
+
+  const strictActivePrice = rows.find((row) => {
+    if (getPriceStatus(row) !== PRICE_STATUS.ACTIVE) return false;
+    const from = row?.validFrom ? new Date(row.validFrom) : new Date("1970-01-01");
+    const to = row?.validTo ? new Date(row.validTo) : new Date("2099-12-31");
+    return now >= from && now <= to;
+  });
+  if (strictActivePrice) return strictActivePrice;
+
+  // Compatibility fallback for legacy data where active/inactive might be flipped.
+  return rows.find((row) => {
+    if (getPriceStatus(row) !== PRICE_STATUS.INACTIVE) return false;
     const from = row?.validFrom ? new Date(row.validFrom) : new Date("1970-01-01");
     const to = row?.validTo ? new Date(row.validTo) : new Date("2099-12-31");
     return now >= from && now <= to;
@@ -130,10 +152,28 @@ const getErrorMeta = (error) => ({
   data: error?.response?.data,
 });
 
+const PRICE_MIN_M = 0;
+const PRICE_MAX_M = 200;
+const SORT_BY = Object.freeze({
+  NEWEST: "newest",
+  PRICE_ASC: "price-asc",
+  PRICE_DESC: "price-desc",
+  NAME_ASC: "name-asc",
+  NAME_DESC: "name-desc",
+});
+
 export default function BannerPage() {
   const { products, loading: productsLoading } = useProducts();
+  const { categories, loading: categoriesLoading, error: categoriesError } = useCategories();
+  const { providers, loading: providersLoading, error: providersError } = useProvider();
   const [displayProducts, setDisplayProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isDesktopFilterOpen, setIsDesktopFilterOpen] = useState(true);
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [priceRange, setPriceRange] = useState([PRICE_MIN_M, PRICE_MAX_M]);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+  const [selectedProviderIds, setSelectedProviderIds] = useState([]);
+  const [sortBy, setSortBy] = useState(SORT_BY.NEWEST);
 
   useEffect(() => {
     let mounted = true;
@@ -150,18 +190,34 @@ export default function BannerPage() {
       if (mounted) setLoading(true);
 
       try {
+        const activeProducts = products.filter((row) => getProductStatus(row) === PRODUCT_STATUS.ACTIVE);
+        if (activeProducts.length === 0) {
+          if (HOME_DEBUG) {
+            console.log("[HOME_PRODUCTS] no active products", {
+              productsCount: products.length,
+            });
+          }
+          if (mounted) {
+            setDisplayProducts([]);
+            setLoading(false);
+          }
+          return;
+        }
+
         const optionalValueMap = new Map();
         const colorTypeScore = new Map();
         let skipInvalidProductId = 0;
         let skipNoVariant = 0;
         let skipNoPrice = 0;
         let fallbackPriceCount = 0;
+        let legacyVariantFallbackCount = 0;
         let productErrorCount = 0;
 
         if (HOME_DEBUG) {
           console.log("[HOME_PRODUCTS] start", {
             productsCount: products.length,
-            productSample: products[0] || null,
+            activeProductsCount: activeProducts.length,
+            productSample: activeProducts[0] || null,
           });
         }
 
@@ -191,7 +247,7 @@ export default function BannerPage() {
         const preferredColorTypeId = [...colorTypeScore.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 0;
 
         const productRows = await Promise.all(
-          products.map(async (product) => {
+          activeProducts.map(async (product) => {
             try {
               const productId = getNumber(product?.productID ?? product?.id, 0);
               if (productId <= 0) {
@@ -204,8 +260,17 @@ export default function BannerPage() {
 
               const variantRes = await productVariantsApi.getAll(productId);
               const variantRows = unwrapRows(variantRes?.data);
-              const activeVariant = variantRows.find((row) => getVariantStatus(row) === 1);
-              if (!activeVariant) {
+              let activeVariants = variantRows
+                .filter((row) => getVariantStatus(row) === VARIANT_STATUS.ACTIVE)
+                .sort((a, b) => getVariantId(b) - getVariantId(a));
+              if (activeVariants.length === 0) {
+                // Compatibility fallback for legacy data where status is inverted.
+                activeVariants = variantRows
+                  .filter((row) => getVariantStatus(row) === VARIANT_STATUS.INACTIVE)
+                  .sort((a, b) => getVariantId(b) - getVariantId(a));
+                if (activeVariants.length > 0) legacyVariantFallbackCount += 1;
+              }
+              if (activeVariants.length === 0) {
                 skipNoVariant += 1;
                 if (HOME_DEBUG) {
                   console.warn("[HOME_PRODUCTS] skip no active variant", {
@@ -217,14 +282,49 @@ export default function BannerPage() {
                 return null;
               }
 
-              const variantId = getVariantId(activeVariant);
-              if (variantId <= 0) return null;
+              let selectedVariantId = 0;
+              let selectedPrice = null;
+              let selectedActivePrice = null;
 
-              const [images, priceRes, optionLinkRes] = await Promise.all([
-                getImagesByVariantId(variantId),
-                variantPricesApi.getAllByVariantId(variantId),
+              for (const variant of activeVariants) {
+                const candidateVariantId = getVariantId(variant);
+                if (candidateVariantId <= 0) continue;
+
+                const candidatePriceRes = await variantPricesApi.getAllByVariantId(candidateVariantId);
+                const candidatePrices = unwrapRows(candidatePriceRes?.data || []);
+                const candidateActivePrice = getActivePrice(candidatePrices);
+                const candidatePrice = candidateActivePrice || getLatestPrice(candidatePrices);
+                if (!candidatePrice) continue;
+
+                if (!selectedPrice) {
+                  selectedVariantId = candidateVariantId;
+                  selectedPrice = candidatePrice;
+                  selectedActivePrice = candidateActivePrice;
+                }
+                if (candidateActivePrice) {
+                  selectedVariantId = candidateVariantId;
+                  selectedPrice = candidatePrice;
+                  selectedActivePrice = candidateActivePrice;
+                  break;
+                }
+              }
+
+              if (!selectedPrice || selectedVariantId <= 0) {
+                skipNoPrice += 1;
+                if (HOME_DEBUG) {
+                  console.warn("[HOME_PRODUCTS] skip no price on all active variants", {
+                    productId,
+                    productName: product?.productName,
+                    activeVariantCount: activeVariants.length,
+                  });
+                }
+                return null;
+              }
+
+              const [images, optionLinkRes] = await Promise.all([
+                getImagesByVariantId(selectedVariantId),
                 axios
-                  .get(`${API_BASE}/variant-option-values/by-variant/${variantId}`)
+                  .get(`${API_BASE}/variant-option-values/by-variant/${selectedVariantId}`)
                   .catch(() => ({ data: [] })),
               ]);
 
@@ -233,34 +333,21 @@ export default function BannerPage() {
               );
               const primaryImage = sortedImages[0];
 
-              const activePrice = getActivePrice(priceRes?.data || []);
-              const chosenPrice = activePrice || getLatestPrice(priceRes?.data || []);
-              if (!chosenPrice) {
-                skipNoPrice += 1;
-                if (HOME_DEBUG) {
-                  console.warn("[HOME_PRODUCTS] skip no price", {
-                    productId,
-                    variantId,
-                    pricePayload: priceRes?.data,
-                  });
-                }
-                return null;
-              }
-              if (!activePrice) {
+              if (!selectedActivePrice) {
                 fallbackPriceCount += 1;
                 if (HOME_DEBUG) {
                   console.warn("[HOME_PRODUCTS] no active price, fallback to latest", {
                     productId,
-                    variantId,
-                    chosenPriceId: chosenPrice?.id,
-                    validFrom: chosenPrice?.validFrom,
-                    validTo: chosenPrice?.validTo,
+                    variantId: selectedVariantId,
+                    chosenPriceId: selectedPrice?.id,
+                    validFrom: selectedPrice?.validFrom,
+                    validTo: selectedPrice?.validTo,
                   });
                 }
               }
 
-              const originalPrice = getNumber(chosenPrice?.price, 0);
-              const discountAmount = getNumber(chosenPrice?.discountPrice, 0);
+              const originalPrice = getNumber(selectedPrice?.price, 0);
+              const discountAmount = getNumber(selectedPrice?.discountPrice, 0);
               const salePrice = Math.max(0, originalPrice - discountAmount);
 
               const seenOptionValueIds = new Set();
@@ -328,7 +415,9 @@ export default function BannerPage() {
 
               return {
                 id: productId,
-                variantId,
+                variantId: selectedVariantId,
+                categoryId: getProductCategoryId(product),
+                providerId: getProductProviderId(product),
                 image: resolveImageUrl(primaryImage?.url),
                 displayName,
                 tags,
@@ -352,15 +441,17 @@ export default function BannerPage() {
         );
 
         if (!mounted) return;
-        const finalRows = productRows.filter(Boolean).slice(0, 10);
+        const finalRows = productRows.filter(Boolean);
         if (HOME_DEBUG) {
           console.log("[HOME_PRODUCTS] done", {
             inputProducts: products.length,
+            inputActiveProducts: activeProducts.length,
             renderedProducts: finalRows.length,
             skipInvalidProductId,
             skipNoVariant,
             skipNoPrice,
             fallbackPriceCount,
+            legacyVariantFallbackCount,
             productErrorCount,
           });
         }
@@ -381,9 +472,79 @@ export default function BannerPage() {
     };
   }, [products]);
 
+  const filteredProducts = React.useMemo(() => {
+    const safeMinM = Math.max(PRICE_MIN_M, Math.min(PRICE_MAX_M, getNumber(priceRange?.[0], PRICE_MIN_M)));
+    const safeMaxM = Math.max(safeMinM, Math.min(PRICE_MAX_M, getNumber(priceRange?.[1], PRICE_MAX_M)));
+    const minPrice = safeMinM * 1_000_000;
+    const maxPrice = safeMaxM * 1_000_000;
+    const hasCategoryFilter = selectedCategoryIds.length > 0;
+    const hasProviderFilter = selectedProviderIds.length > 0;
+
+    return displayProducts.filter((product) => {
+      const priceValue = getNumber(product?.price, 0);
+      const categoryId = getNumber(product?.categoryId, 0);
+      const providerId = getNumber(product?.providerId, 0);
+
+      const matchesPrice = priceValue >= minPrice && priceValue <= maxPrice;
+
+      const matchesCategory = !hasCategoryFilter || selectedCategoryIds.includes(categoryId);
+      const matchesProvider = !hasProviderFilter || selectedProviderIds.includes(providerId);
+
+      return matchesPrice && matchesCategory && matchesProvider;
+    });
+  }, [displayProducts, priceRange, selectedCategoryIds, selectedProviderIds]);
+
+  const sortedProducts = React.useMemo(() => {
+    const rows = [...filteredProducts];
+
+    rows.sort((a, b) => {
+      if (sortBy === SORT_BY.PRICE_ASC) {
+        return getNumber(a?.price, 0) - getNumber(b?.price, 0);
+      }
+
+      if (sortBy === SORT_BY.PRICE_DESC) {
+        return getNumber(b?.price, 0) - getNumber(a?.price, 0);
+      }
+
+      if (sortBy === SORT_BY.NAME_ASC) {
+        return String(a?.displayName || "").localeCompare(String(b?.displayName || ""), "vi-VN", {
+          sensitivity: "base",
+        });
+      }
+
+      if (sortBy === SORT_BY.NAME_DESC) {
+        return String(b?.displayName || "").localeCompare(String(a?.displayName || ""), "vi-VN", {
+          sensitivity: "base",
+        });
+      }
+
+      const variantDiff = getNumber(b?.variantId, 0) - getNumber(a?.variantId, 0);
+      if (variantDiff !== 0) return variantDiff;
+      return getNumber(b?.id, 0) - getNumber(a?.id, 0);
+    });
+
+    return rows;
+  }, [filteredProducts, sortBy]);
+
+  const handleClearAllFilters = () => {
+    setPriceRange([PRICE_MIN_M, PRICE_MAX_M]);
+    setSelectedCategoryIds([]);
+    setSelectedProviderIds([]);
+  };
+
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,#f8fbff_0%,#f3f6fb_45%,#eef2f7_100%)]">
       <Header />
+      <NotifyMessage
+        message={categoriesError}
+        type="error"
+        dedupeKey={categoriesError ? `categories:${categoriesError}` : "categories:none"}
+      />
+      <NotifyMessage
+        message={providersError}
+        type="error"
+        dedupeKey={providersError ? `providers:${providersError}` : "providers:none"}
+      />
 
       <section className="duration-500 ease-out bg-white border-b border-gray-200 animate-in fade-in">
         <div className="grid items-center max-w-6xl grid-cols-1 gap-12 px-6 py-20 mx-auto md:grid-cols-2">
@@ -416,34 +577,97 @@ export default function BannerPage() {
         </div>
       </section>
 
-      <section className="relative max-w-6xl px-6 py-16 mx-auto md:py-20">
+      <section className="relative py-16 md:py-20">
         <div className="absolute w-40 h-40 rounded-full pointer-events-none -left-8 top-12 bg-blue-200/30 blur-3xl" />
         <div className="absolute rounded-full pointer-events-none -right-10 top-20 h-44 w-44 bg-rose-200/20 blur-3xl" />
 
-        <div className="relative p-8 border shadow-xl rounded-3xl border-white/70 bg-white/70 shadow-slate-200/40 backdrop-blur-sm">
-          <div className="mb-8 space-y-3">
-            <span className="inline-flex px-3 py-1 text-xs font-semibold tracking-wide text-blue-700 border border-blue-200 rounded-full bg-blue-50">
-              Curated Selection
-            </span>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Gợi ý dành cho bạn</h2>
-            <p className="max-w-3xl text-sm leading-6 text-slate-500 md:text-base">
-              Card chỉ hiển thị biến thể màu sắc và giá VND (giá gốc/giá giảm) tổng hợp từ products, variants, prices, images.
-            </p>
-          </div>
+        <div className="relative mx-auto flex w-full max-w-[1560px] flex-col gap-8 px-4 md:px-6 xl:flex-row xl:items-start xl:pl-0">
+          <HomeFilterSidebar
+            isDesktopOpen={isDesktopFilterOpen}
+            isMobileOpen={isMobileFilterOpen}
+            onCloseMobile={() => setIsMobileFilterOpen(false)}
+            categories={categories}
+            providers={providers}
+            categoriesLoading={categoriesLoading}
+            providersLoading={providersLoading}
+            priceRange={priceRange}
+            onChangePriceRange={setPriceRange}
+            selectedCategoryIds={selectedCategoryIds}
+            selectedProviderIds={selectedProviderIds}
+            onChangeCategoryIds={setSelectedCategoryIds}
+            onChangeProviderIds={setSelectedProviderIds}
+            onClearAll={handleClearAllFilters}
+            resultCount={sortedProducts.length}
+            minPriceMillion={PRICE_MIN_M}
+            maxPriceMillion={PRICE_MAX_M}
+          />
 
-          {productsLoading || loading ? (
-            <div className="py-16 text-sm font-medium text-center text-slate-500 animate-pulse">Đang tải sản phẩm...</div>
-          ) : displayProducts.length === 0 ? (
-            <div className="py-16 text-sm font-medium text-center border border-dashed rounded-2xl border-slate-300 bg-slate-50/80 text-slate-500">
-              Chưa có sản phẩm để hiển thị
+          <div className="min-w-0 flex-1 xl:mx-auto xl:max-w-[1180px]">
+            <div className="space-y-0">
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-1 pb-5">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsDesktopFilterOpen((prev) => !prev)}
+                    className="hidden items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 transition hover:border-zinc-900 md:inline-flex"
+                  >
+                    {isDesktopFilterOpen ? "An bo loc" : "Hien bo loc"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileFilterOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 transition hover:border-zinc-900 md:hidden"
+                  >
+                    Bo loc
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label htmlFor="home-sort" className="text-sm font-medium text-zinc-700">
+                    Sap xep theo
+                  </label>
+                  <select
+                    id="home-sort"
+                    value={sortBy}
+                    onChange={(event) => setSortBy(event.target.value)}
+                    className="h-10 rounded-full border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-900 outline-none transition focus:border-zinc-900"
+                  >
+                    <option value={SORT_BY.NEWEST}>Moi nhat</option>
+                    <option value={SORT_BY.PRICE_ASC}>Gia thap den cao</option>
+                    <option value={SORT_BY.PRICE_DESC}>Gia cao den thap</option>
+                    <option value={SORT_BY.NAME_ASC}>Ten A-Z</option>
+                    <option value={SORT_BY.NAME_DESC}>Ten Z-A</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="mb-8 space-y-3 px-1">
+                <span className="inline-flex px-3 py-1 text-xs font-semibold tracking-wide text-blue-700 border border-blue-200 rounded-full bg-blue-50">
+                </span>
+                <h2 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Hãy thử sản phẩm của chúng tôi</h2>
+                <p className="max-w-3xl text-sm leading-6 text-slate-500 md:text-base">
+                </p>
+              </div>
+
+              {productsLoading || loading ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white/75 py-16 text-center text-sm font-medium text-slate-500 animate-pulse">Đang tải sản phẩm...</div>
+              ) : displayProducts.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white/75 py-16 text-center text-sm font-medium text-slate-500">
+                  Chưa có sản phẩm để hiển thị
+                </div>
+              ) : sortedProducts.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white/75 py-16 text-center text-sm font-medium text-slate-500">
+                  Không có sản phẩm phù hợp bộ lọc.
+                </div>
+              ) : (
+                <div className="grid min-w-0 grid-cols-1 gap-8 md:grid-cols-2 2xl:grid-cols-3">
+                  {sortedProducts.map((product) => (
+                    <HomeProductCard key={`${product.id}-${product.variantId}`} product={product} />
+                  ))}
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
-              {displayProducts.map((product) => (
-                <HomeProductCard key={`${product.id}-${product.variantId}`} product={product} />
-              ))}
-            </div>
-          )}
+          </div>
         </div>
       </section>
       <Footer />

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import * as orderApi from '../api/orders';
+import customerApi from '../api/customerApi';
 import { useAuth } from '../Context/AuthProvider';
 import useRefreshToken from './useRefreshToken';
 
@@ -9,7 +10,9 @@ const useMyOrders = () => {
 
     const [orders, setOrders] = useState([]);
     const [selectedOrder, setSelectedOrder] = useState(null);
+    const [loyaltySummary, setLoyaltySummary] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [loadingLoyalty, setLoadingLoyalty] = useState(false);
     const [error, setError] = useState('');
     const [pagination, setPagination] = useState({ page: 1, total: 0, pageSize: 10 });
 
@@ -79,19 +82,37 @@ const useMyOrders = () => {
             setLoading(false);
         }
     }, [getAccessToken, selectedOrder?.orderID]);
+    const fetchMyLoyaltySummary = useCallback(async () => {
+        setLoadingLoyalty(true);
+        try {
+            const accessToken = await getAccessToken();
+            const res = await customerApi.getMyLoyalty(accessToken);
+            setLoyaltySummary(res?.data || null);
+            return res?.data || null;
+        } catch (err) {
+            setLoyaltySummary(null);
+            const message = err?.response?.data?.message || 'Khong the tai thong tin member point.';
+            setError((prev) => prev || message);
+            return null;
+        } finally {
+            setLoadingLoyalty(false);
+        }
+    }, [getAccessToken]);
 
     return {
         orders,
         selectedOrder,
+        loyaltySummary,
         loading,
+        loadingLoyalty,
         error,
         pagination,
         fetchMyOrders,
         fetchMyOrderDetails,
         cancelMyOrder,
+        fetchMyLoyaltySummary,
         setSelectedOrder
     };
 };
 
 export default useMyOrders;
-

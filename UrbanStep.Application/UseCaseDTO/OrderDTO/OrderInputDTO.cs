@@ -3,7 +3,7 @@ using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Application.UseCaseDTO.OrderDTO
 {
-    public class OrderDtoInput
+    public class OrderInputDTO
     {
         public int OrderID { get; set; }
         public DateTime OrderTime { get; set; }
@@ -19,6 +19,7 @@ namespace UrbanStep.Application.UseCaseDTO.OrderDTO
 
         public bool Status { get; set; }
 
-        public List<OrderDetailsDtoInput> Details { get; set; } = new();
+        public List<OrderDetailsInputDTO> Details { get; set; } = new();
     }
 }
+

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.Commands;
@@ -8,6 +8,7 @@ using UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
+using UrbanStep.Application.UseCase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
 using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
@@ -20,7 +21,7 @@ namespace UrbanStep.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly GetOrderDetailsUc _getDetailsUc;
-        private readonly UpdateOrderStatusUc _updateStatusUc;
+        private readonly UpdateOrderStatus_UC _updateStatusUc;
         private readonly CancelOrderUC _cancelUc;
         private readonly GetOrdersUc _getOrdersUc;
         private readonly GetMyOrdersUc _getMyOrdersUc;
@@ -33,7 +34,7 @@ namespace UrbanStep.Controllers
             GetMyOrdersUc getMyOrdersUc,
             GetOrderDetailsUc getDetailsUc,
             GetMyOrderDetailsUc getMyOrderDetailsUc,
-            UpdateOrderStatusUc updateStatusUc,
+            UpdateOrderStatus_UC updateStatusUc,
             CancelOrderUC cancelUc,
             CheckoutCodUc checkoutCodUc,
             OrderCommandInvoker commandInvoker)
@@ -50,7 +51,7 @@ namespace UrbanStep.Controllers
 
         [Authorize]
         [HttpPost("checkout-cod")]
-        public async Task<IActionResult> CheckoutCod([FromBody] CheckoutCodBody? body, CancellationToken ct)
+        public async Task<IActionResult> CheckoutCod([FromBody] CheckoutCodBodyDTO? body, CancellationToken ct)
         {
             try
             {
@@ -72,7 +73,7 @@ namespace UrbanStep.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll([FromQuery] GetOrdersQuery query, CancellationToken ct)
+        public async Task<IActionResult> GetAll([FromQuery] GetOrdersQueryDTO query, CancellationToken ct)
         {
             var res = await _getOrdersUc.ExecuteAsync(query, ct);
             return Ok(res);
@@ -81,7 +82,7 @@ namespace UrbanStep.Controllers
         [Authorize]
         [HttpGet("my")]
         public async Task<IActionResult> GetMyOrders(
-            [FromQuery] GetOrdersQuery query,
+            [FromQuery] GetOrdersQueryDTO query,
             CancellationToken ct)
         {
             try
@@ -122,7 +123,7 @@ namespace UrbanStep.Controllers
         [HttpPost("{id:int}/commands/add-item")]
         public async Task<IActionResult> AddItemCommand(
             [FromRoute] int id,
-            [FromBody] AddOrderItemCommandBody body,
+            [FromBody] AddOrderItemCommandBodyDTO body,
             CancellationToken ct)
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
@@ -158,16 +159,17 @@ namespace UrbanStep.Controllers
             }
         }
 
+        [Authorize]
         [HttpPut("{id:int}/status")]
         public async Task<IActionResult> UpdateStatus(
             [FromRoute] int id,
-            [FromBody] UpdateOrderStatusBody body,
+            [FromBody] UpdateOrderStatusBodyDTO body,
             CancellationToken ct)
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
+            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequestDTO
             {
                 OrderID = id,
                 NewStatus = body.NewStatus,
@@ -177,6 +179,7 @@ namespace UrbanStep.Controllers
             return NoContent();
         }
 
+        [Authorize]
         [HttpPut("{id:int}/start-delivery")]
         public async Task<IActionResult> StartDelivery(
             [FromRoute] int id,
@@ -186,7 +189,7 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
+            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequestDTO
             {
                 OrderID = id,
                 NewStatus = OrderStatus.DangGiao,
@@ -196,6 +199,7 @@ namespace UrbanStep.Controllers
             return NoContent();
         }
 
+        [Authorize]
         [HttpPut("{id:int}/complete-delivery")]
         public async Task<IActionResult> CompleteDelivery(
             [FromRoute] int id,
@@ -205,7 +209,7 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequest
+            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequestDTO
             {
                 OrderID = id,
                 NewStatus = OrderStatus.DaGiaoThanhCong,
@@ -215,16 +219,17 @@ namespace UrbanStep.Controllers
             return NoContent();
         }
 
+        [Authorize]
         [HttpPut("{id:int}/cancel")]
         public async Task<IActionResult> Cancel(
             [FromRoute] int id,
-            [FromBody] CancelOrderBody body,
+            [FromBody] CancelOrderBodyDTO body,
             CancellationToken ct)
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            await _cancelUc.ExecuteAsync(new CancelOrderRequest
+            await _cancelUc.ExecuteAsync(new CancelOrderRequestDTO
             {
                 OrderID = id,
                 Reason = body.Reason
@@ -251,3 +256,4 @@ namespace UrbanStep.Controllers
         public string? Note { get; set; }
     }
 }
+

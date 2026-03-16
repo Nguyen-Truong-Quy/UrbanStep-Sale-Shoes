@@ -1,8 +1,8 @@
-﻿/* eslint-disable react-hooks/set-state-in-effect */
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Header from "../../components/header";
 import Footer from "../../components/Footer";
 import { motion, AnimatePresence } from "framer-motion"; 
+import NotifyMessage from "../../components/notification/NotifyMessage";
 
 // IMPORT SHADCN COMPONENTS
 import { Button } from "@/components/ui/button";
@@ -20,9 +20,6 @@ import CategoryIcon from "@mui/icons-material/Category";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import TuneIcon from "@mui/icons-material/Tune";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-// Import thêm Icon cho Toast
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 
 // Import Custom Hook
 import useProductDetailLogic, { money, getNumber, getVariantId, getVariantQuantity } from "../../hooks/useProductDetail";
@@ -54,35 +51,6 @@ export default function CustomerProductDetail() {
     handleAddToCart, handleBuyNow, resolveImageUrl
   } = useProductDetailLogic(); 
 
- // ==========================================
-  // LOGIC TOAST NOTIFICATION (TỰ ĐỘNG ẨN SAU 2.5S)
-  // ==========================================
-    const [activeToast, setActiveToast] = useState(null);
-
-  
-    useEffect(() => {
-      if (notice) {
-        setActiveToast({ type: 'success', msg: notice, id: Date.now() });
-        setNotice(""); // <--- RESET LẠI ĐỂ LẦN SAU BẤM VẪN NHẬN
-      }
-    }, [notice, setNotice]);
-
-
-    useEffect(() => {
-      if (screenError) {
-        setActiveToast({ type: 'error', msg: screenError, id: Date.now() });
-        setScreenError(""); // <--- RESET LẠI ĐỂ LẦN SAU BẤM VẪN NHẬN
-      }
-    }, [screenError, setScreenError]);
-
-    useEffect(() => {
-      if (activeToast) {
-        const timer = setTimeout(() => setActiveToast(null), 2500);
-        return () => clearTimeout(timer);
-      }
-    }, [activeToast]);
-  // ==========================================
-
   if (productsLoading) return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">
       <div className="flex flex-col items-center gap-4 text-gray-400">
@@ -100,36 +68,18 @@ export default function CustomerProductDetail() {
   return (
     <div className="min-h-screen text-gray-900 bg-gray-50">
       <Header />
-
-      {/* COMPONENT TOAST POPUP NỔI Ở GÓC PHẢI */}
-      <div className="fixed flex flex-col gap-3 pointer-events-none top-24 right-6 z-50">
-        <AnimatePresence mode="popLayout">
-          {activeToast && (
-            <motion.div
-              key={activeToast.id}
-              initial={{ opacity: 0, x: 50, scale: 0.95 }}
-              // LÚC XUẤT HIỆN: Nhanh và dứt khoát (0.3s)
-              animate={{ opacity: 1, x: 0, scale: 1, transition: { duration: 0.3, ease: "easeOut" } }}
-              // LÚC RÚT VÀO (EXIT): Từ từ, mượt mà trượt dài ra khỏi màn hình (0.5s)
-              exit={{ opacity: 0, x: 100, scale: 0.9, transition: { duration: 0.5, ease: "easeInOut" } }}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border pointer-events-auto min-w-[280px] max-w-md bg-white ${
-                activeToast.type === 'success' ? 'border-green-200 shadow-green-900/10' : 'border-red-200 shadow-red-900/10'
-              }`}
-            >
-              {activeToast.type === 'success' ? (
-                <div className="flex items-center justify-center w-8 h-8 text-green-600 rounded-full bg-green-50">
-                  <CheckCircleIcon fontSize="small" />
-                </div>
-              ) : (
-                <div className="flex items-center justify-center w-8 h-8 text-red-600 rounded-full bg-red-50">
-                  <ErrorOutlineIcon fontSize="small" />
-                </div>
-              )}
-              <p className="text-sm font-semibold text-gray-800">{activeToast.msg}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+      <NotifyMessage
+        message={notice}
+        type="success"
+        onShown={() => setNotice("")}
+        dedupeKey={`notice:${notice}`}
+      />
+      <NotifyMessage
+        message={screenError}
+        type="error"
+        onShown={() => setScreenError("")}
+        dedupeKey={`screen-error:${screenError}`}
+      />
 
       <motion.main 
         variants={staggerContainer}

@@ -278,8 +278,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_CartItem_CartID");
 
                     b.HasIndex("ProductVariantID")
-                        .IsUnique()
                         .HasDatabaseName("IX_CartItem_ProductVariantID");
+
+                    b.HasIndex("CartID", "ProductVariantID")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CartItem_CartID_ProductVariantID");
 
                     b.ToTable("CartItem", null, t =>
                         {
@@ -329,6 +332,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Property<string>("IMG")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("MemberPoint")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("Name")
                         .IsRequired()

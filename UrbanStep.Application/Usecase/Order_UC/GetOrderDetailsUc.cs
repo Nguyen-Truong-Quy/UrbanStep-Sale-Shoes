@@ -20,7 +20,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _logger = logger;
         }
 
-        public async Task<OrderDtoInput> ExecuteAsync(int orderId, CancellationToken ct = default)
+        public async Task<OrderInputDTO> ExecuteAsync(int orderId, CancellationToken ct = default)
         {
             using var scope = _logger.BeginScope(new Dictionary<string, object?>
             {
@@ -41,7 +41,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 throw new KeyNotFoundException($"Order '{orderId}' not found.");
             }
 
-            var dto = new OrderDtoInput
+            var dto = new OrderInputDTO
             {
                 OrderID = order.OrderID,
                 OrderTime = order.OrderTime,
@@ -58,7 +58,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
 
             foreach (var d in order.Details)
             {
-                dto.Details.Add(new OrderDetailsDtoInput
+                dto.Details.Add(new OrderDetailsInputDTO
                 {
                     ProductID = d.ProductID,
                     ProductVariantID = d.ProductVariantID,
@@ -78,3 +78,4 @@ namespace UrbanStep.Application.Usecase.Order_UC
         }
     }
 }
+

@@ -6,9 +6,10 @@ using System.Threading.Tasks;
 
 namespace UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder
 {
-    public class CancelOrderRequest
+    public class CancelOrderRequestDTO
     {
         public int OrderID { get; set; }
         public string Reason { get; set; } = default!;
     }
 }
+

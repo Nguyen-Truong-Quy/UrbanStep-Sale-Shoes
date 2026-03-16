@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UrbanStep.Application.Common.Pages;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common;
@@ -23,7 +23,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _currentUser = currentUser;
         }
 
-        public async Task<PagedResult<OrderListItemDto>> ExecuteAsync(GetOrdersQuery query, CancellationToken ct = default)
+        public async Task<PagedResult<OrderListItemDTO>> ExecuteAsync(GetOrdersQueryDTO query, CancellationToken ct = default)
         {
             var userId = _currentUser.UserId;
 
@@ -38,3 +38,4 @@ namespace UrbanStep.Application.Usecase.Order_UC
         }
     }
 }
+
