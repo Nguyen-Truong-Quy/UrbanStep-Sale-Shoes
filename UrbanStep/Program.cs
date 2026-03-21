@@ -69,7 +69,7 @@ app.UseExceptionHandler(handler =>
         var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
         var statusCode = exception switch
         {
-            UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
+            UnauthorizedAccessException => StatusCodes.Status403Forbidden,
             ArgumentException => StatusCodes.Status400BadRequest,
             KeyNotFoundException => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status500InternalServerError
@@ -77,7 +77,7 @@ app.UseExceptionHandler(handler =>
 
         var message = exception switch
         {
-            UnauthorizedAccessException => "Unauthorized request.",
+            UnauthorizedAccessException => "Forbidden request.",
             ArgumentException or KeyNotFoundException => exception!.Message,
             _ => "An unexpected error occurred."
         };

@@ -5,18 +5,18 @@ namespace UrbanStep.Infrastructure.Orders.History
 {
     public sealed class InMemoryCommandHistory : ICommandHistory
     {
-        private readonly ConcurrentDictionary<string, ConcurrentStack<IOrderCommand>> _history = new();
+        private readonly ConcurrentDictionary<string, ConcurrentStack<IUndoableOrderCommand>> _history = new();
 
-        public void Push(string historyKey, IOrderCommand command)
+        public void Push(string historyKey, IUndoableOrderCommand command)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(historyKey);
             ArgumentNullException.ThrowIfNull(command);
 
-            var stack = _history.GetOrAdd(historyKey, _ => new ConcurrentStack<IOrderCommand>());
+            var stack = _history.GetOrAdd(historyKey, _ => new ConcurrentStack<IUndoableOrderCommand>());
             stack.Push(command);
         }
 
-        public bool TryPop(string historyKey, out IOrderCommand? command)
+        public bool TryPop(string historyKey, out IUndoableOrderCommand? command)
         {
             command = null;
 

@@ -3,7 +3,7 @@ using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Application.Usecase.Order_UC.CommandPattern
 {
-    public sealed class AddOrderItemCommand : IOrderCommand
+    public sealed class AddOrderItemCommand : IUndoableOrderCommand
     {
         public AddOrderItemCommand(
             int orderId,
