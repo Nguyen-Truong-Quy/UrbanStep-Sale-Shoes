@@ -51,6 +51,11 @@ export default function CustomerProductDetail() {
     handleAddToCart, handleBuyNow, resolveImageUrl
   } = useProductDetailLogic(); 
 
+  const getImageRawUrl = (img) => img?.url ?? img?.Url ?? "";
+  const getImageId = (img) => getNumber(img?.id ?? img?.Id, 0);
+  const activeImageUrl = resolveImageUrl(getImageRawUrl(activeImage));
+  const activeImageId = getImageId(activeImage);
+
   if (productsLoading) return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">
       <div className="flex flex-col items-center gap-4 text-gray-400">
@@ -107,12 +112,12 @@ export default function CustomerProductDetail() {
                 <AnimatePresence mode="wait">
                   {activeImage ? (
                     <motion.img 
-                      key={activeImage?.id}
+                      key={activeImageUrl || `img-${activeImageId || "unknown"}`}
                       initial={{ opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 1.02 }}
                       transition={{ duration: 0.2, ease: "easeOut" }}
-                      src={resolveImageUrl(activeImage?.url)} 
+                      src={activeImageUrl} 
                       alt={productName} 
                       className="object-contain w-full h-full mix-blend-multiply" 
                       onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/900x900?text=Image+Error"; }} 
@@ -125,15 +130,22 @@ export default function CustomerProductDetail() {
               
               <div className="flex gap-3 p-6 overflow-x-auto bg-white border-t border-gray-100 custom-scrollbar">
                 {images.length === 0 && <span className="text-sm text-gray-400">Không có ảnh phụ</span>}
-                {images.map((img) => (
-                  <button 
-                    key={getNumber(img?.id)} 
-                    onClick={() => setActiveImage(img)} 
-                    className={`shrink-0 h-20 w-20 overflow-hidden rounded-lg border bg-gray-50 transition-all duration-200 ease-out active:scale-[0.95] ${activeImage?.id === img?.id ? "border-blue-600 ring-1 ring-blue-600 shadow-sm" : "border-gray-200 hover:-translate-y-1 hover:border-gray-300 hover:shadow-sm"}`}
-                  >
-                    <img src={resolveImageUrl(img?.url)} alt={productName} className="object-cover w-full h-full mix-blend-multiply" onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/120x120?text=Error"; }} />
-                  </button>
-                ))}
+                {images.map((img, idx) => {
+                  const thumbUrl = resolveImageUrl(getImageRawUrl(img));
+                  const thumbId = getImageId(img);
+                  const isActive = activeImageUrl
+                    ? thumbUrl === activeImageUrl
+                    : activeImageId > 0 && thumbId === activeImageId;
+                  return (
+                    <button 
+                      key={`${thumbId}-${thumbUrl || "no-url"}-${idx}`} 
+                      onClick={() => setActiveImage(img)} 
+                      className={`shrink-0 h-20 w-20 overflow-hidden rounded-lg border bg-gray-50 transition-all duration-200 ease-out active:scale-[0.95] ${isActive ? "border-blue-600 ring-1 ring-blue-600 shadow-sm" : "border-gray-200 hover:-translate-y-1 hover:border-gray-300 hover:shadow-sm"}`}
+                    >
+                      <img src={thumbUrl} alt={productName} className="object-cover w-full h-full mix-blend-multiply" onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/120x120?text=Error"; }} />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </motion.section>

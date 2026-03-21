@@ -31,7 +31,7 @@ const CustomerManagement = () => {
         );
     };
 
-    if (isLoading) return <div className="p-10 text-center text-gray-500 animate-pulse">�ang t?i d? li?u kh�ch h�ng...</div>;
+    if (isLoading) return <div className="p-10 text-center text-gray-500 animate-pulse">Đang tải dữ liệu khách hàng...</div>;
 
     if (error) return <div className="p-10 text-center text-red-500">{error}</div>;
 
@@ -39,11 +39,11 @@ const CustomerManagement = () => {
         <div className="min-h-screen p-6 bg-gray-50">
             <div className="flex items-end justify-between mb-6">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Qu?n l� Kh�ch h�ng</h1>
-                    <p className="text-sm text-gray-500">H? th?ng qu?n tr? UrbanStep</p>
+                    <h1 className="text-2xl font-bold text-gray-800">Quản lý Khách hàng</h1>
+                    <p className="text-sm text-gray-500">Hệ thống quản trị UrbanStep</p>
                 </div>
                 <div className="px-4 py-2 text-sm font-medium text-gray-600 bg-white border rounded-lg shadow-sm">
-                    T?ng kh�ch h�ng: <span className="font-bold text-blue-600">{customers.length}</span>
+                    Tổng khách hàng: <span className="font-bold text-blue-600">{customers.length}</span>
                 </div>
             </div>
 
@@ -57,7 +57,7 @@ const CustomerManagement = () => {
                     <input
                         type="text"
                         className="block w-full py-2 pl-10 pr-3 leading-5 placeholder-gray-400 transition duration-150 ease-in-out border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                        placeholder="T�m ki?m theo t�n, s? di?n tho?i..."
+                        placeholder="Tìm kiếm theo tên, số điện thoại..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -70,12 +70,12 @@ const CustomerManagement = () => {
                         <thead className="bg-gray-50">
                             <tr>
                                 <th className="px-6 py-4 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">ID</th>
-                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">Th�ng tin kh�ch h�ng</th>
-                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">Li�n h?</th>
-                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">�?a ch?</th>
+                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">Thông tin khách hàng</th>
+                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">Liên hệ</th>
+                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">Địa chỉ</th>
                                 <th className="px-6 py-4 text-xs font-medium tracking-wider text-center text-gray-500 uppercase">Member Point</th>
-                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-center text-gray-500 uppercase">H?ng (Rank)</th>
-                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-center text-gray-500 uppercase">T�c v?</th>
+                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-center text-gray-500 uppercase">Hạng (Rank)</th>
+                                <th className="px-6 py-4 text-xs font-medium tracking-wider text-center text-gray-500 uppercase">Tác vụ</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
@@ -93,7 +93,7 @@ const CustomerManagement = () => {
                                                 </div>
                                                 <div className="ml-4">
                                                     <div className="text-sm font-medium text-gray-900">{customer.name}</div>
-                                                    <div className="text-xs text-gray-500">{customer.description || 'Chua c� m� t?'}</div>
+                                                    <div className="text-xs text-gray-500">{customer.description || 'Chua c� m� t?'}</div>
                                                 </div>
                                             </div>
                                         </td>
@@ -131,7 +131,7 @@ const CustomerManagement = () => {
                             ) : (
                                 <tr>
                                     <td colSpan="7" className="px-6 py-10 text-sm text-center text-gray-500">
-                                        Kh�ng t�m th?y kh�ch h�ng n�o ph� h?p.
+                                        Không tìm thấy khách hàng nào phù hợp.
                                     </td>
                                 </tr>
                             )}
@@ -143,19 +143,19 @@ const CustomerManagement = () => {
                     <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
                         <div>
                             <p className="text-sm text-gray-700">
-                                Hi?n th? <span className="font-medium">1</span> d?n <span className="font-medium">{customers.length}</span> k?t qu?
+                                Hiển thị <span className="font-medium">1</span> đến <span className="font-medium">{customers.length}</span> kết quả
                             </p>
                         </div>
                         <div>
                             <nav className="relative z-0 inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
                                 <button className="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-l-md hover:bg-gray-50">
-                                    Previous
+                                    Trang sau 
                                 </button>
                                 <button className="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50">
                                     1
                                 </button>
                                 <button className="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-r-md hover:bg-gray-50">
-                                    Next
+                                    Trang trước
                                 </button>
                             </nav>
                         </div>

@@ -183,7 +183,7 @@ export default function ProductManagement() {
 
   const openProductDetails = (productId) => {
     if (productId == null) return;
-    navigate(`/productdetail?id=${productId}`);
+    navigate(`/products/${productId}/details`);
   };
 
   const handleToggleRow = (productId) => {

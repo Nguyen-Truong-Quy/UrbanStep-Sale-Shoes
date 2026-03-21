@@ -57,7 +57,7 @@ export default function InactiveProductsPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-rose-600">Kho Luu Tru</p>
             <h1 className="text-2xl font-bold text-slate-900">San Pham Inactive</h1>
             <p className="text-sm text-slate-600">
-              Danh sach san pham da ngung hoat dong. Ban co the xoa vinh vien tai day.
+              Danh sách sản phẩm đã ngưng hoạt động. Ban có thể xóa vĩnh viễn tại đây.
             </p>
           </div>
 
@@ -65,7 +65,7 @@ export default function InactiveProductsPage() {
             onClick={() => navigate("/admin-dashboard?tab=products")}
             className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Ve Quan Ly San Pham
+            Quay lại trang Quản lý Sản Phẩm
           </button>
         </div>
 
@@ -90,22 +90,22 @@ export default function InactiveProductsPage() {
             <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600">
               <tr>
                 <th className="border-b p-4">ID</th>
-                <th className="border-b p-4">San pham</th>
-                <th className="border-b p-4">Trang thai</th>
-                <th className="border-b p-4 text-right">Thao tac</th>
+                <th className="border-b p-4">Sản phẩm</th>
+                <th className="border-b p-4">Trạng thái</th>
+                <th className="border-b p-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
                   <td colSpan={4} className="p-8 text-center text-slate-500">
-                    Dang tai du lieu...
+                    Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : inactiveProducts.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="p-8 text-center text-slate-500">
-                    Khong co san pham inactive.
+                    Khong co san pham inactive
                   </td>
                 </tr>
               ) : (
@@ -129,7 +129,7 @@ export default function InactiveProductsPage() {
                           onClick={() => handlePermanentDelete(product)}
                           className="rounded-lg border border-rose-300 bg-white px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50"
                         >
-                          Xoa Vinh Vien
+                          Xóa vĩnh viễn
                         </button>
                       </td>
                     </tr>

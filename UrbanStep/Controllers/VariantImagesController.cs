@@ -4,6 +4,7 @@ using UrbanStep.Application.UseCaseDTO.VariantImage.DeleteVariantImage;
 using UrbanStep.Application.UseCaseDTO.VariantImage.GetVariantImage;
 using UrbanStep.Application.UseCaseDTO.VariantImage.UpdateVariantImage;
 using UrbanStep.Application.Usecase.VariantImage_UC;
+using UrbanStep.Application.Usecase.VariantImage_UC.Querry;
 
 namespace UrbanStep.Api.Controllers
 {
@@ -18,23 +19,8 @@ namespace UrbanStep.Api.Controllers
              [FromServices] CreateVariantImage_UC uc,
              CancellationToken ct)
         {
-            try
-            {
-                var result = await uc.HandleAsync(input, ct);
-                return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            var result = await uc.HandleAsync(input, ct);
+            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
 
         [HttpGet("{id:int}")]
@@ -64,23 +50,8 @@ namespace UrbanStep.Api.Controllers
             [FromServices] UpdateVariantImage_UC uc,
             CancellationToken ct)
         {
-            try
-            {
-                var result = await uc.HandleAsync(id, input, ct);
-                return Ok(result);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            var result = await uc.HandleAsync(id, input, ct);
+            return Ok(result);
         }
 
         [HttpDelete("{id:int}")]

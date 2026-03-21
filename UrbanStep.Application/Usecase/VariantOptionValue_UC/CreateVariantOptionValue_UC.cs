@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.VariantOptionValue_DTO;
 using UrbanStep.Domain.Entity.EOptional;
@@ -9,12 +9,12 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
 {
     public sealed class CreateVariantOptionValue_UC
     {
-        private readonly IRepository<VariantOptionValue, int> _repo;
+        private readonly IRepository<VariantOptionValue, (int VariantId, int OptionalValueId)> _repo;
         private readonly IRepository<ProductVariant, int> _variantRepo;
         private readonly IRepository<OptionalValue, int> _optionalValueRepo;
 
         public CreateVariantOptionValue_UC(
-            IRepository<VariantOptionValue, int> repo,
+            IRepository<VariantOptionValue, (int VariantId, int OptionalValueId)> repo,
             IRepository<ProductVariant, int> variantRepo,
             IRepository<OptionalValue, int> optionalValueRepo)
         {
@@ -26,29 +26,25 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
         public async Task<VariantOptionValueOutput_DTO> HandleAsync(VariantOptionValueInput_DTO input, CancellationToken ct = default)
         {
             if (input.VariantId <= 0)
-                throw new ArgumentException("VariantId không hợp lệ.");
+                throw new ArgumentException("VariantId is invalid.");
 
             if (input.OptionalValueId <= 0)
-                throw new ArgumentException("OptionalValueId không hợp lệ.");
+                throw new ArgumentException("OptionalValueId is invalid.");
 
             var variant = await _variantRepo.GetByIdAsync(input.VariantId, ct);
             if (variant is null)
-                throw new KeyNotFoundException($"Không tìm thấy VariantId={input.VariantId}.");
+                throw new KeyNotFoundException($"VariantId={input.VariantId} was not found.");
 
             var optionalValue = await _optionalValueRepo.GetByIdAsync(input.OptionalValueId, ct);
             if (optionalValue is null)
-                throw new KeyNotFoundException($"Không tìm thấy OptionalValueId={input.OptionalValueId}.");
+                throw new KeyNotFoundException($"OptionalValueId={input.OptionalValueId} was not found.");
 
-            // Chống trùng (VariantId + OptionalValueId)
             var existed = await _repo.AnyAsync(
                 x => x.VariantId == input.VariantId && x.OptionalValueId == input.OptionalValueId,
-                ct
-            );
+                ct);
             if (existed)
-                throw new InvalidOperationException("VariantOptionValue đã tồn tại (trùng VariantId + OptionalValueId).");
+                throw new InvalidOperationException("VariantOptionValue already exists.");
 
-            // Khi product đã có từ 2 variant trở lên thì không cho sinh thêm OptionType mới lẻ tẻ.
-            // Điều này giữ bộ OptionType ổn định theo mô hình e-commerce (ví dụ Size + Màu).
             var productVariantCount = await _variantRepo.Query(asNoTracking: true)
                 .CountAsync(v => v.ProductId == variant.ProductId, ct);
 
@@ -67,8 +63,8 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
                 if (existingProductTypeIds.Count > 0 && !existingProductTypeIds.Contains(optionalValue.OptionTypeId))
                 {
                     throw new InvalidOperationException(
-                        $"ProductId={variant.ProductId} đang dùng bộ OptionType [{string.Join(", ", existingProductTypeIds)}]. " +
-                        $"Không thể thêm OptionTypeId={optionalValue.OptionTypeId} mới khi product đã có nhiều variant.");
+                        $"ProductId={variant.ProductId} is using OptionType set [{string.Join(", ", existingProductTypeIds)}]. " +
+                        $"Cannot add new OptionTypeId={optionalValue.OptionTypeId} when product already has multiple variants.");
                 }
             }
 

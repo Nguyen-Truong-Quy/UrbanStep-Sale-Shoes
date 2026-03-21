@@ -8,12 +8,15 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC.Validate
         {
             var now = DateTime.UtcNow;
 
-            // 1. Kiểm tra giá
-            if (price < 0) throw new ArgumentException("Giá gốc (Price) không được nhỏ hơn 0.");
-            if (discountPrice < 0) throw new ArgumentException("Giá giảm (Discount) không được nhỏ hơn 0.");
-            if (discountPrice > price) throw new ArgumentException($"Giá giảm ({discountPrice:N0}) không được lớn hơn giá gốc ({price:N0}).");
+            if (price < 0)
+                throw new ArgumentException("Giá gốc (Price) không được nhỏ hơn 0.");
 
-            // 2. Kiểm tra ngày tháng
+            if (discountPrice < 0) 
+                throw new ArgumentException("Giá giảm (Discount) không được nhỏ hơn 0.");
+
+            if (discountPrice > price)
+                throw new ArgumentException($"Giá giảm ({discountPrice:N0}) không được lớn hơn giá gốc ({price:N0}).");
+
             if (from.HasValue)
             {
                 // Chặn tạo ngày bắt đầu trong quá khứ (Cho phép sai số 5 phút)
@@ -26,7 +29,7 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC.Validate
                     if (from.Value >= to.Value)
                         throw new ArgumentException("Ngày bắt đầu phải nhỏ hơn ngày kết thúc.");
 
-                    // SỬA LỖI CỦA BẠN Ở ĐÂY: Kiểm tra ngày kết thúc so với hiện tại
+                    //Kiểm tra ngày kết thúc so với hiện tại
                     if (to.Value < now)
                         throw new ArgumentException("Ngày kết thúc không được ở quá khứ.");
                 }

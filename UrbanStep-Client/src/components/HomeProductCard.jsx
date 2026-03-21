@@ -26,7 +26,7 @@ const formatPrice = (value) => {
 export default function HomeProductCard({ product }) {
   if (!product) return null;
 
-  const tags = Array.isArray(product.tags) ? product.tags.filter(Boolean).slice(0, 2) : [];
+  const tags = Array.isArray(product.tags) ? product.tags.filter(Boolean) : [];
   const description = String(product.description || "").trim() || "No product description available.";
   const title = String(product.displayName || "San pham").replace(/\s+/g, " ").trim();
   const originalPrice = Math.max(0, Number(product.originalPrice ?? product.price ?? 0) || 0);

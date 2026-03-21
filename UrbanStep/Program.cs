@@ -70,15 +70,18 @@ app.UseExceptionHandler(handler =>
         var statusCode = exception switch
         {
             UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
-            ArgumentException => StatusCodes.Status400BadRequest,
+            ArgumentException or FormatException => StatusCodes.Status400BadRequest,
+            InvalidOperationException => StatusCodes.Status409Conflict,
             KeyNotFoundException => StatusCodes.Status404NotFound,
+            DbUpdateException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
 
         var message = exception switch
         {
             UnauthorizedAccessException => "Unauthorized request.",
-            ArgumentException or KeyNotFoundException => exception!.Message,
+            ArgumentException or FormatException or KeyNotFoundException or InvalidOperationException => exception!.Message,
+            DbUpdateException => "The operation violates data constraints or related records still exist.",
             _ => "An unexpected error occurred."
         };
 

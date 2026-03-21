@@ -1,7 +1,7 @@
-using UrbanStep.Application.Interface.Common;
+﻿using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.Patterns.ProductVariants.Validation;
 using UrbanStep.Application.UseCaseDTO.ProductVariant_DTO;
-using UrbanStep.Application.Usecase.ProductVariant_UC.Pattern_Chain_of_Reposibility;
 using UrbanStep.Domain.Entity.EProduct;
 
 namespace UrbanStep.Application.Usecase.ProductVariant_UC
@@ -10,23 +10,22 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
     {
         private readonly IRepository<ProductVariant, int> _variantRepo;
         private readonly IUnitOfWorkApplication _uow;
-        private readonly IProductVariantValidationHandler<CreateProductVariantValidationContext> _validationChain;
+        private readonly ICreateProductVariantValidator _validator;
 
         public CreateProductVariant_UC(
             IRepository<ProductVariant, int> variantRepo,
-            IRepository<Product, long> productRepo,
+            ICreateProductVariantValidator validator,
             IUnitOfWorkApplication uow)
         {
             _variantRepo = variantRepo;
+            _validator = validator;
             _uow = uow;
-            _validationChain = CreateProductVariantValidationChain.Build(productRepo, variantRepo);
         }
 
         public async Task<ProductVariantOutput> HandleAsync(ProductVariantInput input, CancellationToken ct = default)
         {
             var context = new CreateProductVariantValidationContext(input);
-
-            await _validationChain.HandleAsync(context, ct);
+            await _validator.ValidateAsync(context, ct);
 
             var entity = new ProductVariantInput(
                 context.Input.ProductId,

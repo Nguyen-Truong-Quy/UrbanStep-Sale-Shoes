@@ -20,7 +20,7 @@ namespace UrbanStep.Application.UseCaseDTO.ProductVariant_DTO
             return new ProductVariantOutput(
                 e.SKU, 
                 e.Status, 
-                (int)e.ProductId,
+                e.ProductId,
                 e.Quantity,
                 
                 e.Id,

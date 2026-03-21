@@ -7,7 +7,8 @@
         int Status,
         long AccessoriesID,
         long ProviderID,
-        string RowVersionBase64
+        string RowVersionBase64,
+        DateTime CreatedAt
     );
 
    

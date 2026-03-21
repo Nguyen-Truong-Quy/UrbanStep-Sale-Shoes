@@ -19,7 +19,7 @@ export default function useProvider() {
       setProviders(data);
       setError(null);
     } catch (err) {
-      setError(err.message || "Loi khi tai danh sach nha cung cap");
+      setError(err.message || "L?i khi t?i danh s?ch nh? cung c?p");
     } finally {
       setLoading(false);
     }
@@ -35,10 +35,10 @@ export default function useProvider() {
       const created = await createProvider(inputData);
       setProviders((prev) => [...prev, created]);
       setError(null);
-      notify.success("Tao nha cung cap thanh cong!");
+      notify.success("T?o nh? cung c?p th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Tao nha cung cap that bai.";
+      const msg = err.response?.data?.message || err.message || "T?o nh? cung c?p th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;
@@ -53,10 +53,10 @@ export default function useProvider() {
       const updated = await updateProvider(id, inputData);
       setProviders((prev) => prev.map((p) => (p.providerID === id ? updated : p)));
       setError(null);
-      notify.success("Cap nhat nha cung cap thanh cong!");
+      notify.success("C?p nh?t nh? cung c?p th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Cap nhat nha cung cap that bai.";
+      const msg = err.response?.data?.message || err.message || "C?p nh?t nh? cung c?p th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;
@@ -71,10 +71,10 @@ export default function useProvider() {
       await deleteProvider(id);
       setProviders((prev) => prev.filter((p) => p.providerID !== id));
       setError(null);
-      notify.success("Xoa nha cung cap thanh cong!");
+      notify.success("X?a nh? cung c?p th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Xoa nha cung cap that bai.";
+      const msg = err.response?.data?.message || err.message || "X?a nh? cung c?p th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;

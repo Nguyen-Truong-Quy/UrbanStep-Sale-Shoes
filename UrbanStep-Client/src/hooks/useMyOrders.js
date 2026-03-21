@@ -35,7 +35,7 @@ const useMyOrders = () => {
                 pageSize: res?.data?.pageSize || query.pageSize || 10
             });
         } catch (err) {
-            setError(err?.response?.data?.message || 'Khong the tai don hang cua ban.');
+            setError(err?.response?.data?.message || 'Kh?ng th? t?i ??n h?ng c?a b?n.');
             setOrders([]);
         } finally {
             setLoading(false);
@@ -51,7 +51,7 @@ const useMyOrders = () => {
             setSelectedOrder(res.data);
             return res.data;
         } catch (err) {
-            const msg = err?.response?.data?.message || 'Khong the xem chi tiet don hang.';
+            const msg = err?.response?.data?.message || 'Kh?ng th? xem chi ti?t ??n h?ng.';
             setError(msg);
             return null;
         } finally {
@@ -68,7 +68,7 @@ const useMyOrders = () => {
             return res?.data || null;
         } catch (err) {
             setLoyaltySummary(null);
-            const message = err?.response?.data?.message || 'Khong the tai thong tin member point.';
+            const message = err?.response?.data?.message || 'Kh?ng th? t?i th?ng tin ?i?m th?nh vi?n.';
             setError((prev) => prev || message);
             return null;
         } finally {

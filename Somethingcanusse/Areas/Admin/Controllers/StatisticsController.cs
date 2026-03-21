@@ -1,4 +1,4 @@
-﻿using ComputerSales.Domain.Entity.E_Order;
+using ComputerSales.Domain.Entity.E_Order;
 using ComputerSales.Infrastructure.Persistence;
 using ComputerSalesProject_MVC.Areas.Admin.Models.StatictistViewModel;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +20,7 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public IActionResult StatictistHome()
+        public IActionResult Index()
         {
             var vm = new StatisticFilterVM
             {
@@ -28,28 +28,36 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
                 Year = DateTime.Now.Year,
                 Month = DateTime.Now.Month
             };
+
             ViewData["Title"] = "Thống kê doanh thu";
-            return View(vm);
+            return View("StatictistHome", vm);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> StatictistHome(StatisticFilterVM vm)
+        public async Task<IActionResult> Index(StatisticFilterVM vm)
         {
+            vm.Type = string.IsNullOrWhiteSpace(vm.Type) ? "month" : vm.Type.Trim().ToLowerInvariant();
+            vm.Year ??= DateTime.Now.Year;
+            vm.Month ??= DateTime.Now.Month;
+
             var query = _db.Orders
                 .AsNoTracking()
                 .Where(o => o.Status && o.OrderStatus == OrderStatus.DaGiaoThanhCong);
 
-            List<StatisticResultVM> result = new();
+            var result = new List<StatisticResultVM>();
 
-            // ==== 1️⃣ Thống kê theo ngày ====
             if (vm.Type == "day" && vm.FromDate.HasValue && vm.ToDate.HasValue)
             {
-                DateTime start = vm.FromDate.Value.Date;
-                DateTime end = vm.ToDate.Value.Date.AddDays(1).AddTicks(-1);
+                var start = vm.FromDate.Value.Date;
+                var end = vm.ToDate.Value.Date;
+                if (start > end)
+                {
+                    (start, end) = (end, start);
+                }
 
                 var data = await query
-                    .Where(o => o.OrderTime >= start && o.OrderTime <= end)
+                    .Where(o => o.OrderTime >= start && o.OrderTime < end.AddDays(1))
                     .GroupBy(o => o.OrderTime.Date)
                     .Select(g => new
                     {
@@ -57,6 +65,7 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
                         TotalRevenue = g.Sum(x => x.GrandTotal),
                         OrderCount = g.Count()
                     })
+                    .OrderBy(x => x.Date)
                     .ToListAsync();
 
                 result = data
@@ -66,18 +75,18 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
                         TotalRevenue = r.TotalRevenue,
                         OrderCount = r.OrderCount
                     })
-                    .OrderBy(x => x.Label)
                     .ToList();
 
                 vm.FromDate = start;
                 vm.ToDate = end;
             }
-
-            // ==== 2️⃣ Thống kê theo tháng ====
-            else if (vm.Type == "month" && vm.Year.HasValue)
+            else if (vm.Type == "month")
             {
+                var year = vm.Year!.Value;
+                var month = vm.Month!.Value;
+
                 var data = await query
-                    .Where(o => o.OrderTime.Year == vm.Year.Value && o.OrderTime.Month == vm.Month.Value)
+                    .Where(o => o.OrderTime.Year == year && o.OrderTime.Month == month)
                     .GroupBy(o => o.OrderTime.Date)
                     .Select(g => new
                     {
@@ -85,6 +94,7 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
                         TotalRevenue = g.Sum(x => x.GrandTotal),
                         OrderCount = g.Count()
                     })
+                    .OrderBy(x => x.Date)
                     .ToListAsync();
 
                 result = data
@@ -94,44 +104,42 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
                         TotalRevenue = r.TotalRevenue,
                         OrderCount = r.OrderCount
                     })
-                    .OrderBy(x => x.Label)
                     .ToList();
             }
-
-            // ==== 3️⃣ Thống kê theo năm ====
             else if (vm.Type == "year")
             {
+                var year = vm.Year!.Value;
+
                 var data = await query
-                    .GroupBy(o => o.OrderTime.Year)
+                    .Where(o => o.OrderTime.Year == year)
+                    .GroupBy(o => o.OrderTime.Month)
                     .Select(g => new
                     {
-                        Year = g.Key,
+                        Month = g.Key,
                         TotalRevenue = g.Sum(x => x.GrandTotal),
                         OrderCount = g.Count()
                     })
+                    .OrderBy(x => x.Month)
                     .ToListAsync();
 
                 result = data
                     .Select(r => new StatisticResultVM
                     {
-                        Label = "Năm " + r.Year,
+                        Label = $"Tháng {r.Month}",
                         TotalRevenue = r.TotalRevenue,
                         OrderCount = r.OrderCount
                     })
-                    .OrderBy(x => x.Label)
                     .ToList();
             }
-
-            // ==== 4️⃣ Thống kê theo tuần ====
             else if (vm.Type == "week")
             {
-                DateTime today = DateTime.Now;
-                int diff = (7 + (today.DayOfWeek - DayOfWeek.Monday)) % 7;
-                DateTime startOfWeek = today.AddDays(-diff).Date;
-                DateTime endOfWeek = startOfWeek.AddDays(7).AddTicks(-1);
+                var referenceDate = vm.FromDate?.Date ?? DateTime.Now.Date;
+                var diff = (7 + (referenceDate.DayOfWeek - DayOfWeek.Monday)) % 7;
+                var startOfWeek = referenceDate.AddDays(-diff);
+                var endOfWeek = startOfWeek.AddDays(6);
 
                 var data = await query
-                    .Where(o => o.OrderTime >= startOfWeek && o.OrderTime <= endOfWeek)
+                    .Where(o => o.OrderTime >= startOfWeek && o.OrderTime < endOfWeek.AddDays(1))
                     .GroupBy(o => o.OrderTime.Date)
                     .Select(g => new
                     {
@@ -139,6 +147,7 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
                         TotalRevenue = g.Sum(x => x.GrandTotal),
                         OrderCount = g.Count()
                     })
+                    .OrderBy(x => x.Date)
                     .ToListAsync();
 
                 result = data
@@ -148,22 +157,37 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
                         TotalRevenue = r.TotalRevenue,
                         OrderCount = r.OrderCount
                     })
-                    .OrderBy(x => x.Label)
                     .ToList();
 
                 vm.FromDate = startOfWeek;
                 vm.ToDate = endOfWeek;
             }
+            else
+            {
+                TempData["InfoMessage"] = "Loại thống kê không hợp lệ.";
+            }
 
-            // ✅ Nếu không có dữ liệu
-            if (result.Count == 0)
+            if (result.Count == 0 && !TempData.ContainsKey("InfoMessage"))
             {
                 TempData["InfoMessage"] = "Không có đơn hàng nào trong khoảng thời gian đã chọn.";
             }
 
             vm.Results = result;
             ViewData["Title"] = "Thống kê doanh thu";
-            return View(vm);
+            return View("StatictistHome", vm);
+        }
+
+        [HttpGet]
+        public IActionResult StatictistHome()
+        {
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public Task<IActionResult> StatictistHome(StatisticFilterVM vm)
+        {
+            return Index(vm);
         }
     }
 }

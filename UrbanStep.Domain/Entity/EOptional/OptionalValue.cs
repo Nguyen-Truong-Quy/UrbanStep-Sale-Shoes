@@ -9,6 +9,7 @@ namespace UrbanStep.Domain.Entity.EOptional
         public string Value { get; set; }
         public int SortOrder { get; set; }
         public decimal  Price { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
      
         public ICollection<VariantOptionValue> VariantOptionValues { get; set; }
@@ -18,7 +19,13 @@ namespace UrbanStep.Domain.Entity.EOptional
         public static OptionalValue create(int OptionTypeId, string Value, int SortOrder, decimal Price)
         {
             return new OptionalValue
-            { OptionTypeId = OptionTypeId, Value = Value, SortOrder = SortOrder,Price = Price };
+            {
+                OptionTypeId = OptionTypeId,
+                Value = Value,
+                SortOrder = SortOrder,
+                Price = Price,
+                CreatedAt = DateTime.UtcNow
+            };
         }
     }
 }

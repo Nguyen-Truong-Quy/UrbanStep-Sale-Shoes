@@ -9,6 +9,7 @@ import ProductPage from "../Product/ProductPage";
 import InactiveProductsPage from "../Product/InactiveProductsPage";
 import CustomerManagement from "../Account/CustomerManagement";
 import OrderManagement from "../Order/OrderManagement";
+import RevenueStatisticsPage from "../Statistics/RevenueStatisticsPage";
 
 // --- 1. KHAI BÁO DỮ LIỆU TĨNH ---
 // (Giữ nguyên phần khai báo dữ liệu của bạn ở đây để code gọn)
@@ -284,6 +285,7 @@ const VALID_TABS = new Set([
   "products",
   "inactive-products",
   "orders",
+  "statistics",
   "customers",
   "roles",
   "settings",
@@ -366,6 +368,8 @@ export default function AdminDashboard() {
       case "orders":
 
         return <OrderManagement />
+      case "statistics":
+        return <RevenueStatisticsPage />
 
       case "customers":
         

@@ -8,7 +8,7 @@ export const getImagesByVariantId = async (variantId) => {
 };
 
 export const createVariantImage = async (data) => {
-  // data: { variantId, optionalValueId?, imageFile, sortOrder, descriptionImg }
+  // data: { variantId, optionalValueId?, imageFile?, url?, sortOrder, descriptionImg }
   const formData = new FormData();
   formData.append("VariantId", data.variantId);
 
@@ -18,6 +18,9 @@ export const createVariantImage = async (data) => {
 
   if (data.imageFile) {
     formData.append("ImageFile", data.imageFile);
+  }
+  if (typeof data.url === "string" && data.url.trim()) {
+    formData.append("Url", data.url.trim());
   }
 
   formData.append("SortOrder", data.sortOrder || 0);

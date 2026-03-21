@@ -1,7 +1,8 @@
 using UrbanStep.Application.Interface.Price.Decorator;
 using UrbanStep.Application.Interface.Price.Decorator.Caculate;
-using UrbanStep.Application.Interface.Price.Strategy;
 using UrbanStep.Application.Interface.Price.Strategy.Caculate;
+using UrbanStep.Application.Patterns.Price.Decorator.Interface;
+using UrbanStep.Application.Patterns.Price.Strategy;
 using UrbanStep.Domain.Entity.EVariant;
 using Xunit;
 

@@ -7,11 +7,15 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
     {
         public static Product ToEnity(this ProductDTOInput input)
         {
+            if (!Enum.IsDefined(typeof(ProductStatus), input.Status))
+                throw new ArgumentException("Status khong hop le.");
+
             return Product.Create(
                 input.AccessoriesID,
                 input.ProviderID,
                 input.ProductName,
-                input.ShortDescription
+                input.ShortDescription,
+                (ProductStatus)input.Status
             );
         }
         public static ProductOutputDTOcs ToResult(this Product e)
@@ -23,7 +27,8 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
             (int)e.Status,         
             e.AccessoriesID,
             e.ProviderID,
-            Convert.ToBase64String(e.RowVersion ?? Array.Empty<byte>())
+            Convert.ToBase64String(e.RowVersion ?? Array.Empty<byte>()),
+            e.CreatedAt
             );
         }
 

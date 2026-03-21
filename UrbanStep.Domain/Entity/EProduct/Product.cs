@@ -18,6 +18,7 @@ namespace UrbanStep.Domain.Entity.EProduct
             public string ProductName { get; set; }
             public string ShortDescription { get; set; } = null!;
             public ProductStatus Status { get; set; } = ProductStatus.Active;
+            public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
             // Soft delete + concurrency
             public bool IsDeleted { get; set; }
@@ -41,15 +42,21 @@ namespace UrbanStep.Domain.Entity.EProduct
             public ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();   // 1-n
 
             // Factory để giữ bất biến
-            public static Product Create(long accessoriesId, long providerId,string productName, string shortDescription)
+            public static Product Create(
+                long accessoriesId,
+                long providerId,
+                string productName,
+                string shortDescription,
+                ProductStatus status = ProductStatus.Active)
                 => new Product
                 {
                     AccessoriesID = accessoriesId,
                     ProviderID = providerId,
                     ProductName = productName,
                     ShortDescription = shortDescription,
-                    Status = ProductStatus.Active,
-                    IsDeleted = false
+                    Status = status,
+                    IsDeleted = false,
+                    CreatedAt = DateTime.UtcNow
                 };
     }
 }

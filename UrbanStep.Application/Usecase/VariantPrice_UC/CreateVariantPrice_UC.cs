@@ -1,8 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore; // Bắt buộc để dùng AnyAsync
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using UrbanStep.Application.Interface.Common;
+﻿using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Usecase.VariantPrice_UC.Validate;
 using UrbanStep.Application.UseCaseDTO.VariantPrice_DTO;
@@ -51,7 +47,6 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
 
             var currency = input.Currency.Trim().ToUpperInvariant();
 
-            // --- [LOGIC CHẶN TRÙNG LẶP] ---
             // Kiểm tra xem có giá nào ĐANG CHẠY (Status=1) mà thời gian bị đè lên không
             bool isOverlapping = await _priceRepo.AnyAsync(p =>
                 p.VariantId == input.VariantId &&

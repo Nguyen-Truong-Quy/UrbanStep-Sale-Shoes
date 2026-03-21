@@ -1,4 +1,4 @@
-﻿using ComputerSales.Application.UseCase.ProductVariant_UC;
+﻿﻿using ComputerSales.Application.UseCase.ProductVariant_UC;
 using ComputerSales.Application.UseCaseDTO.ProductVariant_DTO;
 using ComputerSales.Application.UseCaseDTO.ProductVariant_DTO.DeleteDTO_ProductVariant;
 using ComputerSales.Application.UseCaseDTO.ProductVariant_DTO.GetByIdDTO;
@@ -136,7 +136,12 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
             }
 
             var rs = await _update.HandleAsync(input, ct);
-            if (rs == null) return NotFound();
+            if (rs == null)
+            {
+                ModelState.AddModelError("", "Cập nhật biến thể thất bại. Vui lòng kiểm tra lại thông tin.");
+                LoadVariantStatusLookups();
+                return View(input);
+            }
 
             TempData["Success"] = "Cập nhật biến thể thành công.";
 

@@ -19,6 +19,10 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
 
             b.Property(x => x.ProductName).HasMaxLength(500).IsRequired();
 
+            b.Property(x => x.CreatedAt)
+             .HasColumnType("datetime2")
+             .HasDefaultValueSql("GETUTCDATE()");
+
 
             b.Property(x => x.Status)
              .HasConversion<string>()               // lưu “Active/Inactive” cho dễ đọc (hoặc int nếu bạn thích)

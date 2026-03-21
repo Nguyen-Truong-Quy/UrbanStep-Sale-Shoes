@@ -24,17 +24,19 @@ const variantOptionValuesApi = {
     });
   },
 
-  // PUT: /variant-option-values/{id}
-  // body là number variantId (theo controller của bạn)
-  updateVariantIdById: async (id, variantId, accessToken) => {
-    return await axios.put(`/variant-option-values/${id}`, variantId, {
+  // Legacy route: PUT /variant-option-values/{optionalValueId}?variantId={currentVariantId}
+  // Body is newVariantId.
+  updateVariantIdById: async (optionalValueId, currentVariantId, newVariantId, accessToken) => {
+    return await axios.put(`/variant-option-values/${optionalValueId}`, newVariantId, {
+      params: { variantId: currentVariantId },
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },
 
-  // DELETE: /variant-option-values/{id}
-  deleteById: async (id, accessToken) => {
-    return await axios.delete(`/variant-option-values/${id}`, {
+  // Legacy route: DELETE /variant-option-values/{optionalValueId}?variantId={currentVariantId}
+  deleteById: async (optionalValueId, currentVariantId, accessToken) => {
+    return await axios.delete(`/variant-option-values/${optionalValueId}`, {
+      params: { variantId: currentVariantId },
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

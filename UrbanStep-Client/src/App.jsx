@@ -11,6 +11,8 @@ import RequireRole from './components/RequireRole';
 
 // Customer Pages
 import Home from './pages/Customer/Home';
+import Discover from './pages/Customer/Discover';
+import SearchingPage from './pages/Customer/Searching';
 import CustomerProductDetail from './pages/Customer/ProductDetail';
 import Cart from './pages/Customer/Cart';
 import CheckoutConfirm from './pages/Customer/CheckoutConfirm';
@@ -42,7 +44,8 @@ const AppRoutes = () => {
         {/* Public Routes */}
         <Route path="/" element={<LoginPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/browse" element={<Home />} />
+        <Route path="/browse" element={<Discover />} />
+        <Route path="/search" element={<SearchingPage />} />
         
         {/* Error Routes */}
         <Route path="/unauthorized" element={<Unauthorized />} />

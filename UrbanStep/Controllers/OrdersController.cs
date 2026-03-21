@@ -10,8 +10,8 @@ using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
 using UrbanStep.Application.UseCase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC;
-using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
+using UrbanStep.Application.Patterns.Orders.Command;
+using UrbanStep.Application.Patterns.Orders.State.Context;
 using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Controllers
@@ -256,4 +256,6 @@ namespace UrbanStep.Controllers
         public string? Note { get; set; }
     }
 }
+
+
 

@@ -123,7 +123,7 @@ function SidebarContent({
       <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
         <div className="flex items-center gap-2 text-zinc-900">
           <FilterListIcon fontSize="small" />
-          <h3 className="text-base font-semibold">Bo loc san pham</h3>
+          <h3 className="text-base font-semibold">Bộ lọc sản phẩm</h3>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -131,14 +131,14 @@ function SidebarContent({
             onClick={onClearAll}
             className="text-xs font-semibold uppercase tracking-wide text-zinc-600 transition hover:text-zinc-900"
           >
-            Xoa tat ca
+            Xóa tất cả
           </button>
           {showClose ? (
             <button
               type="button"
               onClick={onClose}
               className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 transition hover:bg-zinc-100"
-              aria-label="Dong bo loc"
+              aria-label="Đóng bộ lọc"
             >
               <CloseIcon fontSize="small" />
             </button>
@@ -147,9 +147,9 @@ function SidebarContent({
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 pb-5">
-        <SectionBlock title="Khoang gia" isOpen={openSections.price} onToggle={() => toggleSection("price")}>
+        <SectionBlock title="Khoảng giá" isOpen={openSections.price} onToggle={() => toggleSection("price")}>
           <p className="text-sm font-semibold text-zinc-700">
-            {safeRange[0]} trieu - {safeRange[1]} trieu
+            {safeRange[0]} triệu - {safeRange[1]} triệu
           </p>
           <Slider
             value={safeRange}
@@ -173,11 +173,11 @@ function SidebarContent({
           />
         </SectionBlock>
 
-        <SectionBlock title="Danh muc" isOpen={openSections.category} onToggle={() => toggleSection("category")}>
+        <SectionBlock title="Danh mục" isOpen={openSections.category} onToggle={() => toggleSection("category")}>
           {categoriesLoading ? (
-            <p className="text-sm text-zinc-500">Dang tai danh muc...</p>
+            <p className="text-sm text-zinc-500">Đang tải danh mục...</p>
           ) : categoryOptions.length === 0 ? (
-            <p className="text-sm text-zinc-500">Chua co danh muc.</p>
+            <p className="text-sm text-zinc-500">Chưa có danh mục.</p>
           ) : (
             <>
               <div className="space-y-0.5">
@@ -196,18 +196,18 @@ function SidebarContent({
                   onClick={() => setShowMoreCategory((prev) => !prev)}
                   className="mt-2 text-base text-zinc-700 transition hover:text-zinc-900"
                 >
-                  {showMoreCategory ? "Thu gon" : "+ Them"}
+                  {showMoreCategory ? "Thu gọn" : "+ Thêm"}
                 </button>
               ) : null}
             </>
           )}
         </SectionBlock>
 
-        <SectionBlock title="Nha cung cap" isOpen={openSections.provider} onToggle={() => toggleSection("provider")}>
+        <SectionBlock title="Nhà cung cấp" isOpen={openSections.provider} onToggle={() => toggleSection("provider")}>
           {providersLoading ? (
-            <p className="text-sm text-zinc-500">Dang tai nha cung cap...</p>
+            <p className="text-sm text-zinc-500">Đang tải nhà cung cấp...</p>
           ) : providerOptions.length === 0 ? (
-            <p className="text-sm text-zinc-500">Chua co nha cung cap.</p>
+            <p className="text-sm text-zinc-500">Chưa có nhà cung cấp.</p>
           ) : (
             <>
               <div className="space-y-0.5">
@@ -226,7 +226,7 @@ function SidebarContent({
                   onClick={() => setShowMoreProvider((prev) => !prev)}
                   className="mt-2 text-base text-zinc-700 transition hover:text-zinc-900"
                 >
-                  {showMoreProvider ? "Thu gon" : "+ Them"}
+                  {showMoreProvider ? "Thu gọn" : "+ Thêm"}
                 </button>
               ) : null}
             </>
@@ -236,7 +236,7 @@ function SidebarContent({
 
       <div className="border-t border-zinc-200 px-5 py-3">
         <p className="text-sm text-zinc-600">
-          Ket qua: <span className="font-semibold text-zinc-900">{resultCount}</span> san pham
+          Kết quả: <span className="font-semibold text-zinc-900">{resultCount}</span> sản phẩm
         </p>
       </div>
     </div>

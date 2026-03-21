@@ -1,5 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Infrastructure.Persistence;
 
@@ -21,7 +22,7 @@ namespace UrbanStep.Infrastructure.Repositories
             => asNoTracking ? _set.AsNoTracking() : _set;
 
         public Task<TEntity?> GetByIdAsync(TKey id, CancellationToken ct = default)
-            => _set.FindAsync(new object?[] { id }, ct).AsTask();
+            => _set.FindAsync(BuildKeyValues(id), ct).AsTask();
 
         public Task AddAsync(TEntity entity, CancellationToken ct = default)
             => _set.AddAsync(entity, ct).AsTask();
@@ -45,6 +46,23 @@ namespace UrbanStep.Infrastructure.Repositories
         public void RemoveRange(IEnumerable<TEntity> entities)
         {
             _db.RemoveRange(entities);
+        }
+
+        private static object?[] BuildKeyValues(TKey id)
+        {
+            // Support composite keys passed as ValueTuple, e.g. (VariantId, OptionalValueId).
+            if (id is ITuple tuple)
+            {
+                var keys = new object?[tuple.Length];
+                for (var i = 0; i < tuple.Length; i++)
+                {
+                    keys[i] = tuple[i];
+                }
+
+                return keys;
+            }
+
+            return new object?[] { id };
         }
     }
 }

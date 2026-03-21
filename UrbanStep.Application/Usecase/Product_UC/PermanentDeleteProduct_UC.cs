@@ -48,7 +48,16 @@ namespace UrbanStep.Application.Usecase.Product_UC
 
                 if (!string.IsNullOrWhiteSpace(input.RowVersionBase64))
                 {
-                    var expected = Convert.FromBase64String(input.RowVersionBase64);
+                    byte[] expected;
+                    try
+                    {
+                        expected = Convert.FromBase64String(input.RowVersionBase64);
+                    }
+                    catch (FormatException ex)
+                    {
+                        throw new ArgumentException("RowVersionBase64 khong dung dinh dang Base64.", nameof(input.RowVersionBase64), ex);
+                    }
+
                     var current = entity.RowVersion ?? Array.Empty<byte>();
                     if (!current.SequenceEqual(expected))
                         throw new InvalidOperationException("RowVersion mismatch.");

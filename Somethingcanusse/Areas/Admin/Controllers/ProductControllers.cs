@@ -1,4 +1,4 @@
-﻿using ComputerSales.Application.UseCase.Product_UC;
+﻿﻿using ComputerSales.Application.UseCase.Product_UC;
 using ComputerSales.Application.UseCase.ProductVariant_UC;
 using ComputerSales.Application.UseCaseDTO.Product_DTO;
 using ComputerSales.Application.UseCaseDTO.ProductOverView_DTO;
@@ -126,13 +126,6 @@ namespace ComputerSalesProject_MVC.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ProductDTOInput input, CancellationToken ct)
         {
-            if (!ModelState.IsValid)
-            {
-                await LoadLookupsAsync(ct, input.ProviderID, input.AccessoriesID, input.Status);
-                return View(input);
-            }
-
-            //Fix reload lại trang mất hết dropdown
             if (!ModelState.IsValid)
             {
                 await LoadLookupsAsync(ct, input.ProviderID, input.AccessoriesID, input.Status);

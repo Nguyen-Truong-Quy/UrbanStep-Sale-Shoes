@@ -6,7 +6,7 @@ using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Sercurity.JWT.Interface;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.Google_Login;
 using UrbanStep.Domain.Entity.EAccount;
-using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
+using UrbanStep.Domain.Entity.EAccount.Patterns.Factory;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.Token;
 

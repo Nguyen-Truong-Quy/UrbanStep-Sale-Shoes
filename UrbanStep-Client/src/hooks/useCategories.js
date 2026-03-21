@@ -19,7 +19,7 @@ export default function useCategories() {
       setCategories(data);
       setError(null);
     } catch (err) {
-      setError(err.message || "Loi khi tai danh muc");
+      setError(err.message || "L?i khi t?i danh m?c");
     } finally {
       setLoading(false);
     }
@@ -35,10 +35,10 @@ export default function useCategories() {
       const created = await createCategory(newCategory);
       setCategories((prev) => [...prev, created]);
       setError(null);
-      notify.success("Tao danh muc thanh cong!");
+      notify.success("T?o danh m?c th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Tao danh muc that bai.";
+      const msg = err.response?.data?.message || err.message || "T?o danh m?c th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;
@@ -53,10 +53,10 @@ export default function useCategories() {
       const updated = await updateCategory(id, updateData);
       setCategories((prev) => prev.map((c) => (c.categoryID === id ? updated : c)));
       setError(null);
-      notify.success("Cap nhat danh muc thanh cong!");
+      notify.success("C?p nh?t danh m?c th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Cap nhat danh muc that bai.";
+      const msg = err.response?.data?.message || err.message || "C?p nh?t danh m?c th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;
@@ -76,10 +76,10 @@ export default function useCategories() {
       await deleteCategory(id, deleteInput);
       setCategories((prev) => prev.filter((c) => c.categoryID !== id));
       setError(null);
-      notify.success("Xoa danh muc thanh cong!");
+      notify.success("X?a danh m?c th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Xoa danh muc that bai.";
+      const msg = err.response?.data?.message || err.message || "X?a danh m?c th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;

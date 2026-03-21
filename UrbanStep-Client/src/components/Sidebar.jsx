@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText,
@@ -6,7 +6,7 @@ import {
 } from '@mui/material';
 
 import useLogout from '../hooks/useLogout';
-// Import Icons từ MUI
+// Import icons from MUI
 import DashboardIcon from '@mui/icons-material/Dashboard'; 
 import CategoryIcon from '@mui/icons-material/Category';     
 import Inventory2Icon from '@mui/icons-material/Inventory2'; 
@@ -20,8 +20,9 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import BusinessIcon from '@mui/icons-material/Business';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import BarChartIcon from '@mui/icons-material/BarChart';
 
-// Định nghĩa độ rộng
+// Drawer widths
 const DRAWER_WIDTH_EXPANDED = 280;
 const DRAWER_WIDTH_COLLAPSED = 88;
 const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePath = "/home" }) => {
@@ -29,32 +30,33 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
   const navigate = useNavigate();
   const logout = useLogout();
 
-  // Kiểm tra màn hình Desktop (lg trở lên)
+  // Check desktop breakpoint (lg and up)
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   
-  // State quản lý việc thu gọn sidebar (chỉ dùng cho desktop)
+  // Collapse state (desktop only)
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   
 
-  // Tính toán độ rộng hiện tại
+  // Current drawer width
   const currentWidth = (isDesktop && isCollapsed) ? DRAWER_WIDTH_COLLAPSED : DRAWER_WIDTH_EXPANDED;
 
-  // Định nghĩa danh sách menu
+  // Menu items
   const menuItems = [
-    { id: "overview", label: "Tổng quan", icon: <DashboardIcon /> },
-    { id: "categories", label: "Danh mục (Loại)", icon: <CategoryIcon /> },
-    { id: "providers", label: "Nhà cung cấp", icon: <BusinessIcon /> },
-    { id: "products", label: "Sản phẩm", icon: <Inventory2Icon /> },
+    { id: "overview", label: "Overview", icon: <DashboardIcon /> },
+    { id: "categories", label: "Categories", icon: <CategoryIcon /> },
+    { id: "providers", label: "Providers", icon: <BusinessIcon /> },
+    { id: "products", label: "Products", icon: <Inventory2Icon /> },
     { id: "inactive-products", label: "SP Inactive", icon: <DeleteForeverIcon /> },
-    { id: "orders", label: "Đơn hàng", icon: <ShoppingCartIcon /> },
-    { id: "customers", label: "Khách hàng", icon: <PeopleIcon /> },
-    { id: "roles", label: "Phân quyền", icon: <SecurityIcon /> },
-    { id: "settings", label: "Cài đặt", icon: <SettingsIcon /> },
-    { id: "accounts",label: "Tài khoản",icon: <ManageAccountsIcon /> }
+    { id: "orders", label: "Orders", icon: <ShoppingCartIcon /> },
+    { id: "statistics", label: "Statistics", icon: <BarChartIcon /> },
+    { id: "customers", label: "Customers", icon: <PeopleIcon /> },
+    { id: "roles", label: "Roles", icon: <SecurityIcon /> },
+    { id: "settings", label: "Settings", icon: <SettingsIcon /> },
+    { id: "accounts", label: "Accounts", icon: <ManageAccountsIcon /> }
   ];
 
-  // Nội dung bên trong Sidebar
+  // Sidebar content
   const getTabPath = (tabId) => {
     if (tabId === 'overview') return basePath;
     return `${basePath}?tab=${encodeURIComponent(tabId)}`;
@@ -75,7 +77,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflowX: 'hidden' }}>
       
-      {/* 1. LOGO SECTION & TOGGLE BUTTON */}
+      {/* 1. Logo section and toggle button */}
       <Box sx={{ 
           p: 2, 
           display: 'flex', 
@@ -83,7 +85,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
           justifyContent: (isDesktop && isCollapsed) ? 'center' : 'space-between',
           minHeight: 64
       }}>
-        {/* Logo Text - Ẩn khi collapsed */}
+        {/* Logo text - hidden when collapsed */}
         {(!isDesktop || !isCollapsed) && (
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
             <Typography 
@@ -114,7 +116,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
           </Box>
         )}
 
-        {/* Logo Icon rút gọn - Chỉ hiện khi collapsed */}
+        {/* Compact logo - shown only when collapsed */}
         {(isDesktop && isCollapsed) && (
              <Box 
              sx={{ 
@@ -130,7 +132,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
            </Box>
         )}
 
-        {/* Nút Toggle (Chỉ hiện trên Desktop) */}
+        {/* Toggle button (desktop only) */}
         {isDesktop && !isCollapsed && (
           <IconButton onClick={() => setIsCollapsed(true)} size="small">
             <ChevronLeftIcon />
@@ -138,7 +140,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
         )}
       </Box>
 
-      {/* Nút mở rộng lại khi đang collapsed (Nằm dưới logo rút gọn) */}
+      {/* Expand button when collapsed */}
       {(isDesktop && isCollapsed) && (
           <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1 }}>
             <IconButton onClick={() => setIsCollapsed(false)} size="small">
@@ -149,7 +151,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
 
       <Divider sx={{ mb: 2, mx: 2 }} />
 
-      {/* 2. MENU LINKS */}
+      {/* 2. Menu links */}
       <List sx={{ flexGrow: 1, px: (isDesktop && isCollapsed) ? 1 : 2 }}>
         {menuItems.map((item) => {
           const isActive = activeTab === item.id;
@@ -164,14 +166,14 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
                     minHeight: 48,
                     justifyContent: (isDesktop && isCollapsed) ? 'center' : 'initial',
                     px: 2.5,
-                    // Style khi Active
+                    // Active style
                     '&.Mui-selected': {
                       bgcolor: '#eff6ff', 
                       color: '#1d4ed8',
                       '&:hover': { bgcolor: '#dbeafe' },
                       '& .MuiListItemIcon-root': { color: '#1d4ed8' },
                     },
-                    // Style khi bình thường
+                    // Default style
                     '&:not(.Mui-selected)': {
                       color: '#475569',
                       '&:hover': { bgcolor: '#f8fafc', color: '#0f172a' },
@@ -189,7 +191,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
                     {item.icon}
                   </ListItemIcon>
                   
-                  {/* Ẩn text khi collapsed */}
+                  {/* Hide text when collapsed */}
                   <ListItemText 
                     primary={item.label} 
                     primaryTypographyProps={{ fontWeight: isActive ? 600 : 500, fontSize: '0.95rem' }} 
@@ -205,7 +207,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
         })}
       </List>
 
-      {/* 3. FOOTER / USER PROFILE */}
+      {/* 3. Footer / user profile */}
       <Box sx={{ p: (isDesktop && isCollapsed) ? 1 : 3, borderTop: '1px solid #f1f5f9' }}>
         <Box sx={{ 
             display: 'flex', 
@@ -239,14 +241,14 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
           )}
         </Box>
 
-            <Tooltip title={(isDesktop && isCollapsed) ? "Đăng xuất" : ""} placement="right">
+            <Tooltip title={(isDesktop && isCollapsed) ? "Logout" : ""} placement="right">
              <IconButton 
                       onClick={logout}
                       color="error" 
                       sx={{ 
-                          width: (isDesktop && isCollapsed) ? 48 : '100%', // Thu gọn thì để 48px
+                          width: (isDesktop && isCollapsed) ? 48 : '100%', // Keep icon-only width when collapsed
                           height: 48,
-                          mx: 'auto', // Căn giữa khi thu gọn
+                          mx: 'auto', // Center when collapsed
                           borderRadius: 2,
                           bgcolor: (isDesktop && isCollapsed) ? 'transparent' : '#fff1f2',
                           '&:hover': { bgcolor: '#ffe4e6' },
@@ -258,7 +260,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
                       <LogoutIcon sx={{ fontSize: 20 }}/>
                       {(!isDesktop || !isCollapsed) && (
                           <Typography variant="body2" fontWeight={600} sx={{ color: '#e11d48' }}>
-                              Đăng xuất
+                              Logout
                           </Typography>
                       )}
                   </IconButton>
@@ -273,10 +275,10 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
         sx={{ 
             width: { lg: currentWidth }, 
             flexShrink: { lg: 0 },
-            transition: 'width 0.3s ease' // Hiệu ứng mượt khi co giãn
+            transition: 'width 0.3s ease' // Hiá»‡u á»©ng mÆ°á»£t khi co giÃ£n
         }}
     >
-      {/* MOBILE DRAWER: Giữ nguyên như cũ */}
+      {/* MOBILE DRAWER: Giá»¯ nguyÃªn nhÆ° cÅ© */}
       <Drawer
         variant="temporary"
         open={isMobileOpen}
@@ -290,16 +292,16 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
         {drawerContent}
       </Drawer>
 
-      {/* DESKTOP DRAWER: Cập nhật width động */}
+      {/* DESKTOP DRAWER: Cáº­p nháº­t width Ä‘á»™ng */}
       <Drawer
         variant="permanent"
         sx={{
           display: { xs: 'none', lg: 'block' },
           '& .MuiDrawer-paper': { 
             boxSizing: 'border-box', 
-            width: currentWidth, // Width thay đổi theo state
+            width: currentWidth, // Width thay Ä‘á»•i theo state
             borderRight: '1px solid #e2e8f0',
-            transition: 'width 0.3s ease', // Hiệu ứng mượt
+            transition: 'width 0.3s ease', // Hiá»‡u á»©ng mÆ°á»£t
             overflowX: 'hidden'
           },
         }}
@@ -312,3 +314,6 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
 };
 
 export default Sidebar;
+
+
+

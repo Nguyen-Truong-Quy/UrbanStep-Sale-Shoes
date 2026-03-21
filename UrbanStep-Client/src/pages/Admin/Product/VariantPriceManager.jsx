@@ -36,6 +36,9 @@ import {
 import Sidebar from "../../../components/Sidebar";
 import useVariantPrices from "../../../hooks/useVariantPrices";
 import notify from "../../../utils/notify";
+import productVariantsApi from "../../../api/productVariants";
+import variantPricesApi from "../../../api/variantPrices";
+import { PRICE_STATUS, VARIANT_STATUS } from "../../../constrants/status";
 
 const RANK_PREVIEW = [
   { value: 0, label: "Standard", color: "text-slate-700", bg: "bg-slate-50 border-slate-200" },
@@ -49,23 +52,40 @@ const parsePositiveInt = (value) => {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 };
 
+const getVariantId = (row) =>
+  parsePositiveInt(
+    row?.id ?? row?.variantId ?? row?.variantID ?? row?.productVariantId ?? row?.ProductVariantId,
+    0
+  );
+
+const getProductId = (row) =>
+  parsePositiveInt(row?.productId ?? row?.ProductId ?? row?.productID ?? row?.ProductID, 0);
+
+const getVariantStatus = (row) =>
+  Number(row?.status ?? row?.Status ?? VARIANT_STATUS.INACTIVE);
+
+const getErrorMessage = (error) =>
+  error?.response?.data?.message || error?.message || "Unknown error";
+
 const NumericFormatCustom = forwardRef(function NumericFormatCustom(props, ref) {
-  const { onChange, ...other } = props;
+  const { onChange, name, ...other } = props;
   return (
     <NumericFormat
       {...other}
       getInputRef={ref}
       onValueChange={(values) => {
         onChange({
-          target: { name: props.name, value: values.value },
+          target: { name, value: values.floatValue ?? 0 },
         });
       }}
-      thousandSeparator="," decimalSeparator="."
+      thousandSeparator="."
+      decimalSeparator=","
+      decimalScale={0}
       isAllowed={(values) => {
         const { floatValue } = values;
         return floatValue === undefined || floatValue >= 0;
       }}
-      valueIsNumericString allowNegative={false}
+      allowNegative={false}
     />
   );
 });
@@ -82,7 +102,8 @@ const VariantPriceManager = () => {
     () => parsePositiveInt(searchParams.get("optionalValueId")),
     [searchParams]
   );
-  const isValidContext = numericVariantId > 0 && optionalValueId > 0 && from === "option-values";
+  const hasValidVariant = numericVariantId > 0;
+  const hasOptionValueContext = hasValidVariant && optionalValueId > 0 && from === "option-values";
   const contextQuery = useMemo(() => {
     const params = new URLSearchParams();
     params.set("from", "option-values");
@@ -109,7 +130,7 @@ const VariantPriceManager = () => {
     currency: "VND",
     price: 0,
     discountPrice: 0,
-    status: 0,
+    status: PRICE_STATUS.ACTIVE,
     validFrom: "",
     validTo: "",
   });
@@ -118,26 +139,24 @@ const VariantPriceManager = () => {
   const [rankPricePreview, setRankPricePreview] = useState({});
   const [loadingRankPreview, setLoadingRankPreview] = useState(false);
   const [errors, setErrors] = useState({});
+  const [latestSavedPayload, setLatestSavedPayload] = useState(null);
+  const [isApplyingAll, setIsApplyingAll] = useState(false);
+  const [applyAllSummary, setApplyAllSummary] = useState(null);
 
   useEffect(() => {
-    if (isValidContext) return;
+    if (hasValidVariant) return;
     if (guardNotifiedRef.current) return;
 
     guardNotifiedRef.current = true;
-    notify.failed("Chi duoc vao trang gia tu danh sach OptionValue.");
-
-    if (numericVariantId > 0) {
-      navigate(`/variants/${numericVariantId}/option-values`, { replace: true });
-      return;
-    }
+    notify.failed("VariantId khong hop le.");
 
     navigate("/product-variants", { replace: true });
-  }, [isValidContext, navigate, numericVariantId]);
+  }, [hasValidVariant, navigate]);
 
   useEffect(() => {
-    if (!isValidContext || numericVariantId <= 0) return;
+    if (!hasValidVariant) return;
     fetchPriceHistory(numericVariantId);
-  }, [fetchPriceHistory, isValidContext, numericVariantId]);
+  }, [fetchPriceHistory, hasValidVariant, numericVariantId]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -185,7 +204,7 @@ const VariantPriceManager = () => {
     const incoming = normalizeRange(fromValue, toValue);
     return (
       (priceHistory || []).find((row) => {
-        if (Number(row.status) === 0) return false;
+        if (Number(row.status) !== PRICE_STATUS.ACTIVE) return false;
         const existing = normalizeRange(row.validFrom, row.validTo);
         return isRangeOverlap(incoming, existing);
       }) || null
@@ -210,7 +229,7 @@ const VariantPriceManager = () => {
   };
 
   const getPriceStatus = (fromValue, toValue, statusDB) => {
-    if (Number(statusDB) !== 0) {
+    if (Number(statusDB) !== PRICE_STATUS.ACTIVE) {
       return { label: "Da huy", bg: "bg-gray-100 text-gray-500 border-gray-200" };
     }
 
@@ -246,12 +265,6 @@ const VariantPriceManager = () => {
       finalValidFrom = toDateTimeLocalValue(now);
     }
 
-    if (!finalValidTo) {
-      const endDate = new Date(finalValidFrom);
-      endDate.setMonth(endDate.getMonth() + 6);
-      finalValidTo = toDateTimeLocalValue(endDate);
-    }
-
     const startDate = toDateSafe(finalValidFrom);
     const endDate = toDateSafe(finalValidTo);
 
@@ -267,7 +280,9 @@ const VariantPriceManager = () => {
     }
 
     const conflictConfig =
-      Number(formData.status) === 0 ? findOverlappedPriceConfig(finalValidFrom, finalValidTo) : null;
+      Number(formData.status) === PRICE_STATUS.ACTIVE
+        ? findOverlappedPriceConfig(finalValidFrom, finalValidTo)
+        : null;
 
     if (conflictConfig) {
       setErrors({
@@ -288,7 +303,9 @@ const VariantPriceManager = () => {
     const result = await createPrice(apiPayload);
     if (result.success) {
       setErrors({});
+      setApplyAllSummary(null);
       setFormData((prev) => ({ ...prev, validFrom: finalValidFrom, validTo: finalValidTo }));
+      setLatestSavedPayload(apiPayload);
 
       if (result.data && result.data.id) {
         setCreatedPriceId(result.data.id);
@@ -313,11 +330,91 @@ const VariantPriceManager = () => {
     }
   };
 
+  const handleApplyPriceToAllVariants = async () => {
+    if (!latestSavedPayload) {
+      notify.failed("Vui long luu cau hinh gia truoc khi ap dung cho toan bo variant.");
+      return;
+    }
+
+    setApplyAllSummary(null);
+
+    try {
+      const currentVariantRes = await productVariantsApi.getById(numericVariantId);
+      const productId = getProductId(currentVariantRes?.data);
+      if (productId <= 0) {
+        throw new Error("Khong xac dinh duoc ProductID cua variant hien tai.");
+      }
+
+      const variantListRes = await productVariantsApi.getAll(productId);
+      const allVariants = Array.isArray(variantListRes?.data) ? variantListRes.data : [];
+      const targetVariantIds = allVariants
+        .filter((row) => getVariantStatus(row) === VARIANT_STATUS.ACTIVE)
+        .map((row) => getVariantId(row))
+        .filter((id) => id > 0 && id !== numericVariantId);
+
+      if (targetVariantIds.length === 0) {
+        setApplyAllSummary({
+          targetCount: 0,
+          successCount: 0,
+          failedCount: 0,
+          failures: [],
+        });
+        notify.success("Khong co variant active nao de ap dung.");
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `Ap dung cau hinh gia vua luu cho ${targetVariantIds.length} variant active trong cung product?`
+      );
+      if (!confirmed) return;
+
+      setIsApplyingAll(true);
+
+      const failures = [];
+      let successCount = 0;
+
+      for (const targetVariantId of targetVariantIds) {
+        try {
+          await variantPricesApi.create({
+            ...latestSavedPayload,
+            variantId: targetVariantId,
+          });
+          successCount += 1;
+        } catch (error) {
+          failures.push({
+            variantId: targetVariantId,
+            message: getErrorMessage(error),
+          });
+        }
+      }
+
+      const summary = {
+        targetCount: targetVariantIds.length,
+        successCount,
+        failedCount: failures.length,
+        failures,
+      };
+      setApplyAllSummary(summary);
+
+      if (summary.failedCount > 0) {
+        notify.failed(
+          `Da ap dung cho ${summary.successCount}/${summary.targetCount} variant. ${summary.failedCount} variant loi.`
+        );
+      } else {
+        notify.success(`Da ap dung thanh cong cho ${summary.successCount} variant.`);
+      }
+    } catch (error) {
+      notify.failed(getErrorMessage(error));
+    } finally {
+      setIsApplyingAll(false);
+    }
+  };
+
   const previewBasePrice = formData.price;
   const previewDiscountHard = formData.discountPrice;
   const previewAfterHardDiscount = Math.max(0, previewBasePrice - previewDiscountHard);
 
-  if (!isValidContext) {
+  if (!hasValidVariant) {
     return null;
   }
 
@@ -347,14 +444,25 @@ const VariantPriceManager = () => {
             </div>
 
             <p className="text-sm text-slate-600">
-              Ngu canh OptionValue: <span className="font-mono font-semibold text-cyan-700">#{optionalValueId}</span>
+              {hasOptionValueContext ? (
+                <>
+                  Ngu canh OptionValue:{" "}
+                  <span className="font-mono font-semibold text-cyan-700">#{optionalValueId}</span>
+                </>
+              ) : (
+                <>Chua chon OptionValue. Ban co the thiet lap gia truoc, tao option sau.</>
+              )}
             </p>
 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => navigate(`/variants/${numericVariantId}/images?${contextQuery}`)}
-                className="inline-flex items-center gap-2 rounded-lg border border-teal-200 bg-white px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50 transition"
+                onClick={() =>
+                  hasOptionValueContext &&
+                  navigate(`/variants/${numericVariantId}/images?${contextQuery}`)
+                }
+                disabled={!hasOptionValueContext}
+                className="inline-flex items-center gap-2 rounded-lg border border-teal-200 bg-white px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50 transition disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
               >
                 <ImageIcon sx={{ fontSize: 18 }} />
                 Anh
@@ -387,7 +495,7 @@ const VariantPriceManager = () => {
                       value={formData.price}
                       onChange={handleChange}
                       error={!!errors.price}
-                      helperText={errors.price || "Nhap 10000 se hien thi 10,000"}
+                      helperText={errors.price || "Nhap 10000 se hien thi 10.000"}
                       InputProps={{
                         inputComponent: NumericFormatCustom,
                         endAdornment: <span className="text-gray-400 text-xs font-bold">VND</span>,
@@ -431,14 +539,14 @@ const VariantPriceManager = () => {
                       value={formData.validTo}
                       onChange={handleChange}
                       error={!!(errors.validTo || errors.timeRange)}
-                      helperText={errors.validTo || errors.timeRange || "Empty -> auto +6 months"}
+                      helperText={errors.validTo || errors.timeRange || "De trong -> Ap dung vo thoi han"}
                     />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <TextField select label="Status" name="status" fullWidth value={formData.status} onChange={handleChange}>
-                      <MenuItem value={0}>Active</MenuItem>
-                      <MenuItem value={1}>Inactive</MenuItem>
+                      <MenuItem value={PRICE_STATUS.ACTIVE}>Active</MenuItem>
+                      <MenuItem value={PRICE_STATUS.INACTIVE}>Inactive</MenuItem>
                     </TextField>
 
                     <TextField label="Currency" name="currency" fullWidth value={formData.currency} disabled />
@@ -455,6 +563,47 @@ const VariantPriceManager = () => {
                   >
                     {loading ? "Dang xu ly..." : "Luu cau hinh moi"}
                   </Button>
+
+                  <Button
+                    variant="outlined"
+                    size="large"
+                    fullWidth
+                    onClick={handleApplyPriceToAllVariants}
+                    disabled={loading || isApplyingAll || !latestSavedPayload}
+                    className="border-indigo-300 text-indigo-700 hover:border-indigo-500 hover:bg-indigo-50"
+                  >
+                    {isApplyingAll
+                      ? "Dang ap dung gia cho toan bo variant..."
+                      : "Ap dung gia da luu cho toan bo variant"}
+                  </Button>
+
+                  {!latestSavedPayload && (
+                    <p className="text-xs text-slate-500">
+                      Vui long luu cau hinh gia truoc khi ap dung cho toan bo variant.
+                    </p>
+                  )}
+
+                  {applyAllSummary && (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+                      <p className="font-semibold text-slate-700">
+                        Ket qua ap dung: {applyAllSummary.successCount}/{applyAllSummary.targetCount} thanh cong
+                      </p>
+                      {applyAllSummary.failedCount > 0 && (
+                        <p className="mt-1 text-rose-600">
+                          {applyAllSummary.failedCount} variant loi (da bo qua).
+                        </p>
+                      )}
+                      {applyAllSummary.failedCount > 0 && (
+                        <ul className="mt-2 max-h-32 list-disc space-y-1 overflow-y-auto pl-5 text-xs text-slate-600">
+                          {applyAllSummary.failures.map((fail) => (
+                            <li key={`fail-${fail.variantId}`}>
+                              Variant #{fail.variantId}: {fail.message}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

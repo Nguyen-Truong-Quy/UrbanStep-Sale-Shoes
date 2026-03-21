@@ -29,7 +29,7 @@ const enrichCartItemsImage = async (items) => {
           const firstImage = Array.isArray(variantImages) && variantImages.length > 0 ? variantImages[0] : null;
           imageUrl = resolveImageUrl(firstImage?.url);
         } catch (err) {
-          console.error('Khong the lay anh variant cho cart item:', item?.id, err);
+          console.error('Kh?ng th? l?y ?nh bi?n th? cho cart item:', item?.id, err);
         }
       }
 
@@ -90,7 +90,7 @@ const useCart = () => {
       setCartItems(enrichedItems);
       setError(null);
     } catch (err) {
-      console.error('Loi khi tai gio hang:', err);
+      console.error('L?i khi t?i gi? h?ng:', err);
       if (err?.response?.status === 401) {
         setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         return;
@@ -114,7 +114,7 @@ const useCart = () => {
       const accessToken = await getAccessToken();
       await cartApi.updateQuantity(itemId, newQuantity, accessToken);
     } catch (err) {
-      console.error('Loi cap nhat so luong:', err);
+      console.error('L?i c?p nh?t s? l??ng:', err);
       fetchCart();
     }
   };
