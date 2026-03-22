@@ -5,5 +5,6 @@
          int OptionTypeId,
          string Value,
          int SortOrder,
-         decimal Price);
+         decimal Price,
+         DateTime CreatedAt);
 }

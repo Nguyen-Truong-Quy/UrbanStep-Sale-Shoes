@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import customerApi from '../api/customerApi';
+import customerApi from '../api/Customer/customerApi';
 import { useAuth } from '../Context/AuthProvider';
 
 const useCustomers = () => {

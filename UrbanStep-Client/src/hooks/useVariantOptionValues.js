@@ -1,7 +1,7 @@
 ﻿// src/hooks/useVariantOptionValues.js
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../Context/AuthProvider";
-import variantOptionValuesApi from "../api/variantOptionValues";
+import variantOptionValuesApi from "../api/Product/variantOptionValues";
 
 const LOG_SCOPE = "[VariantOptionValues]";
 
@@ -106,12 +106,23 @@ const useVariantOptionValues = (initialVariantId = null) => {
   const updateVariantIdById = useCallback(
     async (id, newVariantId) => {
       if (!canCall) return { success: false, message: "Chua dang nhap." };
+      const currentVariantId = Number(variantId);
+      if (!currentVariantId) {
+        return { success: false, message: "Thieu variantId hien tai de cap nhat theo khoa kep." };
+      }
       console.log(`${LOG_SCOPE}[UPDATE] request`, { id, newVariantId });
       try {
-        const res = await variantOptionValuesApi.updateVariantIdById(id, Number(newVariantId), token);
-        await refreshByVariantId(newVariantId || variantId);
+        const targetVariantId = Number(newVariantId);
+        const res = await variantOptionValuesApi.updateVariantIdById(
+          id,
+          currentVariantId,
+          targetVariantId,
+          token
+        );
+        await refreshByVariantId(targetVariantId || currentVariantId);
         console.log(`${LOG_SCOPE}[UPDATE] success`, {
           id,
+          currentVariantId,
           newVariantId,
           result: res?.data ?? null,
           httpStatus: res?.status ?? null,
@@ -138,13 +149,17 @@ const useVariantOptionValues = (initialVariantId = null) => {
   const deleteById = useCallback(
     async (id) => {
       if (!canCall) return { success: false, message: "Chua dang nhap." };
+      const currentVariantId = Number(variantId);
+      if (!currentVariantId) {
+        return { success: false, message: "Thieu variantId hien tai de xoa theo khoa kep." };
+      }
       console.log(`${LOG_SCOPE}[DELETE] request by id`, { id, variantId });
       try {
-        const res = await variantOptionValuesApi.deleteById(id, token);
-        await refreshByVariantId(variantId);
+        const res = await variantOptionValuesApi.deleteById(id, currentVariantId, token);
+        await refreshByVariantId(currentVariantId);
         console.log(`${LOG_SCOPE}[DELETE] success by id`, {
           id,
-          variantId,
+          variantId: currentVariantId,
           httpStatus: res?.status ?? null,
         });
         return { success: true };

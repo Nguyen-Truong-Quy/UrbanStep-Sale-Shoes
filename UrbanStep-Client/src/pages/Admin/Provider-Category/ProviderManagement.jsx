@@ -95,10 +95,10 @@ export default function ProviderManagement() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-slate-50 px-4 py-8">
+    <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-slate-50 px-4 py-6 md:px-6 xl:px-8">
       {loading && <div className="fixed top-0 left-0 w-full h-1 bg-indigo-500 animate-pulse z-50" />}
 
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="mx-auto w-full max-w-[1600px] space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">
@@ -141,8 +141,8 @@ export default function ProviderManagement() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="xl:col-span-4 2xl:col-span-3">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden sticky top-6">
               <div className="px-5 py-4 border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-white">
                 <div className="flex items-center gap-3">
@@ -203,8 +203,8 @@ export default function ProviderManagement() {
             </div>
           </div>
 
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden min-h-[400px]">
+          <div className="xl:col-span-8 2xl:col-span-9">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden min-h-[520px]">
               <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">Danh sach Providers</h3>

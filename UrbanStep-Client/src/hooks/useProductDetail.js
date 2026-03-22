@@ -8,11 +8,12 @@ import useCategories from "./useCategories";
 import useProvider from "./useProvider";
 import { useAuth } from "../Context/AuthProvider";
 
-import productVariantsApi from "../api/productVariants";
-import { getImagesByVariantId } from "../api/variantImages";
-import variantPricesApi from "../api/variantPrices";
-import { cartApi } from "../api/cart";
+import productVariantsApi from "../api/Product/productVariants";
+import { getImagesByVariantId } from "../api/Product/variantImages";
+import variantPricesApi from "../api/Product/variantPrices";
+import { cartApi } from "../api/Order/cart";
 import useRefreshToken from "./useRefreshToken";
+import { PRICE_STATUS, VARIANT_STATUS } from "../constrants/status";
 
 const API_HOST = "http://localhost:5000";
 const API_BASE = `${API_HOST}/api`;
@@ -32,19 +33,47 @@ export const getNumber = (value, fallback = 0) => {
   return Number.isFinite(n) ? n : fallback;
 };
 
+const getVariantStatus = (row) => getNumber(row?.status, VARIANT_STATUS.INACTIVE);
+const getPriceStatus = (row) => getNumber(row?.status, PRICE_STATUS.INACTIVE);
+
+const toDateOrFallback = (value, fallback) => {
+  const parsed = value ? new Date(value) : null;
+  if (parsed && !Number.isNaN(parsed.getTime())) return parsed;
+  return new Date(fallback);
+};
+
+const sortByRecentValidFrom = (a, b) =>
+  toDateOrFallback(b?.validFrom, "1970-01-01").getTime() -
+  toDateOrFallback(a?.validFrom, "1970-01-01").getTime();
+
 const getActivePriceRow = (rows = []) => {
   if (!Array.isArray(rows) || rows.length === 0) return null;
   const now = new Date();
-  const activeRows = rows
-    .filter((row) => {
-      if (getNumber(row?.status) !== 1) return false;
-      const from = row?.validFrom ? new Date(row.validFrom) : new Date("1970-01-01");
-      const to = row?.validTo ? new Date(row.validTo) : new Date("2099-12-31");
-      return now >= from && now <= to;
-    })
-    .sort((a, b) => new Date(b?.validFrom || "1970-01-01").getTime() - new Date(a?.validFrom || "1970-01-01").getTime());
+  const isWithinRange = (row) => {
+    const from = toDateOrFallback(row?.validFrom, "1970-01-01");
+    const to = toDateOrFallback(row?.validTo, "2099-12-31");
+    return now >= from && now <= to;
+  };
+
+  const pickByStatus = (status) =>
+    rows
+      .filter((row) => getPriceStatus(row) === status && isWithinRange(row))
+      .sort(sortByRecentValidFrom);
+
+  const activeRows = pickByStatus(PRICE_STATUS.ACTIVE);
   if (activeRows.length > 0) return activeRows[0];
-  return [...rows].sort((a, b) => getNumber(b?.id) - getNumber(a?.id))[0] || null;
+
+  // Compatibility fallback for legacy data where status values are inverted.
+  const fallbackRows = pickByStatus(PRICE_STATUS.INACTIVE);
+  if (fallbackRows.length > 0) return fallbackRows[0];
+
+  return (
+    [...rows].sort(
+      (a, b) =>
+        sortByRecentValidFrom(a, b) ||
+        getNumber(b?.id ?? b?.Id) - getNumber(a?.id ?? a?.Id)
+    )[0] || null
+  );
 };
 
 const getPriceParts = (priceRow) => {
@@ -64,6 +93,27 @@ const getOptionValuePrice = (x) => getNumber(x?.price ?? x?.Price, 0);
 export const getVariantId = (v) => getNumber(v?.id ?? v?.variantId ?? v?.variantID, 0);
 export const getVariantQuantity = (v) => getNumber(v?.quantity, 0);
 const getImageOptionalValueId = (x) => getNumber(x?.optionalValueId ?? x?.OptionalValueId ?? x?.optionValueId ?? x?.OptionValueId, 0);
+const getImageSortOrder = (x) => getNumber(x?.sortOrder ?? x?.SortOrder, 0);
+const getImageId = (x) => getNumber(x?.id ?? x?.Id, 0);
+const getImageRawUrl = (x) => String(x?.url ?? x?.Url ?? "").trim();
+const getImageKey = (x) => {
+  const id = getImageId(x);
+  if (id > 0) return `id:${id}`;
+  const rawUrl = getImageRawUrl(x);
+  if (rawUrl) return `url:${rawUrl}`;
+  return "";
+};
+
+const sortImagesByOptionValueThenSortOrder = (rows = []) =>
+  [...(Array.isArray(rows) ? rows : [])].sort((a, b) => {
+    const optionValueDiff = getImageOptionalValueId(a) - getImageOptionalValueId(b);
+    if (optionValueDiff !== 0) return optionValueDiff;
+
+    const sortDiff = getImageSortOrder(a) - getImageSortOrder(b);
+    if (sortDiff !== 0) return sortDiff;
+
+    return getImageId(a) - getImageId(b);
+  });
 
 const getOptionTypeName = (optionTypeId) => {
   if (optionTypeId === 1) return "Kích cỡ";
@@ -140,7 +190,13 @@ export default function useProductDetailLogic() {
         setScreenError("");
         const res = await productVariantsApi.getAll(productId);
         const all = Array.isArray(res?.data) ? res.data : [];
-        const activeRows = all.filter((v) => getNumber(v?.status) === 1);
+        const preferredActiveRows = all.filter(
+          (v) => getVariantStatus(v) === VARIANT_STATUS.ACTIVE
+        );
+        const activeRows =
+          preferredActiveRows.length > 0
+            ? preferredActiveRows
+            : all.filter((v) => getVariantStatus(v) === VARIANT_STATUS.INACTIVE);
         if (!mounted) return;
         setVariants(activeRows);
         setActiveVariant(activeRows[0] || null);
@@ -170,7 +226,7 @@ export default function useProductDetailLogic() {
           variantPricesApi.getAllByVariantId(variantId),
         ]);
         if (!mounted) return;
-        const sortedImages = [...(Array.isArray(imageRows) ? imageRows : [])].sort((a, b) => getNumber(a?.sortOrder) - getNumber(b?.sortOrder));
+        const sortedImages = sortImagesByOptionValueThenSortOrder(imageRows);
         setImages(sortedImages); setActiveImage(sortedImages[0] || null);
         const activePrice = getActivePriceRow(priceRes?.data || []);
         setActivePriceRow(activePrice);
@@ -313,10 +369,11 @@ export default function useProductDetailLogic() {
     if (images.length === 0) { if (activeImage != null) setActiveImage(null); return; }
     const matchedByOption = pickImageBySelectedOptions(selectedByGroup);
     if (matchedByOption) {
-      if (getNumber(activeImage?.id, 0) !== getNumber(matchedByOption?.id, 0)) { setActiveImage(matchedByOption); }
+      if (getImageKey(activeImage) !== getImageKey(matchedByOption)) { setActiveImage(matchedByOption); }
       return;
     }
-    const activeStillExists = images.some((img) => getNumber(img?.id, 0) === getNumber(activeImage?.id, 0));
+    const activeKey = getImageKey(activeImage);
+    const activeStillExists = activeKey ? images.some((img) => getImageKey(img) === activeKey) : false;
     if (!activeStillExists) { setActiveImage(images[0]); }
   }, [activeImage, images, pickImageBySelectedOptions, selectedByGroup]);
 

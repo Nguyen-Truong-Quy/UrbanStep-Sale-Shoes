@@ -503,6 +503,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
                     b.Property<int>("OptionTypeId")
                         .HasColumnType("int");
 
@@ -583,6 +588,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("AccessoriesID")
                         .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -679,6 +689,9 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductId", "SKU")
+                        .IsUnique();
 
                     b.ToTable("ProductVariant", (string)null);
                 });
@@ -905,7 +918,7 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("TotalPrice")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("decimal(18,2)")
-                        .HasComputedColumnSql("[UnitPrice] - [Discount] * [Quantity]", true);
+                        .HasComputedColumnSql("([UnitPrice] - [Discount]) * [Quantity]", true);
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");

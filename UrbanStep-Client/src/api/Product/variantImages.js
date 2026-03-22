@@ -1,0 +1,45 @@
+import axios from "axios";
+
+const BASE_URL = "http://localhost:5000/api/variant-images";
+
+export const getImagesByVariantId = async (variantId) => {
+  const response = await axios.get(`${BASE_URL}/by-variant/${variantId}`);
+  return response.data;
+};
+
+export const createVariantImage = async (data) => {
+  // data: { variantId, optionalValueId?, imageFile?, url?, sortOrder, descriptionImg }
+  const formData = new FormData();
+  formData.append("VariantId", data.variantId);
+
+  if (data.optionalValueId != null && Number(data.optionalValueId) > 0) {
+    formData.append("OptionalValueId", String(data.optionalValueId));
+  }
+
+  if (data.imageFile) {
+    formData.append("ImageFile", data.imageFile);
+  }
+  if (typeof data.url === "string" && data.url.trim()) {
+    formData.append("Url", data.url.trim());
+  }
+
+  formData.append("SortOrder", data.sortOrder || 0);
+  formData.append("DescriptionImg", data.descriptionImg || "");
+
+  const response = await axios.post(BASE_URL, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return response.data;
+};
+
+export const deleteVariantImage = async (id) => {
+  const response = await axios.delete(`${BASE_URL}/${id}`);
+  return response.data;
+};
+
+export const updateVariantImage = async (id, data) => {
+  const response = await axios.put(`${BASE_URL}/${id}`, data);
+  return response.data;
+};

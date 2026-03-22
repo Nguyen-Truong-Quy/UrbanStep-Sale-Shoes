@@ -1,10 +1,10 @@
-using UrbanStep.Application.Abstractions.Events;
-using UrbanStep.Application.Events;
+﻿using UrbanStep.Application.Patterns.Observer.Abstractions;
+using UrbanStep.Application.Patterns.Observer.Events;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.Patterns.ProductVariants.Validation;
 using UrbanStep.Application.UseCaseDTO.ProductVariant_DTO;
 using UrbanStep.Application.UseCaseDTO.ProductVariant_DTO.UpdateDTO;
-using UrbanStep.Application.Usecase.ProductVariant_UC.Pattern_Chain_of_Reposibility;
 using UrbanStep.Domain.Entity.EProduct;
 
 namespace UrbanStep.Application.Usecase.ProductVariant_UC
@@ -13,25 +13,25 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
     {
         private readonly IRepository<ProductVariant, int> _variantRepo;
         private readonly IUnitOfWorkApplication _uow;
-        private readonly IProductVariantValidationHandler<UpdateProductVariantValidationContext> _validationChain;
+        private readonly IUpdateProductVariantValidator _validator;
         private readonly IAppEventDispatcher _eventDispatcher;
 
         public UpdateProductVariant_UC(
             IRepository<ProductVariant, int> variantRepo,
-            IRepository<Product, long> productRepo,
+            IUpdateProductVariantValidator validator,
             IUnitOfWorkApplication uow,
             IAppEventDispatcher eventDispatcher)
         {
             _variantRepo = variantRepo;
+            _validator = validator;
             _uow = uow;
             _eventDispatcher = eventDispatcher;
-            _validationChain = UpdateProductVariantValidationChain.Build(productRepo, variantRepo);
         }
 
         public async Task<ProductVariantOutput> HandleAsync(UpdateDTO_ProductVariant input, CancellationToken ct = default)
         {
             var context = new UpdateProductVariantValidationContext(input);
-            await _validationChain.HandleAsync(context, ct);
+            await _validator.ValidateAsync(context, ct);
 
             var entity = context.Entity!;
             var oldQty = entity.Quantity;
@@ -62,3 +62,4 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
         }
     }
 }
+

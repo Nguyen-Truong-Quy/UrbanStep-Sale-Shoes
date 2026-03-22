@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Context/AuthProvider';
-import { logoutApi } from '../api/auth';
+import { logoutApi } from '../api/Auth/auth';
 
 const useLogout = () => {
     const { setAuth } = useAuth();

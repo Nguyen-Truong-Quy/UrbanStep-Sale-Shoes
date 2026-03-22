@@ -8,11 +8,11 @@ using UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
-using UrbanStep.Application.UseCase.Order_UC;
 using UrbanStep.Application.Usecase.Order_UC;
-using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
+using UrbanStep.Application.Patterns.Orders.Command;
+using UrbanStep.Application.Patterns.Orders.State.Context;
 using UrbanStep.Domain.Entity.E_Order;
+using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
 
 namespace UrbanStep.Controllers
 {
@@ -21,8 +21,6 @@ namespace UrbanStep.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly GetOrderDetailsUc _getDetailsUc;
-        private readonly UpdateOrderStatus_UC _updateStatusUc;
-        private readonly CancelOrderUC _cancelUc;
         private readonly GetOrdersUc _getOrdersUc;
         private readonly GetMyOrdersUc _getMyOrdersUc;
         private readonly CheckoutCodUc _checkoutCodUc;
@@ -34,8 +32,6 @@ namespace UrbanStep.Controllers
             GetMyOrdersUc getMyOrdersUc,
             GetOrderDetailsUc getDetailsUc,
             GetMyOrderDetailsUc getMyOrderDetailsUc,
-            UpdateOrderStatus_UC updateStatusUc,
-            CancelOrderUC cancelUc,
             CheckoutCodUc checkoutCodUc,
             OrderCommandInvoker commandInvoker)
         {
@@ -43,8 +39,6 @@ namespace UrbanStep.Controllers
             _getMyOrdersUc = getMyOrdersUc;
             _getDetailsUc = getDetailsUc;
             _getMyOrderDetailsUc = getMyOrderDetailsUc;
-            _updateStatusUc = updateStatusUc;
-            _cancelUc = cancelUc;
             _checkoutCodUc = checkoutCodUc;
             _commandInvoker = commandInvoker;
         }
@@ -169,12 +163,8 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequestDTO
-            {
-                OrderID = id,
-                NewStatus = body.NewStatus,
-                Note = body.Note
-            }, actorRole, ct);
+            var command = new UpdateOrderStatusCommand(id, body.NewStatus, body.Note, actorRole);
+            await _commandInvoker.ExecuteAsync(id, command, ct);
 
             return NoContent();
         }
@@ -189,12 +179,8 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequestDTO
-            {
-                OrderID = id,
-                NewStatus = OrderStatus.DangGiao,
-                Note = body?.Note
-            }, actorRole, ct);
+            var command = new UpdateOrderStatusCommand(id, OrderStatus.DangGiao, body?.Note, actorRole);
+            await _commandInvoker.ExecuteAsync(id, command, ct);
 
             return NoContent();
         }
@@ -209,12 +195,8 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            await _updateStatusUc.ExecuteAsync(new UpdateOrderStatusRequestDTO
-            {
-                OrderID = id,
-                NewStatus = OrderStatus.DaGiaoThanhCong,
-                Note = body?.Note
-            }, actorRole, ct);
+            var command = new UpdateOrderStatusCommand(id, OrderStatus.DaGiaoThanhCong, body?.Note, actorRole);
+            await _commandInvoker.ExecuteAsync(id, command, ct);
 
             return NoContent();
         }
@@ -229,11 +211,8 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            await _cancelUc.ExecuteAsync(new CancelOrderRequestDTO
-            {
-                OrderID = id,
-                Reason = body.Reason
-            }, actorRole, ct);
+            var command = new CancelOrderCommand(id, body.Reason, actorRole);
+            await _commandInvoker.ExecuteAsync(id, command, ct);
 
             return NoContent();
         }
@@ -256,4 +235,6 @@ namespace UrbanStep.Controllers
         public string? Note { get; set; }
     }
 }
+
+
 

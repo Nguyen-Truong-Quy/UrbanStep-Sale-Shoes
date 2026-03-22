@@ -53,8 +53,12 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
              .HasForeignKey(v => v.VariantId)
              .OnDelete(DeleteBehavior.Cascade);
 
-            // Index để query nhanh theo Product
+            // Index to speed up filtering by ProductId.
             b.HasIndex(x => x.ProductId);
+
+            // Enforce SKU uniqueness within a product to prevent race-condition duplicates.
+            b.HasIndex(x => new { x.ProductId, x.SKU })
+                .IsUnique();
         }
     }
 }

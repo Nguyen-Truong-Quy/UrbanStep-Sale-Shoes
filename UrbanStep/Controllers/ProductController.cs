@@ -1,11 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
-using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.UseCaseDTO.Product_DTO;
 using UrbanStep.Application.UseCaseDTO.Product_DTO.DeleteProduct;
 using UrbanStep.Application.UseCaseDTO.Product_DTO.GetByID;
 using UrbanStep.Application.UseCaseDTO.Product_DTO.UpdateProduct;
-using UrbanStep.Domain.Entity.ECategory;
 
 namespace UrbanStep.API.Controllers
 {
@@ -16,14 +14,9 @@ namespace UrbanStep.API.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(
             [FromServices] CreateProduct_UC uc,
-             [FromServices] IRepository<Accessories, long> accessoriesRepo,
             [FromBody] ProductDTOInput input,
             CancellationToken ct)
         {
-            var exists = await accessoriesRepo.AnyAsync(x => x.AccessoriesID == input.AccessoriesID, ct);
-            if (!exists)
-                return BadRequest(new { message = "AccessoriesID not found." });
-
             var result = await uc.HandleAsync(input, ct);
 
             return CreatedAtAction(nameof(GetById), new { id = result.ProductID }, result);

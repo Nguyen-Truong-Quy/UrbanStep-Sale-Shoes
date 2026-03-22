@@ -13,13 +13,13 @@ namespace UrbanStep.Application.Usecase.VariantImage_UC
     {
         private readonly IRepository<VariantImage, int> _repo;
         private readonly IRepository<OptionalValue, int> _optionalValueRepo;
-        private readonly IRepository<VariantOptionValue, int> _variantOptionValueRepo;
+        private readonly IRepository<VariantOptionValue, (int VariantId, int OptionalValueId)> _variantOptionValueRepo;
         private readonly IRepository<ProductVariant, int> _variantRepo;
 
         public UpdateVariantImage_UC(
             IRepository<VariantImage, int> repo,
             IRepository<OptionalValue, int> optionalValueRepo,
-            IRepository<VariantOptionValue, int> variantOptionValueRepo,
+            IRepository<VariantOptionValue, (int VariantId, int OptionalValueId)> variantOptionValueRepo,
             IRepository<ProductVariant, int> variantRepo)
         {
             _repo = repo;
@@ -34,6 +34,8 @@ namespace UrbanStep.Application.Usecase.VariantImage_UC
             if (input.VariantId <= 0) throw new ArgumentException("VariantId khong hop le.");
             if (string.IsNullOrWhiteSpace(input.Url)) throw new ArgumentException("Url la bat buoc.");
             if (input.SortOrder < 0) throw new ArgumentException("SortOrder khong duoc am.");
+
+            var finalUrl = input.Url.Trim();
 
             var variant = await _variantRepo.GetByIdAsync(input.VariantId, ct);
             if (variant is null)
@@ -73,17 +75,21 @@ namespace UrbanStep.Application.Usecase.VariantImage_UC
                 throw new KeyNotFoundException($"Khong tim thay VariantImage voi Id={id}.");
 
             bool existedUrl = await _repo.AnyAsync(
-                x => x.Id != id && x.ProductId == productId && x.Url == input.Url,
+                x => x.Id != id
+                    && x.ProductId == productId
+                    && x.VariantId == input.VariantId
+                    && x.OptionalValueId == input.OptionalValueId
+                    && x.Url == finalUrl,
                 ct);
 
             if (existedUrl)
-                throw new InvalidOperationException("Url anh da ton tai cho product nay.");
+                throw new InvalidOperationException("Url anh da ton tai trong cung variant va option.");
 
             entity.ProductId = productId;
             entity.VariantId = input.VariantId;
             entity.OptionalValueId = input.OptionalValueId;
-            entity.Path = input.Url;
-            entity.Url = input.Url;
+            entity.Path = finalUrl;
+            entity.Url = finalUrl;
             entity.SortOrder = input.SortOrder;
             entity.DescriptionImg = input.DescriptionImg;
 

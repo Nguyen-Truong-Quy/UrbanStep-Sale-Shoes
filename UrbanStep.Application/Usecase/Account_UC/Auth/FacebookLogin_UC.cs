@@ -8,7 +8,7 @@ using UrbanStep.Application.Services.Facebook.Interfaces;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.Facebook_Login;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.Google_Login;
 using UrbanStep.Domain.Entity.EAccount;
-using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
+using UrbanStep.Domain.Entity.EAccount.Patterns.Factory;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.Token;
 

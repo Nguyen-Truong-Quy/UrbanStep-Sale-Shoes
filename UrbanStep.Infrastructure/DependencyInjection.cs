@@ -2,15 +2,21 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UrbanStep.Application.Abstractions.AI;
-using UrbanStep.Application.Abstractions.Events;
 using UrbanStep.Application.Abstractions.Logging;
-using UrbanStep.Application.Events;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Interface.Email;
-using UrbanStep.Application.Interface.Price.Strategy;
 using UrbanStep.Application.Interface.Upload_File;
-using UrbanStep.Application.Order_UC.StateMachine.States;
+using UrbanStep.Application.Patterns.Observer.Abstractions;
+using UrbanStep.Application.Patterns.Observer.Events;
+using UrbanStep.Application.Patterns.Observer.Handlers;
+using UrbanStep.Application.Patterns.Orders.Command;
+using UrbanStep.Application.Patterns.Orders.Command.Interface;
+using UrbanStep.Application.Patterns.Orders.State.Abstractions;
+using UrbanStep.Application.Patterns.Orders.State.States;
+using UrbanStep.Application.Patterns.Price.Strategy;
+using UrbanStep.Application.Patterns.Price.Strategy.Interface;
+using UrbanStep.Application.Patterns.ProductVariants.Validation;
 using UrbanStep.Application.Payment.Adapter.Class_Adapte.GateWay;
 using UrbanStep.Application.Payment.Adapter.Client_Interface;
 using UrbanStep.Application.Payment.Adapter.Sevices;
@@ -26,43 +32,41 @@ using UrbanStep.Application.Usecase.Account_UC;
 using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Application.Usecase.Account_UC.Block;
 using UrbanStep.Application.Usecase.Account_UC.CRUD;
+using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.GetCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.RemoveCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.SelectorItemCart_UC;
 using UrbanStep.Application.Usecase.Cart_UC.UpdateToCart_UC;
-using UrbanStep.Application.Usecase.Cart_UC;
 using UrbanStep.Application.Usecase.Category_UC;
-using UrbanStep.Application.UseCase.Customer_UC;
-using UrbanStep.Application.UseCase.Customer_UC.Loyalty;
 using UrbanStep.Application.Usecase.Customer_UC;
-using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Notification_UC;
-using UrbanStep.Application.Usecase.Notification_UC.EventHandlers;
-using UrbanStep.Application.UseCase.Order_UC;
+using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Order_UC;
-using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.Concrete_states;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
-using UrbanStep.Application.Usecase.OTP_UC;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
 using UrbanStep.Application.Usecase.Role_UC;
+using UrbanStep.Application.Usecase.Statistics_UC;
 using UrbanStep.Application.Usecase.VariantImage_UC;
+using UrbanStep.Application.Usecase.VariantImage_UC.Querry;
 using UrbanStep.Application.Usecase.VariantOptionValue_UC;
+using UrbanStep.Application.Usecase.VariantOptionValue_UC.Querry;
 using UrbanStep.Application.Usecase.VariantPrice_UC;
+using UrbanStep.Application.Usecase.VariantPrice_UC.Querry;
+using UrbanStep.Application.UseCase.Customer_UC;
+using UrbanStep.Application.UseCase.Customer_UC.Loyalty;
+using UrbanStep.Application.UseCase.Order_UC;
 using UrbanStep.Application.UseCaseDTO.EmailDTO;
-using UrbanStep.Domain.Entity.EAccount.Interface.Factory;
+using UrbanStep.Domain.Entity.EAccount.Patterns.Factory;
 using UrbanStep.Infrastructure.AI;
 using UrbanStep.Infrastructure.Logging;
-using UrbanStep.Infrastructure.Orders.History;
+using UrbanStep.Infrastructure.Patterns.Observer;
+using UrbanStep.Infrastructure.Patterns.Singleton;
 using UrbanStep.Infrastructure.Persistence;
-using UrbanStep.Infrastructure.Events;
 using UrbanStep.Infrastructure.Repositories.CleanUpRefreshToken;
 using UrbanStep.Infrastructure.Repositories.Email;
 using UrbanStep.Infrastructure.Repositories.UnitOfWork;
-using UrbanStep.Application.Interface.Price.Strategy.Interface;
 
 namespace UrbanStep.Infrastructure
 {
@@ -192,6 +196,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateCategory_UC>();
 
             //Product Variant 
+            services.AddScoped<ICreateProductVariantValidator, CreateProductVariantValidator>();
+            services.AddScoped<IUpdateProductVariantValidator, UpdateProductVariantValidator>();
             services.AddScoped<CreateProductVariant_UC>();
             services.AddScoped<GetAllProductVariants_UC>();
             services.AddScoped<GetByIdProductVariant_UC>();
@@ -246,6 +252,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetMyOrderDetailsUc>();
             services.AddScoped<IOrderCommandContext, OrderCommandContext>();
             services.AddScoped<OrderCommandInvoker>();
+            services.AddScoped<GetRevenueStatisticsUc>();
 
             // Notification
             // Chi tiet thay doi Observer-like Notification: xem /OBSERVER_NOTIFICATION_CHANGELOG.md
@@ -283,4 +290,7 @@ namespace UrbanStep.Infrastructure
  * dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
  * dotnet ef migrations remove -p UrbanStep.Infrastructure -s UrbanStep
  */
+
+
+
 

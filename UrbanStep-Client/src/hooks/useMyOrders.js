@@ -1,8 +1,24 @@
 import { useState, useCallback } from 'react';
-import * as orderApi from '../api/orders';
-import customerApi from '../api/customerApi';
+import * as orderApi from '../api/Auth/orders';
+import customerApi from '../api/Customer/customerApi';
 import { useAuth } from '../Context/AuthProvider';
 import useRefreshToken from './useRefreshToken';
+
+const isTokenExpiringSoon = (token, thresholdSeconds = 60) => {
+    try {
+        const payloadPart = String(token || '').split('.')[1];
+        if (!payloadPart) return true;
+        const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+        const payload = JSON.parse(atob(padded));
+        const exp = Number(payload?.exp);
+        if (!Number.isFinite(exp)) return true;
+        const now = Math.floor(Date.now() / 1000);
+        return exp <= (now + thresholdSeconds);
+    } catch {
+        return true;
+    }
+};
 
 const useMyOrders = () => {
     const { auth } = useAuth();
@@ -17,7 +33,9 @@ const useMyOrders = () => {
     const [pagination, setPagination] = useState({ page: 1, total: 0, pageSize: 10 });
 
     const getAccessToken = useCallback(async () => {
-        if (auth?.accessToken) return auth.accessToken;
+        if (auth?.accessToken && !isTokenExpiringSoon(auth.accessToken)) {
+            return auth.accessToken;
+        }
         const refreshed = await refresh();
         return refreshed?.accessToken || '';
     }, [auth?.accessToken, refresh]);
@@ -35,7 +53,7 @@ const useMyOrders = () => {
                 pageSize: res?.data?.pageSize || query.pageSize || 10
             });
         } catch (err) {
-            setError(err?.response?.data?.message || 'Khong the tai don hang cua ban.');
+            setError(err?.response?.data?.message || 'Kh?ng th? t?i ??n h?ng c?a b?n.');
             setOrders([]);
         } finally {
             setLoading(false);
@@ -51,7 +69,7 @@ const useMyOrders = () => {
             setSelectedOrder(res.data);
             return res.data;
         } catch (err) {
-            const msg = err?.response?.data?.message || 'Khong the xem chi tiet don hang.';
+            const msg = err?.response?.data?.message || 'Kh?ng th? xem chi ti?t ??n h?ng.';
             setError(msg);
             return null;
         } finally {
@@ -59,6 +77,29 @@ const useMyOrders = () => {
         }
     }, [getAccessToken]);
 
+    const cancelMyOrder = useCallback(async (id, reason) => {
+        setLoading(true);
+        setError('');
+        try {
+            const accessToken = await getAccessToken();
+            await orderApi.cancelMyOrder(id, { reason }, accessToken);
+            setOrders((prev) =>
+                prev.map((o) =>
+                    o.orderID === id ? { ...o, orderStatus: 5 } : o
+                )
+            );
+            if (selectedOrder?.orderID === id) {
+                setSelectedOrder((prev) => (prev ? { ...prev, orderStatus: 5 } : prev));
+            }
+            return { success: true };
+        } catch (err) {
+            const msg = err?.response?.data?.message || 'Khong the huy don hang.';
+            setError(msg);
+            return { success: false, message: msg };
+        } finally {
+            setLoading(false);
+        }
+    }, [getAccessToken, selectedOrder?.orderID]);
     const fetchMyLoyaltySummary = useCallback(async () => {
         setLoadingLoyalty(true);
         try {
@@ -68,7 +109,7 @@ const useMyOrders = () => {
             return res?.data || null;
         } catch (err) {
             setLoyaltySummary(null);
-            const message = err?.response?.data?.message || 'Khong the tai thong tin member point.';
+            const message = err?.response?.data?.message || 'Kh?ng th? t?i th?ng tin ?i?m th?nh vi?n.';
             setError((prev) => prev || message);
             return null;
         } finally {
@@ -86,6 +127,7 @@ const useMyOrders = () => {
         pagination,
         fetchMyOrders,
         fetchMyOrderDetails,
+        cancelMyOrder,
         fetchMyLoyaltySummary,
         setSelectedOrder
     };

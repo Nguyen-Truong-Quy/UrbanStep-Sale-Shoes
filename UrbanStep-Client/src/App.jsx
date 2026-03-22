@@ -6,25 +6,28 @@ import NotificationCenter from './components/notification/NotificationCenter';
 
 // Auth & Layout
 import LoginPage from './pages/Auth/LoginPage';
-import PersistLogin from './components/PersistLogin';
-import RequireRole from './components/RequireRole';
+import PersistLogin from './components/Auth/PersistLogin';
+import RequireRole from './components/Auth/RequireRole';
 
 // Customer Pages
-import Home from './pages/Customer/Home';
-import CustomerProductDetail from './pages/Customer/ProductDetail';
-import Cart from './pages/Customer/Cart';
-import CheckoutConfirm from './pages/Customer/CheckoutConfirm';
-import CheckoutSuccess from './pages/Customer/CheckoutSuccess';
-import CheckoutFailure from './pages/Customer/CheckoutFailure';
-import MyOrders from './pages/Customer/MyOrders';
+import Home from './pages/Customer/Home/Home';
+import Discover from './pages/Customer/Home/Discover';
+import SearchingPage from './pages/Customer/Home/Searching';
+import CustomerProductDetail from './pages/Customer/Product/ProductDetail';
+import Cart from './pages/Customer/Cart/Cart';
+import CheckoutConfirm from './pages/Customer/Order/CheckoutConfirm';
+import CheckoutSuccess from './pages/Customer/Order/CheckoutSuccess';
+import CheckoutFailure from './pages/Customer/Order/CheckoutFailure';
+import MyOrders from './pages/Customer/Order/MyOrders';
+import CustomerInfo from './pages/Customer/Info/CustomerInfo';
 
 // Admin Pages
 import AdminDashboard from './pages/Admin/Dashbroad/AdminDashboard';
 import CustomerManagement from './pages/Admin/Account/CustomerManagement';
-import ProductVariantPage from './pages/Admin/Product/ProductVariantPage';
-import VariantImagesPage from './pages/Admin/Product/VariantImagesPage';
-import VariantPriceManager from './pages/Admin/Product/VariantPriceManager';
-import VariantOptionValuesPage from './pages/Admin/Product/variant-option-values/VariantOptionValuesPage';
+import ProductVariantPage from './pages/Admin/Product/Variant/ProductVariantPage';
+import VariantImagesPage from './pages/Admin/Product/Image/VariantImagesPage';
+import VariantPriceManager from './pages/Admin/Product/Price/VariantPriceManager';
+import VariantOptionValuesPage from './pages/Admin/Product/Optionvalue/VariantOptionValuesPage';
 import ProductDetailsPage from './pages/Admin/Product/ProductDetailsPage';
 
 // Error pages
@@ -42,7 +45,8 @@ const AppRoutes = () => {
         {/* Public Routes */}
         <Route path="/" element={<LoginPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/browse" element={<Home />} />
+        <Route path="/browse" element={<Discover />} />
+        <Route path="/search" element={<SearchingPage />} />
         
         {/* Error Routes */}
         <Route path="/unauthorized" element={<Unauthorized />} />
@@ -57,6 +61,7 @@ const AppRoutes = () => {
           <Route path="/productdetail" element={<CustomerProductDetail />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout/confirm" element={<CheckoutConfirm />} />
+          <Route path="/customer-info" element={<CustomerInfo />} />
           <Route path="/order" element={<MyOrders />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/checkout/failure" element={<CheckoutFailure />} />

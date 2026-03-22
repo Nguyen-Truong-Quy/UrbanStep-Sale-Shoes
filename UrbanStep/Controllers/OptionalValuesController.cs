@@ -26,7 +26,7 @@ namespace UrbanStep.Api.Controllers
             [FromServices] GetOptionalValueById_UC uc,
             CancellationToken ct)
         {
-            var result = await uc.HandleAsync(new GetByIdOptionalValueInput(id), ct); // :contentReference[oaicite:10]{index=10}
+            var result = await uc.HandleAsync(new GetByIdOptionalValueInput(id), ct);
             return Ok(result);
         }
 

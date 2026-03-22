@@ -14,14 +14,14 @@ namespace UrbanStep.Application.Usecase.VariantImage_UC
     {
         private readonly IRepository<VariantImage, int> _repo;
         private readonly IRepository<OptionalValue, int> _optionalValueRepo;
-        private readonly IRepository<VariantOptionValue, int> _variantOptionValueRepo;
+        private readonly IRepository<VariantOptionValue, (int VariantId, int OptionalValueId)> _variantOptionValueRepo;
         private readonly IRepository<ProductVariant, int> _variantRepo;
         private readonly IFileStorage _fileStorage;
 
         public CreateVariantImage_UC(
             IRepository<VariantImage, int> repo,
             IRepository<OptionalValue, int> optionalValueRepo,
-            IRepository<VariantOptionValue, int> variantOptionValueRepo,
+            IRepository<VariantOptionValue, (int VariantId, int OptionalValueId)> variantOptionValueRepo,
             IRepository<ProductVariant, int> variantRepo,
             IFileStorage fileStorage)
         {
@@ -86,11 +86,14 @@ namespace UrbanStep.Application.Usecase.VariantImage_UC
             }
 
             bool existed = await _repo.AnyAsync(
-                x => x.ProductId == productId && x.Url == finalUrl,
+                x => x.ProductId == productId
+                    && x.VariantId == input.VariantId
+                    && x.OptionalValueId == input.OptionalValueId
+                    && x.Url == finalUrl,
                 ct);
 
             if (existed)
-                throw new InvalidOperationException("Anh nay da ton tai trong product.");
+                throw new InvalidOperationException("Anh nay da ton tai trong cung variant va option.");
 
             var entity = VariantImage.Create(
                 productId,

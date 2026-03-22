@@ -8,16 +8,17 @@ import {
   ShoppingBag as ShoppingBagIcon,
 } from "@mui/icons-material";
 
-import Sidebar from "../../../components/Sidebar";
+import Sidebar from "../../../components/navigation/Sidebar";
 import useProducts from "../../../hooks/useProducts";
 import useCategories from "../../../hooks/useCategories";
 import useProviders from "../../../hooks/useProvider";
 import useProductVariants from "../../../hooks/useProductVariants";
-import { getImagesByVariantId } from "../../../api/variantImages";
-import variantPricesApi from "../../../api/variantPrices";
-import optionalValuesApi from "../../../api/optionalValues";
-import variantOptionValuesApi from "../../../api/variantOptionValues";
+import { getImagesByVariantId } from "../../../api/Product/variantImages";
+import variantPricesApi from "../../../api/Product/variantPrices";
+import optionalValuesApi from "../../../api/Product/optionalValues";
+import variantOptionValuesApi from "../../../api/Product/variantOptionValues";
 import { useAuth } from "../../../Context/AuthProvider";
+import { PRICE_STATUS } from "../../../constrants/status";
 
 const API_HOST = "http://localhost:5000";
 const CART_STORAGE_KEY = "urbanstep_cart";
@@ -42,7 +43,7 @@ const resolveImageUrl = (url) => {
 const getActivePriceRow = (rows = []) => {
   const now = new Date();
   const active = (rows || []).filter((x) => {
-    if (toNumber(x?.status) !== 1) return false;
+    if (toNumber(x?.status, PRICE_STATUS.INACTIVE) !== PRICE_STATUS.ACTIVE) return false;
     const from = x?.validFrom ? new Date(x.validFrom) : new Date("1970-01-01");
     const to = x?.validTo ? new Date(x.validTo) : new Date("2099-12-31");
     return now >= from && now <= to;
@@ -170,7 +171,7 @@ export default function ProductDetailsPage() {
         setActivePriceRow(getActivePriceRow(priceRes?.data || []));
       } catch {
         if (!mounted) return;
-        setUiError("Khong tai duoc du lieu variant.");
+        setUiError("Không thể tải được dữ liệu các biến thể.");
         setVariantImages([]);
         setActiveImageId(null);
         setActivePriceRow(null);
@@ -235,13 +236,13 @@ export default function ProductDetailsPage() {
   const categoryName = useMemo(() => {
     const cid = toNumber(getCategoryId(product), 0);
     const found = (categories || []).find((x) => toNumber(x?.id ?? x?.categoryID ?? x?.CategoryID, 0) === cid);
-    return found?.name ?? found?.categoryName ?? "Chua xac dinh";
+    return found?.name ?? found?.categoryName ?? "Chưa xác định";
   }, [categories, product]);
 
   const providerName = useMemo(() => {
     const pid = toNumber(getProviderId(product), 0);
     const found = (providers || []).find((x) => toNumber(x?.providerID ?? x?.id ?? x?.ProviderID, 0) === pid);
-    return found?.providerName ?? found?.name ?? "Chua xac dinh";
+    return found?.providerName ?? found?.name ?? "Chưa xác định";
   }, [providers, product]);
 
   const activeVariantOptionValueIds = useMemo(() => {
@@ -377,14 +378,14 @@ export default function ProductDetailsPage() {
 
   const pushToLocalCart = () => {
     if (!product || !selectedVariant || !canBuy) {
-      setUiError("Vui long chon variant con hang.");
+      setUiError("Vui lòng chọn biến thể còn hàng.");
       return false;
     }
 
     try {
       const payload = {
         productId: numericProductId,
-        productName: product?.productName || "San pham",
+        productName: product?.productName || "Sản phẩm",
         variantId: toNumber(getVariantId(selectedVariant), 0),
         variantName: selectedVariant?.variantName || "",
         quantity: qty,
@@ -396,10 +397,10 @@ export default function ProductDetailsPage() {
       current.push(payload);
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(current));
       setUiError("");
-      setUiMessage("Da them vao gio hang.");
+      setUiMessage("Đã thêm vào giỏ hàng.");
       return true;
     } catch {
-      setUiError("Khong the them vao gio hang.");
+      setUiError("Không thể thêm vào giỏ hàng.");
       return false;
     }
   };
@@ -410,7 +411,7 @@ export default function ProductDetailsPage() {
 
   const handleBuyNow = () => {
     const ok = pushToLocalCart();
-    if (ok) navigate(`/productdetail?id=${numericProductId}`);
+    if (ok) navigate(`/products/${numericProductId}/details`);
   };
 
   if (!numericProductId) {

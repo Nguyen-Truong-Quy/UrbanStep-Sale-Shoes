@@ -1,7 +1,9 @@
 ﻿namespace UrbanStep.Application.UseCaseDTO.Product_DTO.DeleteProduct
 {
     /// <summary>
-    /// Xoá mềm sản phẩm. RowVersionBase64 có thể null nếu bạn không cần concurrency khi delete.
+    /// Delete product input.
+    /// Soft-delete currently requires RowVersionBase64.
+    /// Permanent delete can accept null RowVersionBase64 (skip concurrency check).
     /// </summary>
     public sealed record DeleteProductInput(
         long ProductID,

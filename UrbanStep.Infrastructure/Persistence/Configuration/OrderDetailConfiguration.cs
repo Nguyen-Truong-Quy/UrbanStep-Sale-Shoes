@@ -42,8 +42,8 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             e.Property(x => x.TotalPrice)
              .HasColumnType("decimal(18,2)")
 
-             //tự động tính sau đó input vào totalprice
-             .HasComputedColumnSql("[UnitPrice] - [Discount] * [Quantity]", stored: true);
+              //tự động tính sau đó input vào totalprice
+             .HasComputedColumnSql("([UnitPrice] - [Discount]) * [Quantity]", stored: true);
 
             e.Property(x => x.SKU)
              .HasMaxLength(100);

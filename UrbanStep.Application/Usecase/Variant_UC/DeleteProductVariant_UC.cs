@@ -1,4 +1,5 @@
-﻿using UrbanStep.Application.Interface.Common;
+﻿using Microsoft.EntityFrameworkCore;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.UseCaseDTO.ProductVariant_DTO.DeleteDTO_ProductVariant;
 using UrbanStep.Domain.Entity.EProduct;
@@ -23,8 +24,17 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
             var entity = await _repo.GetByIdAsync(input.Id, ct);
             if (entity is null) throw new KeyNotFoundException($"Variant id={input.Id} không tồn tại.");
 
-            _repo.Remove(entity);
-            await _uow.SaveChangesAsync(ct);
+            try
+            {
+                _repo.Remove(entity);
+                await _uow.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Khong the xoa variant id={input.Id} vi da phat sinh gio hang hoac don hang lien quan.",
+                    ex);
+            }
         }
     }
 }

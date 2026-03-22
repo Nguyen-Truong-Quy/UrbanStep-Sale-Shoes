@@ -17,14 +17,8 @@ namespace UrbanStep.API.Controllers
             [FromBody] ProductVariantInput input,
             CancellationToken ct)
         {
-            try
-            {
-                var result = await uc.HandleAsync(input, ct);
-                return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-            }
-            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
-            catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
-            catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+            var result = await uc.HandleAsync(input, ct);
+            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
 
         // GET /api/product-variants?productId=123
@@ -34,12 +28,8 @@ namespace UrbanStep.API.Controllers
             [FromQuery] long? productId,
             CancellationToken ct)
         {
-            try
-            {
-                var result = await uc.HandleAsync(productId, ct);
-                return Ok(result);
-            }
-            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+            var result = await uc.HandleAsync(productId, ct);
+            return Ok(result);
         }
 
         [HttpGet("{id:int}")]
@@ -48,12 +38,8 @@ namespace UrbanStep.API.Controllers
             [FromRoute] int id,
             CancellationToken ct)
         {
-            try
-            {
-                var result = await uc.HandleAsync(new GetById_ProductVariant_DTOcs(id), ct);
-                return result is null ? NotFound() : Ok(result);
-            }
-            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+            var result = await uc.HandleAsync(new GetById_ProductVariant_DTOcs(id), ct);
+            return Ok(result);
         }
 
         [HttpPut("{id:int}")]
@@ -63,17 +49,10 @@ namespace UrbanStep.API.Controllers
             [FromBody] UpdateDTO_ProductVariant body,
             CancellationToken ct)
         {
-            // đảm bảo route id khớp body.Id để tránh update nhầm
             if (body.Id != id) return BadRequest(new { message = "Id mismatch." });
 
-            try
-            {
-                var result = await uc.HandleAsync(body, ct);
-                return Ok(result);
-            }
-            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
-            catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
-            catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+            var result = await uc.HandleAsync(body, ct);
+            return Ok(result);
         }
 
         [HttpDelete("{id:int}")]
@@ -82,13 +61,8 @@ namespace UrbanStep.API.Controllers
             [FromRoute] int id,
             CancellationToken ct)
         {
-            try
-            {
-                await uc.HandleAsync(new ProductVariantDelete_DTO(id), ct);
-                return NoContent();
-            }
-            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
-            catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+            await uc.HandleAsync(new ProductVariantDelete_DTO(id), ct);
+            return NoContent();
         }
     }
 }

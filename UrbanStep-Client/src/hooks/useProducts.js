@@ -5,7 +5,7 @@ import {
   updateProduct,
   deleteProduct,
   deleteProductPermanent,
-} from "../api/products";
+} from "../api/Product/products";
 import notify from "../utils/notify";
 
 const HOOK_DEBUG = import.meta.env.DEV;
@@ -37,7 +37,7 @@ export default function useProducts() {
       }
       setError(null);
     } catch (err) {
-      setError(err?.response?.data?.message || err.message || "Loi khi tai danh sach");
+      setError(err?.response?.data?.message || err.message || "L?i khi t?i danh s?ch");
       if (HOOK_DEBUG) {
         console.error("[useProducts] fetch failed", {
           message: err?.message,
@@ -61,10 +61,10 @@ export default function useProducts() {
       const created = await createProduct(newProduct);
       setProducts((prev) => [...prev, created]);
       setError(null);
-      notify.success("Tao san pham thanh cong!");
+      notify.success("T?o s?n ph?m th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err?.response?.data?.message || err.message || "Tao san pham that bai.";
+      const msg = err?.response?.data?.message || err.message || "T?o s?n ph?m th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;
@@ -85,10 +85,10 @@ export default function useProducts() {
         prev.map((p) => (p.productID === product.productID ? updated : p))
       );
       setError(null);
-      notify.success("Cap nhat san pham thanh cong!");
+      notify.success("C?p nh?t s?n ph?m th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err?.response?.data?.message || err.message || "Cap nhat san pham that bai.";
+      const msg = err?.response?.data?.message || err.message || "C?p nh?t s?n ph?m th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;
@@ -109,10 +109,10 @@ export default function useProducts() {
       await deleteProduct(id, deleteInput);
       setProducts((prev) => prev.filter((p) => p.productID !== id));
       setError(null);
-      notify.success("Xoa san pham thanh cong!");
+      notify.success("X?a s?n ph?m th?nh c?ng!");
       return true;
     } catch (err) {
-      const msg = err?.response?.data?.message || err.message || "Xoa san pham that bai.";
+      const msg = err?.response?.data?.message || err.message || "X?a s?n ph?m th?t b?i.";
       setError(msg);
       notify.failed(msg);
       return false;

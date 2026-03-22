@@ -30,6 +30,10 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                 .HasPrecision(18, 2)
                 .IsRequired();
 
+            b.Property(x => x.CreatedAt)
+             .HasColumnType("datetime2")
+             .HasDefaultValueSql("GETUTCDATE()");
+
             // Đảm bảo 1 OptionType không có 2 value trùng tên
             b.HasIndex(x => new { x.OptionTypeId, x.Value })
              .IsUnique();

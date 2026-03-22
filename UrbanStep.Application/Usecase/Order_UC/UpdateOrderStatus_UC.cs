@@ -1,10 +1,10 @@
-﻿using UrbanStep.Application.Abstractions.Events;
+﻿using UrbanStep.Application.Patterns.Observer.Abstractions;
 using UrbanStep.Application.Abstractions.Logging;
-using UrbanStep.Application.Events;
+using UrbanStep.Application.Patterns.Observer.Events;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCase.Customer_UC.Loyalty;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.State_interface;
+using UrbanStep.Application.Patterns.Orders.State.Context;
+using UrbanStep.Application.Patterns.Orders.State.Abstractions;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.E_Order;
@@ -78,6 +78,7 @@ namespace UrbanStep.Application.UseCase.Order_UC
                 var next = await ctx.TransitAsync(action, actorRole, order, ct);
 
                 ctx.MoveTo(next);
+
                 order.OrderStatus = next;
 
                 if (oldStatus != next && next == OrderStatus.DaGiaoThanhCong)
@@ -153,4 +154,7 @@ namespace UrbanStep.Application.UseCase.Order_UC
             };
     }
 }
+
+
+
 

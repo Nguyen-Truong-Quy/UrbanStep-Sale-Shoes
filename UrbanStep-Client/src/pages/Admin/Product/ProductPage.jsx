@@ -183,7 +183,7 @@ export default function ProductManagement() {
 
   const openProductDetails = (productId) => {
     if (productId == null) return;
-    navigate(`/productdetail?id=${productId}`);
+    navigate(`/products/${productId}/details`);
   };
 
   const handleToggleRow = (productId) => {
@@ -412,32 +412,6 @@ export default function ProductManagement() {
 
                         <td className="p-4 text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openProductVariants(productId, "list");
-                              }}
-                              disabled={productId == null}
-                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              <ViewModuleIcon sx={{ fontSize: 14 }} />
-                              Biến thể
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openProductDetails(productId);
-                              }}
-                              disabled={productId == null}
-                              className="inline-flex items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-1.5 text-xs font-semibold text-cyan-700 transition hover:bg-cyan-100 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              <VisibilityIcon sx={{ fontSize: 14 }} />
-                              Chi tiết
-                            </button>
-
                             <Tooltip title="Tùy chọn">
                               <IconButton onClick={(e) => handleMenuClick(e, raw)} size="small">
                                 <MoreVertIcon />

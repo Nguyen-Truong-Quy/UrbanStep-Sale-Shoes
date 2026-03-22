@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import variantPricesApi from "../api/variantPrices";
+import variantPricesApi from "../api/Product/variantPrices";
 import notify from "../utils/notify";
 
 const useVariantPrices = () => {

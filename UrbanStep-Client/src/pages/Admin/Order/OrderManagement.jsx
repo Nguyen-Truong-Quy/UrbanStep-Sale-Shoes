@@ -7,11 +7,11 @@ const API_HOST = 'http://localhost:5000';
 const IMAGE_PLACEHOLDER = 'https://via.placeholder.com/120x120?text=No+Image';
 
 const STATUS_CONFIG = {
-  1: { label: 'Cho xac nhan', color: 'bg-amber-100 text-amber-700' },
-  2: { label: 'Dang dong goi', color: 'bg-blue-100 text-blue-700' },
-  3: { label: 'Dang giao', color: 'bg-purple-100 text-purple-700' },
-  4: { label: 'Da giao thanh cong', color: 'bg-green-100 text-green-700' },
-  5: { label: 'Da huy', color: 'bg-red-100 text-red-700' }
+  1: { label: 'Chờ xác nhận', color: 'bg-amber-100 text-amber-700' },
+  2: { label: 'Đang đóng gói', color: 'bg-blue-100 text-blue-700' },
+  3: { label: 'Đang giao', color: 'bg-purple-100 text-purple-700' },
+  4: { label: 'Đã giao thành công', color: 'bg-green-100 text-green-700' },
+  5: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' }
 };
 
 const resolveImageUrl = (url) => {
@@ -64,7 +64,7 @@ const OrderManagement = () => {
 
   return (
     <div className="min-h-screen p-8 bg-slate-50">
-      <h1 className="mb-8 text-3xl font-extrabold text-slate-800">Quan ly Order</h1>
+      <h1 className="mb-8 text-3xl font-extrabold text-slate-800">Quản lý Order</h1>
 
       <div
         className={`relative bg-white rounded-[2rem] shadow-xl overflow-hidden border border-slate-100 transition-opacity duration-300 ${
@@ -74,7 +74,7 @@ const OrderManagement = () => {
         {loading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center">
             <span className="px-4 py-2 font-bold text-purple-600 rounded-full shadow-md bg-white/80 backdrop-blur-sm animate-pulse">
-              Loading orders...
+              Đang tải đơn hàng...
             </span>
           </div>
         )}
@@ -110,7 +110,7 @@ const OrderManagement = () => {
                       onClick={() => fetchOrderDetails(order.orderID)}
                       className="font-bold text-purple-600 hover:underline"
                     >
-                      View Details
+                      Xem chi tiết
                     </button>
                   </td>
                 </tr>
@@ -119,7 +119,7 @@ const OrderManagement = () => {
               <tr>
                 <td colSpan="5" className="p-20 text-center">
                   <div className="flex flex-col items-center justify-center text-slate-400">
-                    <p className="text-lg font-medium">Chua co don hang nao can xu ly</p>
+                    <p className="text-lg font-medium">Chưa có đơn hàng nào cần xử lý</p>
                   </div>
                 </td>
               </tr>
@@ -143,7 +143,7 @@ const OrderManagement = () => {
               >
                 ×
               </button>
-              <h2 className="mb-2 text-2xl font-bold text-slate-800">Order Details</h2>
+              <h2 className="mb-2 text-2xl font-bold text-slate-800">Chi tiết đơn hàng</h2>
               <p className="mb-8 text-sm font-semibold tracking-widest uppercase text-slate-400">
                 Order #{selectedOrder.orderID}
               </p>
@@ -174,11 +174,11 @@ const OrderManagement = () => {
                     onClick={() => onUpdate(selectedOrder.orderID, selectedOrder.orderStatus + 1)}
                     className="w-full py-4 font-bold text-white transition-all bg-purple-600 rounded-full shadow-lg shadow-purple-200 hover:bg-purple-700 active:scale-95"
                   >
-                    Mark as {STATUS_CONFIG[selectedOrder.orderStatus + 1]?.label || 'Next status'}
+                    Hủy {STATUS_CONFIG[selectedOrder.orderStatus + 1]?.label || 'Next status'}
                   </button>
 
                   <div className="p-6 bg-red-50 rounded-[2rem] border border-red-100">
-                    <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-3">Cancel Order</p>
+                    <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-3">Hủy đơn hàng</p>
                     <input
                       className="w-full px-5 py-3 mb-3 text-sm border-none rounded-2xl focus:ring-2 focus:ring-red-200"
                       placeholder="Reason for cancellation..."
@@ -195,7 +195,7 @@ const OrderManagement = () => {
                 </div>
               ) : (
                 <p className="py-8 text-sm italic text-center text-slate-400 bg-slate-50 rounded-3xl">
-                  This order is completed and cannot be modified.
+                  Đơn hàng này đã được giao thành công hoặc đã hủy, không thể cập nhật trạng thái nữa.
                 </p>
               )}
             </MOTION_DIV>
