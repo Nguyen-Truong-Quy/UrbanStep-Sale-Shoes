@@ -8,6 +8,7 @@ using UrbanStep.Application.Interface.Upload_File;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
+using UrbanStep.Application.Common.Excecption;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -83,9 +84,18 @@ app.UseExceptionHandler(handler =>
             _ => "An unexpected error occurred."
         };
 
+        object responseBody = exception is AccountLockedException lockedEx
+            ? new
+            {
+                message = message,
+                code = "ACCOUNT_LOCKED",
+                lockedUntilUtc = lockedEx.LockedUntilUtc
+            }
+            : new { message };
+
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "application/json";
-        await context.Response.WriteAsync(JsonSerializer.Serialize(new { message }));
+        await context.Response.WriteAsync(JsonSerializer.Serialize(responseBody));
     });
 });
 

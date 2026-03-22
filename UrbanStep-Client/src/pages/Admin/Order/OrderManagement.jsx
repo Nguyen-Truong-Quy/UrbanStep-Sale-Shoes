@@ -174,24 +174,26 @@ const OrderManagement = () => {
                     onClick={() => onUpdate(selectedOrder.orderID, selectedOrder.orderStatus + 1)}
                     className="w-full py-4 font-bold text-white transition-all bg-purple-600 rounded-full shadow-lg shadow-purple-200 hover:bg-purple-700 active:scale-95"
                   >
-                    Hủy {STATUS_CONFIG[selectedOrder.orderStatus + 1]?.label || 'Next status'}
+                    Đánh dấu {STATUS_CONFIG[selectedOrder.orderStatus + 1]?.label || 'Next status'}
                   </button>
 
-                  <div className="p-6 bg-red-50 rounded-[2rem] border border-red-100">
-                    <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-3">Hủy đơn hàng</p>
-                    <input
-                      className="w-full px-5 py-3 mb-3 text-sm border-none rounded-2xl focus:ring-2 focus:ring-red-200"
-                      placeholder="Reason for cancellation..."
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                    />
-                    <button
-                      onClick={() => onCancel(selectedOrder.orderID)}
-                      className="w-full py-2 text-xs font-bold text-white transition bg-red-500 rounded-full hover:bg-red-600"
-                    >
-                      Confirm Cancel
-                    </button>
-                  </div>
+                  {selectedOrder.orderStatus === 1 && (
+                    <div className="p-6 bg-red-50 rounded-[2rem] border border-red-100">
+                      <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-3">Hủy đơn hàng</p>
+                      <input
+                        className="w-full px-5 py-3 mb-3 text-sm border-none rounded-2xl focus:ring-2 focus:ring-red-200"
+                        placeholder="Reason for cancellation..."
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                      <button
+                        onClick={() => onCancel(selectedOrder.orderID)}
+                        className="w-full py-2 text-xs font-bold text-white transition bg-red-500 rounded-full hover:bg-red-600"
+                      >
+                        Confirm Cancel
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <p className="py-8 text-sm italic text-center text-slate-400 bg-slate-50 rounded-3xl">
