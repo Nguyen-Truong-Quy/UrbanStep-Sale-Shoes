@@ -5,11 +5,9 @@ using System.Text.Json;
 using UrbanStep.Application.Abstractions.AI;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Upload_File;
-using UrbanStep.Application.UseCaseDTO.EmailDTO;
 using UrbanStep.Infrastructure;
 using UrbanStep.Infrastructure.Persistence;
 using UrbanStep.Infrastructure.Repositories;
-using UrbanStep.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 

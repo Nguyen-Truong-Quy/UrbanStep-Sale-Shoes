@@ -4,7 +4,7 @@ import {
   createProvider,
   updateProvider,
   deleteProvider,
-} from "../api/provider";
+} from "../api/Provider/provider";
 import notify from "../utils/notify";
 
 export default function useProvider() {

@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using UrbanStep.Application.Patterns.Orders.Command.Interface;
 using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Application.Patterns.Orders.Command

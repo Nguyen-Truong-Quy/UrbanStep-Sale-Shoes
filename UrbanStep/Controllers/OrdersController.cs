@@ -12,6 +12,7 @@ using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Patterns.Orders.Command;
 using UrbanStep.Application.Patterns.Orders.State.Context;
 using UrbanStep.Domain.Entity.E_Order;
+using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
 
 namespace UrbanStep.Controllers
 {

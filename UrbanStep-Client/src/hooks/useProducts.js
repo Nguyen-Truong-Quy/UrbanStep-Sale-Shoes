@@ -5,7 +5,7 @@ import {
   updateProduct,
   deleteProduct,
   deleteProductPermanent,
-} from "../api/products";
+} from "../api/Product/products";
 import notify from "../utils/notify";
 
 const HOOK_DEBUG = import.meta.env.DEV;

@@ -1,7 +1,7 @@
 ﻿// src/hooks/useVariantOptionValues.js
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../Context/AuthProvider";
-import variantOptionValuesApi from "../api/variantOptionValues";
+import variantOptionValuesApi from "../api/Product/variantOptionValues";
 
 const LOG_SCOPE = "[VariantOptionValues]";
 

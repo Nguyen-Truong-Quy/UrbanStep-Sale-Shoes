@@ -1,5 +1,5 @@
 ﻿using System.Collections.Concurrent;
-using UrbanStep.Application.Patterns.Orders.Command;
+using UrbanStep.Application.Patterns.Orders.Command.Interface;
 
 namespace UrbanStep.Infrastructure.Patterns.Singleton
 {

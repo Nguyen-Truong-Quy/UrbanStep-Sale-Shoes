@@ -3,7 +3,7 @@ import {
   getImagesByVariantId,
   createVariantImage,
   deleteVariantImage,
-} from "../api/variantImages";
+} from "../api/Product/variantImages";
 import notify from "../utils/notify";
 
 const useVariantImages = () => {

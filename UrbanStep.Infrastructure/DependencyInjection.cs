@@ -11,6 +11,7 @@ using UrbanStep.Application.Patterns.Observer.Abstractions;
 using UrbanStep.Application.Patterns.Observer.Events;
 using UrbanStep.Application.Patterns.Observer.Handlers;
 using UrbanStep.Application.Patterns.Orders.Command;
+using UrbanStep.Application.Patterns.Orders.Command.Interface;
 using UrbanStep.Application.Patterns.Orders.State.Abstractions;
 using UrbanStep.Application.Patterns.Orders.State.States;
 using UrbanStep.Application.Patterns.Price.Strategy;

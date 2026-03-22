@@ -83,8 +83,8 @@ export default function RolesPage() {
 
   return (
     // Thay đổi màu nền sang Indigo (Tím xanh)
-    <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-slate-50 px-4 py-8">
-      <div className="mx-auto max-w-5xl space-y-6">
+    <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-slate-50 px-4 py-6 md:px-6 xl:px-8">
+      <div className="mx-auto w-full max-w-[1600px] space-y-6">
         
         {/* --- Header --- */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -127,10 +127,10 @@ export default function RolesPage() {
         </div>
 
         {/* --- Main Content Grid --- */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           
           {/* --- Cột Trái: Form --- */}
-          <div className="lg:col-span-1">
+          <div className="xl:col-span-4 2xl:col-span-3">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden sticky top-6">
               
               {/* Form Header */}
@@ -199,8 +199,8 @@ export default function RolesPage() {
           </div>
 
           {/* --- Cột Phải: Table --- */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden min-h-[400px]">
+          <div className="xl:col-span-8 2xl:col-span-9">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden min-h-[520px]">
               <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">Danh sách Roles</h3>

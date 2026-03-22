@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import Sidebar from "../../../components/Sidebar";
+import Sidebar from "../../../components/navigation/Sidebar";
+import { useAuth } from "../../../Context/AuthProvider";
 import ProductManagement from "../Provider-Category/ProviderManagement"
 import CategoryPage from "../Provider-Category/CategoryPage";
 import AccountsPage from "../Account/AccountsPage";
@@ -13,37 +14,6 @@ import RevenueStatisticsPage from "../Statistics/RevenueStatisticsPage";
 
 // --- 1. KHAI BÁO DỮ LIỆU TĨNH ---
 // (Giữ nguyên phần khai báo dữ liệu của bạn ở đây để code gọn)
-const stats = [
-  {
-    title: "Total Orders",
-    value: "1,234", 
-    change: "+12% from last month",
-    color: "blue",
-    iconPath: "M7 18H5a2 2 0 0 1-2-2V5h2v11h2v2Zm14-9-7-7v4H9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h5v4l7-7Z",
-  },
-  {
-    title: "Total Products",
-    value: "856",
-    change: "+8% from last month",
-    color: "green",
-    iconPath: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
-  },
-  {
-    title: "Total Customers",
-    value: "2,456",
-    change: "+15% from last month",
-    color: "purple",
-    iconPath: "M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-5 0-9 2.5-9 5v1h18v-1c0-2.5-4-5-9-5Z",
-  },
-  {
-    title: "Revenue",
-    value: "$45,678",
-    change: "+22% from last month",
-    color: "orange",
-    iconPath:
-      "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
-  },
-];
 
 const cardsProduct = [
   {
@@ -125,6 +95,14 @@ const cardsCustomers = [
     iconColor: "text-green-600",
     iconPath: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
   },
+  {
+    title: "Giỏ hàng",
+    desc: "Quản lý giỏ hàng khách hàng",
+    href: "/Admin/OptionValue/Index",
+    bg: "bg-orange-100",
+    iconColor: "text-orange-600",
+    iconPath: "M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 .001 4.001A2 2 0 0 0 17 18ZM6 6h14l-1.5 8.5H8.3L7 4H3V2h4l.7 4Z",
+  },
 ];
 
 const cardsSystem = [
@@ -162,25 +140,6 @@ const cardsSystem = [
   },
 ];
 
-const cardsCart = [
-  {
-    title: "Giỏ hàng",
-    desc: "Quản lý giỏ hàng khách hàng",
-    href: "/Admin/OptionValue/Index",
-    bg: "bg-orange-100",
-    iconColor: "text-orange-600",
-    iconPath: "M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 .001 4.001A2 2 0 0 0 17 18ZM6 6h14l-1.5 8.5H8.3L7 4H3V2h4l.7 4Z",
-  },
-  {
-    title: "Khuyến mãi",
-    desc: "Quản lý chương trình giảm giá",
-    href: "/Admin/Product/Create",
-    bg: "bg-red-100",
-    iconColor: "text-red-600",
-    iconPath: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
-  },
-];
-
 // --- 2. KHAI BÁO CÁC COMPONENT CON ---
 
 const MenuIcon = () => (
@@ -188,48 +147,6 @@ const MenuIcon = () => (
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
   </svg>
 );
-
-const StatCard = ({ stat }) => {
-  const colorMap = {
-    blue: {
-      card: "from-blue-50 via-sky-50 to-indigo-50 border-blue-100",
-      icon: "bg-blue-500/10 text-blue-700",
-      change: "text-green-600",
-    },
-    green: {
-      card: "from-emerald-50 via-green-50 to-teal-50 border-emerald-100",
-      icon: "bg-emerald-500/10 text-emerald-700",
-      change: "text-emerald-600",
-    },
-    purple: {
-      card: "from-purple-50 via-fuchsia-50 to-pink-50 border-purple-100",
-      icon: "bg-purple-500/10 text-purple-700",
-      change: "text-purple-600",
-    },
-    orange: {
-      card: "from-amber-50 via-orange-50 to-rose-50 border-amber-100",
-      icon: "bg-orange-500/10 text-orange-700",
-      change: "text-orange-600",
-    },
-  };
-  const tone = colorMap[stat.color] ?? colorMap.blue;
-  return (
-    <div className={`rounded-2xl p-6 shadow-lg border bg-gradient-to-br ${tone.card}`}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-600">{stat.title}</p>
-          <p className="text-3xl font-bold text-gray-900">{stat.value}</p>
-          <p className={`text-sm ${tone.change}`}>{stat.change}</p>
-        </div>
-        <div className={`w-12 h-12 ${tone.icon} rounded-full flex items-center justify-center`}>
-          <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-            <path d={stat.iconPath} />
-          </svg>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 const FeatureCard = ({ item }) => {
   const [pressed, setPressed] = useState(false);
@@ -258,15 +175,10 @@ const FeatureCard = ({ item }) => {
   );
 };
 
-const Section = ({ title, href, items, twoCols = false }) => (
-  <div className="p-6 border shadow-lg bg-white/95 backdrop-blur rounded-2xl border-orange-50">
+const Section = ({ title, items, twoCols = false }) => (
+  <div className="p-5 border shadow-sm bg-white rounded-2xl border-slate-200">
     <div className="flex items-center justify-between mb-6">
       <h3 className="text-xl font-bold text-gray-900">{title}</h3>
-      {href && (
-        <a href={href} className="font-medium text-orange-500 hover:text-orange-600">
-          Xem tất cả
-        </a>
-      )}
     </div>
     <div className={`grid grid-cols-1 ${twoCols ? "md:grid-cols-2" : ""} gap-4`}>
       {items.map((item) => (
@@ -293,6 +205,7 @@ const VALID_TABS = new Set([
 ]);
 
 export default function AdminDashboard() {
+  const { auth } = useAuth();
   const [searchParams] = useSearchParams();
   const urlTab = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState(() =>
@@ -305,47 +218,49 @@ export default function AdminDashboard() {
     setActiveTab((prev) => (prev === tabFromUrl ? prev : tabFromUrl));
   }, [urlTab]);
 
+  const displayName =
+    typeof auth?.user === "string" && auth.user.trim() !== ""
+      ? auth.user
+      : "Admin";
+
   const renderContent = () => {
     switch (activeTab) {
       case "overview":
         return (
-          <div className="p-6 space-y-8">
-            <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-               {stats.map((stat, index) => (
-                 <StatCard key={index} stat={stat} />
-               ))}
+          <div className="p-6 space-y-6">
+            <section className="flex flex-col gap-4 p-5 border bg-white rounded-2xl border-slate-200 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Tổng quan quản trị</h2>
+                <p className="mt-1 text-sm text-slate-500">Theo dõi nhanh các khu vực quản lý chính.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("statistics")}
+                className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white transition rounded-lg bg-slate-900 hover:bg-slate-800"
+              >
+                Xem thống kê
+              </button>
             </section>
 
-            <section className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-               <div className="space-y-6 lg:col-span-2">
-                  <Section 
-                    title="Quản lý sản phẩm" 
-                    href="/Admin/Product/Index"
-                    items={cardsProduct}
-                    twoCols={true} 
-                  />
-                  <Section 
-                    title="Quản lý hình ảnh & giá" 
-                    href="/Admin/VariantImage/IndexVariantImage"
-                    items={cardsVariant}
-                    twoCols={true} 
-                  />
-               </div>
-               <div className="space-y-6">
-                  <Section 
-                    title="Quản lý khách hàng" 
-                    href="/Admin/Customers/Index"
-                    items={cardsCustomers} 
-                  />
-                  <Section 
-                    title="Quản lý hệ thống" 
-                    items={cardsSystem} 
-                  />
-                  <Section 
-                    title="Giỏ hàng & Khuyến mãi" 
-                    items={cardsCart} 
-                  />
-               </div>
+            <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+               <Section 
+                 title="Quản lý sản phẩm" 
+                 items={cardsProduct}
+                 twoCols={true} 
+               />
+               <Section 
+                 title="Quản lý hình ảnh & giá" 
+                 items={cardsVariant}
+                 twoCols={true} 
+               />
+               <Section 
+                 title="Quản lý khách hàng" 
+                 items={cardsCustomers} 
+               />
+               <Section 
+                 title="Quản lý hệ thống" 
+                 items={cardsSystem} 
+               />
             </section>
           </div>
         );
@@ -426,7 +341,7 @@ export default function AdminDashboard() {
             </h1>
           </div>
           <div className="flex items-center gap-4">
-              <div className="hidden text-sm text-slate-500 md:block">Xin chào, Admin</div>
+              <div className="hidden text-sm text-slate-500 md:block">Xin chào, {displayName}</div>
           </div>
         </header>
 
@@ -438,3 +353,6 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
+
+

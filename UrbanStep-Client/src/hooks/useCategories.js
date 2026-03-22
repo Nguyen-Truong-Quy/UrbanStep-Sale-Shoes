@@ -4,7 +4,7 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
-} from "../api/categories";
+} from "../api/Provider/categories";
 import notify from "../utils/notify";
 
 export default function useCategories() {

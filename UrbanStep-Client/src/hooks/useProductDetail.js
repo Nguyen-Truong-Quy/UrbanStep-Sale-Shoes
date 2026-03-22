@@ -8,10 +8,10 @@ import useCategories from "./useCategories";
 import useProvider from "./useProvider";
 import { useAuth } from "../Context/AuthProvider";
 
-import productVariantsApi from "../api/productVariants";
-import { getImagesByVariantId } from "../api/variantImages";
-import variantPricesApi from "../api/variantPrices";
-import { cartApi } from "../api/cart";
+import productVariantsApi from "../api/Product/productVariants";
+import { getImagesByVariantId } from "../api/Product/variantImages";
+import variantPricesApi from "../api/Product/variantPrices";
+import { cartApi } from "../api/Order/cart";
 import useRefreshToken from "./useRefreshToken";
 import { PRICE_STATUS, VARIANT_STATUS } from "../constrants/status";
 

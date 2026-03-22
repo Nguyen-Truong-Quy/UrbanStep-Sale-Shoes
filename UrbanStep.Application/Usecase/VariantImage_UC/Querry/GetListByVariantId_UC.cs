@@ -29,7 +29,7 @@ namespace UrbanStep.Application.Usecase.VariantImage_UC.Querry
                 throw new KeyNotFoundException($"Khong tim thay VariantId={variantId}.");
 
             var list = await _repo.Query(asNoTracking: true)
-                .Where(x => x.ProductId == variant.ProductId)
+                .Where(x => x.VariantId == variantId)
                 .OrderBy(x => x.SortOrder)
                 .ThenBy(x => x.Id)
                 .Select(x => x.ToResult())

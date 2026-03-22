@@ -8,15 +8,15 @@ import {
   ShoppingBag as ShoppingBagIcon,
 } from "@mui/icons-material";
 
-import Sidebar from "../../../components/Sidebar";
+import Sidebar from "../../../components/navigation/Sidebar";
 import useProducts from "../../../hooks/useProducts";
 import useCategories from "../../../hooks/useCategories";
 import useProviders from "../../../hooks/useProvider";
 import useProductVariants from "../../../hooks/useProductVariants";
-import { getImagesByVariantId } from "../../../api/variantImages";
-import variantPricesApi from "../../../api/variantPrices";
-import optionalValuesApi from "../../../api/optionalValues";
-import variantOptionValuesApi from "../../../api/variantOptionValues";
+import { getImagesByVariantId } from "../../../api/Product/variantImages";
+import variantPricesApi from "../../../api/Product/variantPrices";
+import optionalValuesApi from "../../../api/Product/optionalValues";
+import variantOptionValuesApi from "../../../api/Product/variantOptionValues";
 import { useAuth } from "../../../Context/AuthProvider";
 import { PRICE_STATUS } from "../../../constrants/status";
 

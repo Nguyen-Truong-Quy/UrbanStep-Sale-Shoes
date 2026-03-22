@@ -1,8 +1,24 @@
 import { useState, useCallback } from 'react';
-import * as orderApi from '../api/orders';
-import customerApi from '../api/customerApi';
+import * as orderApi from '../api/Auth/orders';
+import customerApi from '../api/Customer/customerApi';
 import { useAuth } from '../Context/AuthProvider';
 import useRefreshToken from './useRefreshToken';
+
+const isTokenExpiringSoon = (token, thresholdSeconds = 60) => {
+    try {
+        const payloadPart = String(token || '').split('.')[1];
+        if (!payloadPart) return true;
+        const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+        const payload = JSON.parse(atob(padded));
+        const exp = Number(payload?.exp);
+        if (!Number.isFinite(exp)) return true;
+        const now = Math.floor(Date.now() / 1000);
+        return exp <= (now + thresholdSeconds);
+    } catch {
+        return true;
+    }
+};
 
 const useMyOrders = () => {
     const { auth } = useAuth();
@@ -17,7 +33,9 @@ const useMyOrders = () => {
     const [pagination, setPagination] = useState({ page: 1, total: 0, pageSize: 10 });
 
     const getAccessToken = useCallback(async () => {
-        if (auth?.accessToken) return auth.accessToken;
+        if (auth?.accessToken && !isTokenExpiringSoon(auth.accessToken)) {
+            return auth.accessToken;
+        }
         const refreshed = await refresh();
         return refreshed?.accessToken || '';
     }, [auth?.accessToken, refresh]);

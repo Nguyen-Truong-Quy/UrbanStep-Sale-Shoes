@@ -1,4 +1,5 @@
 ﻿using UrbanStep.Application.Common.User;
+using UrbanStep.Application.Patterns.Orders.Command.Interface;
 
 namespace UrbanStep.Application.Patterns.Orders.Command
 {

@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import productVariantsApi from "../api/productVariants";
-import { getImagesByVariantId } from "../api/variantImages";
-import variantPricesApi from "../api/variantPrices";
+import productVariantsApi from "../api/Product/productVariants";
+import { getImagesByVariantId } from "../api/Product/variantImages";
+import variantPricesApi from "../api/Product/variantPrices";
 import { PRICE_STATUS, PRODUCT_STATUS, VARIANT_STATUS } from "../constrants/status";
 
 const API_HOST = "http://localhost:5000";
 const API_BASE = `${API_HOST}/api`;
 const CATALOG_DEBUG = import.meta.env.DEV;
+const BACKEND_GENERIC_DB_ERROR_TEXT = "the operation violates data constraints or related records still exist.";
 
 const getNumber = (value, fallback = 0) => {
   const parsed = Number(value);
@@ -51,6 +52,8 @@ const unwrapRows = (payload) => {
 
 const normalizeText = (value) => String(value || "").replace(/\s+/g, " ").trim();
 const normalizeTagText = (value) => normalizeText(value).toUpperCase();
+const isGenericServerErrorText = (value) =>
+  normalizeText(value).toLocaleLowerCase("en-US") === BACKEND_GENERIC_DB_ERROR_TEXT;
 const cleanOptionLabel = (value) =>
   normalizeText(value).replace(/^(size|mau|màu|color|option)\s*[:-]?\s*/i, "");
 const buildDisplayName = (productName, optionValue) => {
@@ -255,9 +258,26 @@ export default function useCatalogDisplayProducts(products) {
                   .catch(() => ({ data: [] })),
               ]);
 
-              const sortedImages = [...unwrapRows(images)].sort(
+              let sortedImages = [...unwrapRows(images)].sort(
                 (a, b) => getNumber(a?.sortOrder) - getNumber(b?.sortOrder)
               );
+              if (sortedImages.length === 0) {
+                for (const variant of activeVariants) {
+                  const fallbackVariantId = getVariantId(variant);
+                  if (fallbackVariantId <= 0 || fallbackVariantId === selectedVariantId) continue;
+
+                  const fallbackImages = await getImagesByVariantId(fallbackVariantId).catch(
+                    () => []
+                  );
+                  const fallbackSortedImages = [...unwrapRows(fallbackImages)].sort(
+                    (a, b) => getNumber(a?.sortOrder) - getNumber(b?.sortOrder)
+                  );
+                  if (fallbackSortedImages.length > 0) {
+                    sortedImages = fallbackSortedImages;
+                    break;
+                  }
+                }
+              }
               const primaryImage = sortedImages[0];
               const imageByOptionalValueId = new Map();
               sortedImages.forEach((imageRow) => {
@@ -312,7 +332,7 @@ export default function useCatalogDisplayProducts(products) {
               });
 
               const productName = normalizeText(product?.productName ?? product?.name ?? "");
-              const description = (
+              const rawDescription = (
                 product?.shortDescription ??
                 product?.description ??
                 product?.productDescription ??
@@ -320,6 +340,10 @@ export default function useCatalogDisplayProducts(products) {
               )
                 .toString()
                 .trim();
+              const description =
+                rawDescription && !isGenericServerErrorText(rawDescription)
+                  ? rawDescription
+                  : "Sản phẩm chưa có mô tả.";
               const displayPrice = salePrice > 0 ? salePrice : originalPrice;
               const baseItem = {
                 id: productId,

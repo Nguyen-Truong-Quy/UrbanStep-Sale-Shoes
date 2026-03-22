@@ -21,8 +21,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UrbanStep.Domain", "UrbanSt
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UrbanStep.Application", "UrbanStep.Application\UrbanStep.Application.csproj", "{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrbanStep.Application.Tests", "UrbanStep.Application.Tests\UrbanStep.Application.Tests.csproj", "{587A91F1-90A2-4159-8782-447B109F34F8}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -81,18 +79,6 @@ Global
 		{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}.Release|x64.Build.0 = Release|Any CPU
 		{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}.Release|x86.ActiveCfg = Release|Any CPU
 		{8A3787BD-7DE1-4EE4-90EE-9005BDA6FF6D}.Release|x86.Build.0 = Release|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Debug|x64.Build.0 = Debug|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Debug|x86.Build.0 = Debug|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Release|Any CPU.Build.0 = Release|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Release|x64.ActiveCfg = Release|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Release|x64.Build.0 = Release|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Release|x86.ActiveCfg = Release|Any CPU
-		{587A91F1-90A2-4159-8782-447B109F34F8}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

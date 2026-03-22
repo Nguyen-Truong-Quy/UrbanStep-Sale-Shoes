@@ -1,5 +1,6 @@
+using UrbanStep.Application.Patterns.Orders.Command.Interface;
+using UrbanStep.Application.Patterns.Orders.State.Context;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
 
 namespace UrbanStep.Application.Usecase.Order_UC.CommandPattern
 {

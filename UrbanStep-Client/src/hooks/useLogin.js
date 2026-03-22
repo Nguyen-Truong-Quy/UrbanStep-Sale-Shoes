@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../Context/AuthProvider';
-import { googleLoginApi, facebookLoginAPI } from '../api/auth';
+import { googleLoginApi, facebookLoginAPI } from '../api/Auth/auth';
 
 const useLogin = () => {
   const { setAuth } = useAuth();

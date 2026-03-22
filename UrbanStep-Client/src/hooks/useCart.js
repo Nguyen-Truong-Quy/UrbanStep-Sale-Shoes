@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { cartApi } from '../api/cart';
-import { customerCheckoutApi } from '../api/customerCheckout';
-import { getImagesByVariantId } from '../api/variantImages';
+import { cartApi } from '../api/Order/cart';
+import { customerCheckoutApi } from '../api/Order/customerCheckout';
+import { getImagesByVariantId } from '../api/Product/variantImages';
 import { useAuth } from '../Context/AuthProvider';
 import useRefreshToken from './useRefreshToken';
 

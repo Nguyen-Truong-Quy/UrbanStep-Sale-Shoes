@@ -1,5 +1,6 @@
+using UrbanStep.Application.Patterns.Orders.Command.Interface;
+using UrbanStep.Application.Patterns.Orders.State.Context;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
-using UrbanStep.Application.Usecase.Order_UC.StatePattern.Context;
 using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Application.Usecase.Order_UC.CommandPattern
