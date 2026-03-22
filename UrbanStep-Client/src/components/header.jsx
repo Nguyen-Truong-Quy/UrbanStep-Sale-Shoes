@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   AppBar,
   Toolbar,
@@ -14,21 +14,22 @@ import {
   Divider,
 } from "@mui/material";
 
-import MenuIcon from "@mui/icons-material/Menu";
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import SearchIcon from "@mui/icons-material/Search";
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
-import LogoutIcon from "@mui/icons-material/Logout";
+import MenuIcon from '@mui/icons-material/Menu';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import SearchIcon from '@mui/icons-material/Search';
+import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import LogoutIcon from '@mui/icons-material/Logout';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 
-import useLogout from "../hooks/useLogout";
-import { useAuth } from "../Context/AuthProvider";
-import { useLocation, useNavigate } from "react-router-dom";
+import useLogout from '../hooks/useLogout';
+import { useAuth } from '../Context/AuthProvider';
+import { useNavigate } from 'react-router-dom';
 
 const navItems = [
-  { label: "Trang chủ", href: "/home", hasDropdown: false },
-  { label: "Khám phá", href: "/browse", hasDropdown: true },
-  { label: "Liên hệ", href: "/contact", hasDropdown: false },
+  { label: 'Trang chủ', href: '/home', hasDropdown: false },
+  { label: 'Khám phá', href: '/browse', hasDropdown: true },
+  { label: 'Liên hệ', href: '/contact', hasDropdown: false }
 ];
 
 export default function Header() {

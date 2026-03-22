@@ -78,6 +78,7 @@ namespace UrbanStep.Application.UseCase.Order_UC
                 var next = await ctx.TransitAsync(action, actorRole, order, ct);
 
                 ctx.MoveTo(next);
+
                 order.OrderStatus = next;
 
                 if (oldStatus != next && next == OrderStatus.DaGiaoThanhCong)

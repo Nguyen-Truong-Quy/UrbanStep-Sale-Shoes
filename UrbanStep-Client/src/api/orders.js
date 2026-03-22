@@ -7,23 +7,23 @@ const authConfig = (accessToken) => (
 );
 
 // Lấy danh sách đơn hàng có phân trang và lọc
-export const getAllOrders = (params) => {
-    return axios.get('/orders', { params });
+export const getAllOrders = (params, accessToken) => {
+    return axios.get('/orders', { ...authConfig(accessToken), params });
 };
 
 // Lấy chi tiết một đơn hàng
-export const getOrderDetails = (id) => {
-    return axios.get(`/orders/${id}`);
+export const getOrderDetails = (id, accessToken) => {
+    return axios.get(`/orders/${id}`, authConfig(accessToken));
 };
 
 // Cập nhật trạng thái đơn hàng
-export const updateOrderStatus = (id, data) => {
-    return axios.put(`/orders/${id}/status`, data);
+export const updateOrderStatus = (id, data, accessToken) => {
+    return axios.put(`/orders/${id}/status`, data, authConfig(accessToken));
 };
 
 // Hủy đơn hàng
-export const cancelOrder = (id, data) => {
-    return axios.put(`/orders/${id}/cancel`, data);
+export const cancelOrder = (id, data, accessToken) => {
+    return axios.put(`/orders/${id}/cancel`, data, authConfig(accessToken));
 };
 
 export const getMyOrders = (params, accessToken) => {
@@ -32,4 +32,8 @@ export const getMyOrders = (params, accessToken) => {
 
 export const getMyOrderDetails = (id, accessToken) => {
     return axios.get(`/orders/${id}`, authConfig(accessToken));
+};
+
+export const cancelMyOrder = (id, data, accessToken) => {
+    return axios.put(`/orders/${id}/cancel`, data, authConfig(accessToken));
 };

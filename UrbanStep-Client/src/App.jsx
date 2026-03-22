@@ -19,6 +19,7 @@ import CheckoutConfirm from './pages/Customer/CheckoutConfirm';
 import CheckoutSuccess from './pages/Customer/CheckoutSuccess';
 import CheckoutFailure from './pages/Customer/CheckoutFailure';
 import MyOrders from './pages/Customer/MyOrders';
+import CustomerInfo from './pages/Customer/CustomerInfo';
 
 // Admin Pages
 import AdminDashboard from './pages/Admin/Dashbroad/AdminDashboard';
@@ -60,6 +61,7 @@ const AppRoutes = () => {
           <Route path="/productdetail" element={<CustomerProductDetail />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout/confirm" element={<CheckoutConfirm />} />
+          <Route path="/customer-info" element={<CustomerInfo />} />
           <Route path="/order" element={<MyOrders />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/checkout/failure" element={<CheckoutFailure />} />

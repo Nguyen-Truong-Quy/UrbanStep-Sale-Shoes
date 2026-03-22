@@ -30,7 +30,10 @@ namespace UrbanStep.Application.Patterns.Orders.Command
             }
 
             await command.ExecuteAsync(_context, ct);
-            _history.Push(BuildHistoryKey(command.OrderId), command);
+            if (command is IUndoableOrderCommand undoableCommand)
+            {
+                _history.Push(BuildHistoryKey(command.OrderId), undoableCommand);
+            }
         }
 
         public async Task UndoAsync(int orderId, CancellationToken ct = default)

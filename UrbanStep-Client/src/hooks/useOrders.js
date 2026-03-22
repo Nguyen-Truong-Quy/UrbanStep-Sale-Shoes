@@ -1,17 +1,39 @@
 import { useState, useCallback } from 'react';
 import * as orderApi from '../api/orders';
 import notify from '../utils/notify';
+import { useAuth } from '../Context/AuthProvider';
+import useRefreshToken from './useRefreshToken';
 
 const useOrders = () => {
+    const { auth } = useAuth();
+    const refresh = useRefreshToken();
     const [orders, setOrders] = useState([]);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [loading, setLoading] = useState(false);
     const [pagination, setPagination] = useState({ page: 1, total: 0 });
 
+    const getAccessToken = useCallback(async () => {
+        if (auth?.accessToken) return auth.accessToken;
+        const refreshed = await refresh();
+        return refreshed?.accessToken || '';
+    }, [auth?.accessToken, refresh]);
+
+    const withAuthRetry = useCallback(async (apiCall) => {
+        try {
+            const accessToken = await getAccessToken();
+            return await apiCall(accessToken);
+        } catch (err) {
+            if (err?.response?.status !== 401) throw err;
+            const refreshed = await refresh();
+            const retryToken = refreshed?.accessToken || '';
+            return await apiCall(retryToken);
+        }
+    }, [getAccessToken, refresh]);
+
     const fetchOrders = useCallback(async (query) => {
         setLoading(true);
         try {
-            const res = await orderApi.getAllOrders(query);
+            const res = await withAuthRetry((token) => orderApi.getAllOrders(query, token));
             setOrders(res.data.items);
             setPagination({ page: res.data.page, total: res.data.total });
         } catch (err) {
@@ -24,12 +46,12 @@ const useOrders = () => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [withAuthRetry]);
 
     const fetchOrderDetails = async (id) => {
         setLoading(true);
         try {
-            const res = await orderApi.getOrderDetails(id);
+            const res = await withAuthRetry((token) => orderApi.getOrderDetails(id, token));
             setSelectedOrder(res.data);
             return res.data;
         } catch (err) {
@@ -41,7 +63,7 @@ const useOrders = () => {
 
     const updateStatus = async (id, newStatus, note = "") => {
         try {
-            await orderApi.updateOrderStatus(id, { newStatus, note });
+            await withAuthRetry((token) => orderApi.updateOrderStatus(id, { newStatus, note }, token));
             return true;
         } catch (err) {
             notify.failed(err.response?.data?.message || "Update failed");
@@ -51,7 +73,7 @@ const useOrders = () => {
 
     const handleCancel = async (id, reason) => {
         try {
-            await orderApi.cancelOrder(id, { reason });
+            await withAuthRetry((token) => orderApi.cancelOrder(id, { reason }, token));
             return true;
         } catch (err) {
             notify.failed(err.response?.data?.message || "Cancel failed");

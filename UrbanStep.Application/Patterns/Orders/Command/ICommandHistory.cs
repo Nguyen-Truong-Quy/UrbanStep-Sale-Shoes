@@ -2,8 +2,8 @@
 {
     public interface ICommandHistory
     {
-        void Push(string historyKey, IOrderCommand command);
-        bool TryPop(string historyKey, out IOrderCommand? command);
+        void Push(string historyKey, IUndoableOrderCommand command);
+        bool TryPop(string historyKey, out IUndoableOrderCommand? command);
     }
 }
 
