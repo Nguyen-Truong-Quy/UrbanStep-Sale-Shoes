@@ -10,7 +10,6 @@ namespace UrbanStep.Application.Patterns.ProductVariants.Validation
         {
             _chain = chain;
         }
-
         public Task ValidateAsync(UpdateProductVariantValidationContext context, CancellationToken ct = default)
         {
             return _chain.ValidateAsync(context, ct);
