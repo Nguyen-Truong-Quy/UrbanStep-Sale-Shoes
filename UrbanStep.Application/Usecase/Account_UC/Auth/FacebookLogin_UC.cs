@@ -4,6 +4,7 @@ using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Sercurity.JWT.Interface;
+using UrbanStep.Application.Common.Excecption;
 using UrbanStep.Application.Services.Facebook.Interfaces;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.Facebook_Login;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.Google_Login;
@@ -221,7 +222,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.Auth
                 account.LockedUntilUtc.HasValue &&
                 account.LockedUntilUtc.Value > now)
             {
-                throw new InvalidOperationException("Tai khoan dang bi khoa.");
+                throw new AccountLockedException(account.LockedUntilUtc.Value);
             }
         }
 

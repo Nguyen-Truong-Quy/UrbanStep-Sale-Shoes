@@ -166,7 +166,7 @@ const AccountsPage = () => {
                                     {acc.tenRole || 'Customer'}
                                 </td>
                                 <td className="px-6 py-4 text-center whitespace-nowrap">
-                                    {acc.islocked ? (
+                                    {acc.isLocked ? (
                                         <span className="inline-flex px-2 text-xs font-semibold leading-5 text-red-800 bg-red-100 rounded-full">
                                             Đã khóa
                                         </span>
@@ -177,7 +177,7 @@ const AccountsPage = () => {
                                     )}
                                 </td>
                                 <td className="px-6 py-4 text-sm font-medium text-center whitespace-nowrap">
-                                    {acc.islocked ?  (
+                                    {acc.isLocked ?  (
                                         <button 
                                             onClick={() => openUnlockModal(acc.idAccount)}
                                             className="px-3 py-1 font-bold text-green-600 border border-green-200 rounded hover:text-green-900 hover:bg-green-50"
