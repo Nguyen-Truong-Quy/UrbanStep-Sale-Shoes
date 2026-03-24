@@ -26,24 +26,24 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
         public async Task<VariantOptionValueOutput_DTO> HandleAsync(VariantOptionValueInput_DTO input, CancellationToken ct = default)
         {
             if (input.VariantId <= 0)
-                throw new ArgumentException("VariantId is invalid.");
+                throw new ArgumentException("VariantId không hợp lệ.");
 
             if (input.OptionalValueId <= 0)
-                throw new ArgumentException("OptionalValueId is invalid.");
+                throw new ArgumentException("OptionalValueId không hợp lệ.");
 
             var variant = await _variantRepo.GetByIdAsync(input.VariantId, ct);
             if (variant is null)
-                throw new KeyNotFoundException($"VariantId={input.VariantId} was not found.");
+                throw new KeyNotFoundException($"Không tìm thấy VariantId={input.VariantId}.");
 
             var optionalValue = await _optionalValueRepo.GetByIdAsync(input.OptionalValueId, ct);
             if (optionalValue is null)
-                throw new KeyNotFoundException($"OptionalValueId={input.OptionalValueId} was not found.");
+                throw new KeyNotFoundException($"Không tìm thấy OptionalValueId={input.OptionalValueId}.");
 
             var existed = await _repo.AnyAsync(
                 x => x.VariantId == input.VariantId && x.OptionalValueId == input.OptionalValueId,
                 ct);
             if (existed)
-                throw new InvalidOperationException("VariantOptionValue already exists.");
+                throw new InvalidOperationException("Liên kết Variant-OptionValue đã tồn tại.");
 
             var productVariantCount = await _variantRepo.Query(asNoTracking: true)
                 .CountAsync(v => v.ProductId == variant.ProductId, ct);
@@ -63,8 +63,8 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
                 if (existingProductTypeIds.Count > 0 && !existingProductTypeIds.Contains(optionalValue.OptionTypeId))
                 {
                     throw new InvalidOperationException(
-                        $"ProductId={variant.ProductId} is using OptionType set [{string.Join(", ", existingProductTypeIds)}]. " +
-                        $"Cannot add new OptionTypeId={optionalValue.OptionTypeId} when product already has multiple variants.");
+                        $"ProductId={variant.ProductId} đang sử dụng nhóm OptionType [{string.Join(", ", existingProductTypeIds)}]. " +
+                        $"Không thể thêm OptionTypeId={optionalValue.OptionTypeId} khi sản phẩm đã có nhiều biến thể.");
                 }
             }
 

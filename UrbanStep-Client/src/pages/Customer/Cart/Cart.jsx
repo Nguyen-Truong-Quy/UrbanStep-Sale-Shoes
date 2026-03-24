@@ -12,6 +12,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 
+const IMAGE_FALLBACK =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'>" +
+      "<rect width='300' height='300' fill='#F3F4F6'/>" +
+      "<rect x='95' y='95' width='110' height='110' rx='12' fill='#E5E7EB'/>" +
+      "<text x='150' y='225' text-anchor='middle' font-family='Arial, sans-serif' font-size='18' fill='#9CA3AF'>No Image</text>" +
+    "</svg>"
+  );
+
 export default function Cart() {
   const navigate = useNavigate();
 
@@ -148,7 +158,7 @@ export default function Cart() {
                       <img
                         src={item.imageUrl}
                         alt={item.name}
-                        onError={(e) => { e.currentTarget.src = 'https://via.placeholder.com/300x300?text=Image+Error'; }}
+                        onError={(e) => { e.currentTarget.src = IMAGE_FALLBACK; }}
                         className="object-cover w-20 h-20 border border-gray-200 rounded-lg bg-gray-50 transition-transform duration-200 ease-out hover:scale-[1.02]"
                       />
 
@@ -156,6 +166,9 @@ export default function Cart() {
                         <div className="space-y-1">
                           <h3 className="text-base font-semibold text-gray-900 line-clamp-2">{item.name}</h3>
                           <p className="text-sm text-gray-500">{item.optionSummary}</p>
+                          {Number(item.availableStock) > 0 && (
+                            <p className="text-xs font-medium text-gray-400">Kho: {item.availableStock}</p>
+                          )}
                           <p className="mt-2 text-sm font-semibold text-gray-900">{formatPrice(item.unitPrice)}</p>
                         </div>
 
@@ -178,6 +191,7 @@ export default function Cart() {
 
                             <button
                               onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                              disabled={Number(item.availableStock) > 0 && item.quantity >= Number(item.availableStock)}
                               className="h-full px-2 text-gray-500 transition-colors duration-200 ease-out hover:bg-gray-100 active:bg-gray-200"
                             >
                               <AddIcon fontSize="small" />

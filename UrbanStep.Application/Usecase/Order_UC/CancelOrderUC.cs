@@ -2,28 +2,37 @@
 using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Patterns.Observer.Events;
 using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common.UnitOfWork;
 using UrbanStep.Application.Patterns.Orders.State.Context;
 using UrbanStep.Application.Patterns.Orders.State.Abstractions;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder;
+using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.E_Order;
+using Microsoft.EntityFrameworkCore;
 
 namespace UrbanStep.Application.Usecase.Order_UC
 {
     public sealed class CancelOrderUC
     {
         private readonly IRepository<Order, int> _orderRepo;
+        private readonly IRepository<ProductVariant, int> _variantRepo;
         private readonly IReadOnlyCollection<IOrderState> _states;
+        private readonly IUnitOfWorkApplication _uow;
         private readonly IAppLogger<CancelOrderUC> _logger;
         private readonly IAppEventDispatcher _eventDispatcher;
 
         public CancelOrderUC(
             IRepository<Order, int> orderRepo,
+            IRepository<ProductVariant, int> variantRepo,
             IEnumerable<IOrderState> states,
+            IUnitOfWorkApplication uow,
             IAppLogger<CancelOrderUC> logger,
             IAppEventDispatcher eventDispatcher)
         {
             _orderRepo = orderRepo;
+            _variantRepo = variantRepo;
             _states = states.ToArray();
+            _uow = uow;
             _logger = logger;
             _eventDispatcher = eventDispatcher;
         }
@@ -45,10 +54,15 @@ namespace UrbanStep.Application.Usecase.Order_UC
 
             try
             {
+                await _uow.BeginTransactionAsync(ct);
+
                 if (string.IsNullOrWhiteSpace(req.Reason))
                     throw new ArgumentException("Cancel reason is required.", nameof(req.Reason));
 
-                var order = await _orderRepo.GetByIdAsync(req.OrderID, ct);
+                var order = await _orderRepo.Query(asNoTracking: false)
+                    .Include(x => x.Details)
+                    .FirstOrDefaultAsync(x => x.OrderID == req.OrderID, ct);
+
                 if (order is null)
                 {
                     _logger.LogWarning(null, "Cancel order target not found. OrderId={OrderId}", req.OrderID);
@@ -76,6 +90,35 @@ namespace UrbanStep.Application.Usecase.Order_UC
 
                 _orderRepo.Update(order);
 
+                if (oldStatus != next && next == OrderStatus.DaHuy)
+                {
+                    // Hoàn tồn kho theo từng biến thể trong chi tiết đơn.
+                    var restockByVariant = order.Details
+                        .Where(x => x.ProductVariantID > 0 && x.Quantity > 0)
+                        .GroupBy(x => x.ProductVariantID)
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+
+                    if (restockByVariant.Count > 0)
+                    {
+                        var variantIds = restockByVariant.Keys.ToList();
+                        var variantMap = await _variantRepo.Query(asNoTracking: false)
+                            .Where(v => variantIds.Contains(v.Id))
+                            .ToDictionaryAsync(v => v.Id, ct);
+
+                        foreach (var pair in restockByVariant)
+                        {
+                            if (!variantMap.TryGetValue(pair.Key, out var variant))
+                            {
+                                throw new KeyNotFoundException(
+                                    $"Không tìm thấy biến thể sản phẩm Id={pair.Key} để hoàn tồn kho.");
+                            }
+
+                            variant.Quantity += pair.Value;
+                            _variantRepo.Update(variant);
+                        }
+                    }
+                }
+
                 if (oldStatus != next)
                 {
                     await _eventDispatcher.PublishAsync(
@@ -88,27 +131,32 @@ namespace UrbanStep.Application.Usecase.Order_UC
                         ct);
                 }
 
-                await _orderRepo.SaveChangesAsync(ct);
+                await _uow.SaveChangesAsync(ct);
+                await _uow.CommitAsync(ct);
 
                 _logger.LogInformation("Cancel order succeeded. OrderId={OrderId}", req.OrderID);
             }
             catch (ArgumentException ex)
             {
+                await _uow.RollbackAsync(ct);
                 _logger.LogWarning(ex, "Cancel order failed due to invalid input. OrderId={OrderId}", req.OrderID);
                 throw;
             }
             catch (KeyNotFoundException ex)
             {
+                await _uow.RollbackAsync(ct);
                 _logger.LogWarning(ex, "Cancel order failed because order was not found. OrderId={OrderId}", req.OrderID);
                 throw;
             }
             catch (InvalidOperationException ex)
             {
+                await _uow.RollbackAsync(ct);
                 _logger.LogWarning(ex, "Cancel order business validation failed. OrderId={OrderId}", req.OrderID);
                 throw;
             }
             catch (Exception ex)
             {
+                await _uow.RollbackAsync(ct);
                 _logger.LogError(ex, "Cancel order failed unexpectedly. OrderId={OrderId}", req.OrderID);
                 throw;
             }

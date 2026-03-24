@@ -32,7 +32,7 @@ namespace UrbanStep.Application.Usecase.ProductVariant_UC
             catch (DbUpdateException ex)
             {
                 throw new InvalidOperationException(
-                    $"Khong the xoa variant id={input.Id} vi da phat sinh gio hang hoac don hang lien quan.",
+                    $"Không thể xóa biến thể id={input.Id} vì đã phát sinh giỏ hàng hoặc đơn hàng liên quan.",
                     ex);
             }
         }

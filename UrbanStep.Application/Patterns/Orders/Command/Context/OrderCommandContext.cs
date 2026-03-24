@@ -4,7 +4,7 @@ using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Domain.Entity.E_Order;
 using UrbanStep.Application.Patterns.Orders.Command.Interface;
 
-namespace UrbanStep.Application.Patterns.Orders.Command
+namespace UrbanStep.Application.Patterns.Orders.Command.Context
 {
     public sealed class OrderCommandContext : IOrderCommandContext
     {

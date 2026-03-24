@@ -26,7 +26,11 @@ const useAccounts = () => {
                 response = await accountApi.getByRole(selectedRole, auth.accessToken);
             }
             
-            const data = response.data || [];
+            const data = (response.data || []).map((acc) => ({
+                ...acc,
+                // Backend DTO is `IsLocked` -> JSON `isLocked`
+                isLocked: Boolean(acc?.isLocked ?? acc?.islocked)
+            }));
             setAccounts(data);
             setFilteredAccounts(data);
         } catch (err) {

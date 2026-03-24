@@ -10,6 +10,7 @@ const useLogin = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [lockInfo, setLockInfo] = useState(null);
 
   const handleAuthSuccess = (data) => {
     setAuth({
@@ -34,23 +35,36 @@ const useLogin = () => {
   };
 
   const handleError = (err, fallbackMessage) => {
+    const responseData = err?.response?.data;
+
     if (!err?.response) {
-      setError('Không có phản hồi từ server');
+      setError('Khong co phan hoi tu server');
+      setLockInfo(null);
       return;
     }
 
-    setError(err.response?.data?.message || fallbackMessage);
+    if (responseData?.code === 'ACCOUNT_LOCKED') {
+      setLockInfo({
+        code: responseData.code,
+        lockedUntilUtc: responseData.lockedUntilUtc || null
+      });
+    } else {
+      setLockInfo(null);
+    }
+
+    setError(responseData?.message || fallbackMessage);
   };
 
   const loginWithGoogle = async (idToken) => {
     setIsLoading(true);
     setError('');
+    setLockInfo(null);
 
     try {
       const response = await googleLoginApi(idToken);
       handleAuthSuccess(response.data);
     } catch (err) {
-      handleError(err, 'Đăng nhập Google thất bại');
+      handleError(err, 'Dang nhap Google that bai');
     } finally {
       setIsLoading(false);
     }
@@ -59,15 +73,21 @@ const useLogin = () => {
   const loginWithFacebook = async (accessToken) => {
     setIsLoading(true);
     setError('');
+    setLockInfo(null);
 
     try {
       const response = await facebookLoginAPI(accessToken);
       handleAuthSuccess(response.data);
     } catch (err) {
-      handleError(err, 'Đăng nhập Facebook thất bại');
+      handleError(err, 'Dang nhap Facebook that bai');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const dismissLockInfo = () => {
+    setLockInfo(null);
+    setError('');
   };
 
   return {
@@ -75,7 +95,9 @@ const useLogin = () => {
     loginWithFacebook,
     isLoading,
     error,
-    setError
+    setError,
+    lockInfo,
+    dismissLockInfo
   };
 };
 

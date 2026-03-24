@@ -10,12 +10,15 @@ using UrbanStep.Application.Interface.Upload_File;
 using UrbanStep.Application.Patterns.Observer.Abstractions;
 using UrbanStep.Application.Patterns.Observer.Events;
 using UrbanStep.Application.Patterns.Observer.Handlers;
-using UrbanStep.Application.Patterns.Orders.Command;
+using UrbanStep.Application.Patterns.Orders.Command.Context;
 using UrbanStep.Application.Patterns.Orders.Command.Interface;
+using UrbanStep.Application.Patterns.Orders.Command.Invoker;
 using UrbanStep.Application.Patterns.Orders.State.Abstractions;
 using UrbanStep.Application.Patterns.Orders.State.States;
 using UrbanStep.Application.Patterns.Price.Strategy;
 using UrbanStep.Application.Patterns.Price.Strategy.Interface;
+using UrbanStep.Application.Patterns.ProductVariants.ChainOfResponsibility.Abstractions;
+using UrbanStep.Application.Patterns.ProductVariants.ChainOfResponsibility.Chains;
 using UrbanStep.Application.Patterns.ProductVariants.Validation;
 using UrbanStep.Application.Payment.Adapter.Class_Adapte.GateWay;
 using UrbanStep.Application.Payment.Adapter.Client_Interface;
@@ -196,6 +199,10 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateCategory_UC>();
 
             //Product Variant 
+            services.AddScoped<ICreateProductVariantValidationChain, CreateProductVariantValidationChain>();
+
+            services.AddScoped<IUpdateProductVariantValidationChain, UpdateProductVariantValidationChain>();
+
             services.AddScoped<ICreateProductVariantValidator, CreateProductVariantValidator>();
             services.AddScoped<IUpdateProductVariantValidator, UpdateProductVariantValidator>();
             services.AddScoped<CreateProductVariant_UC>();

@@ -2,8 +2,8 @@ import axios from '../../config/axios';
 
 const authConfig = (accessToken) => (
     accessToken
-        ? { headers: { Authorization: `Bearer ${accessToken}` } }
-        : {}
+        ? { headers: { Authorization: `Bearer ${accessToken}` }, skipAuthRedirect: true }
+        : { skipAuthRedirect: true }
 );
 
 export const cartApi = {

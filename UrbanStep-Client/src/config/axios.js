@@ -12,6 +12,7 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const requestUrl = String(error?.config?.url || '');
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+    const skipAuthRedirect = Boolean(error?.config?.skipAuthRedirect);
 
     // Do not force-redirect on refresh/login calls.
     const isAuthFlowRequest =
@@ -20,13 +21,13 @@ api.interceptors.response.use(
       requestUrl.includes('/auth/login-facebook') ||
       requestUrl.includes('/auth/logout');
 
-    if (!isAuthFlowRequest && status === 401 && typeof window !== 'undefined') {
+    if (!isAuthFlowRequest && !skipAuthRedirect && status === 401 && typeof window !== 'undefined') {
       if (currentPath !== '/unauthorized' && currentPath !== '/login') {
         window.location.assign('/unauthorized');
       }
     }
 
-    if (!isAuthFlowRequest && status === 403 && typeof window !== 'undefined') {
+    if (!isAuthFlowRequest && !skipAuthRedirect && status === 403 && typeof window !== 'undefined') {
       if (currentPath !== '/forbidden') {
         window.location.assign('/forbidden');
       }

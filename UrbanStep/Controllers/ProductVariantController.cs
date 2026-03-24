@@ -49,7 +49,7 @@ namespace UrbanStep.API.Controllers
             [FromBody] UpdateDTO_ProductVariant body,
             CancellationToken ct)
         {
-            if (body.Id != id) return BadRequest(new { message = "Id mismatch." });
+            if (body.Id != id) return BadRequest(new { message = "Id không khớp với dữ liệu trong body." });
 
             var result = await uc.HandleAsync(body, ct);
             return Ok(result);

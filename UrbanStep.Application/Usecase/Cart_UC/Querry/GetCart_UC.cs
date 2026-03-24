@@ -29,7 +29,8 @@ namespace UrbanStep.Application.Usecase.Cart_UC.GetCart_UC
             var userId = _currentUser.UserId;
 
             var cart = await _cartRepo.Query(asNoTracking: true)
-                .Include(c => c.Items) 
+                .Include(c => c.Items)
+                .ThenInclude(i => i.ProductVariant)
                 .FirstOrDefaultAsync(c => c.UserID == userId && c.Status == 0, ct);
 
             // Nếu user chưa có giỏ hàng, trả về một giỏ hàng rỗng
@@ -55,6 +56,7 @@ namespace UrbanStep.Application.Usecase.Cart_UC.GetCart_UC
                     ImageUrl = i.ImageUrl,
                     UnitPrice = i.UnitPrice,
                     Quantity = i.Quantity,
+                    AvailableStock = i.ProductVariant != null ? Math.Max(0, i.ProductVariant.Quantity) : 0,
                     IsSelected = i.IsSelected
                 }).ToList()
             };

@@ -43,6 +43,7 @@ namespace UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC
                 .FirstOrDefaultAsync(v => v.Id == productVariantId, ct);
 
             if (variant is null) throw new KeyNotFoundException("Product variant not found");
+            if (variant.Quantity <= 0) throw new InvalidOperationException("Sản phẩm đã hết hàng.");
 
             var cart = await _cartRepo.Query(asNoTracking: false)
                 .FirstOrDefaultAsync(c => c.UserID == userId && c.Status == 0, ct);
@@ -59,6 +60,11 @@ namespace UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC
 
             if (item is null)
             {
+                if (quantity > variant.Quantity)
+                {
+                    throw new InvalidOperationException($"Số lượng yêu cầu vượt tồn kho. Tồn kho hiện tại: {variant.Quantity}.");
+                }
+
                 var now = DateTime.UtcNow;
                 var activePrice = variant.VariantPrices?
                     .Where(p =>
@@ -100,7 +106,12 @@ namespace UrbanStep.Application.Usecase.Cart_UC.AddToCart_UC
             }
             else
             {
-                item.Quantity += quantity;
+                var newQuantity = item.Quantity + quantity;
+                if (newQuantity > variant.Quantity)
+                {
+                    throw new InvalidOperationException($"Số lượng yêu cầu vượt tồn kho. Tồn kho hiện tại: {variant.Quantity}.");
+                }
+                item.Quantity = newQuantity;
             }
 
             await _cartTotalsService.RecalculateAsync(cart.ID, ct);

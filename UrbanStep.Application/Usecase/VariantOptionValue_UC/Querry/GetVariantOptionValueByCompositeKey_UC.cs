@@ -17,15 +17,15 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC.Querry
         public async Task<VariantOptionValueOutput_DTO> HandleAsync(getVariantOptionValueByID_Input input, CancellationToken ct = default)
         {
             if (input.VariantId <= 0)
-                throw new ArgumentException("VariantId is invalid.");
+                throw new ArgumentException("VariantId không hợp lệ.");
 
             if (input.OptionalValueId <= 0)
-                throw new ArgumentException("OptionalValueId is invalid.");
+                throw new ArgumentException("OptionalValueId không hợp lệ.");
 
             var entity = await _repo.GetByIdAsync((input.VariantId, input.OptionalValueId), ct);
 
             if (entity is null)
-                throw new KeyNotFoundException("VariantOptionValue was not found by composite key.");
+                throw new KeyNotFoundException("Không tìm thấy liên kết Variant-OptionValue theo khóa tổng hợp.");
 
             return entity.ToResult();
         }

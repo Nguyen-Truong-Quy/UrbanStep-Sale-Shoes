@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/set-state-in-effect */
+﻿/* eslint-disable react-hooks/set-state-in-effect */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -116,8 +116,8 @@ const sortImagesByOptionValueThenSortOrder = (rows = []) =>
   });
 
 const getOptionTypeName = (optionTypeId) => {
-  if (optionTypeId === 1) return "Kích cỡ";
-  if (optionTypeId === 2) return "Màu sắc";
+  if (optionTypeId === 1) return "Màu sắc";
+  if (optionTypeId === 2) return "Kích cỡ";
   return `Tùy chọn #${optionTypeId || "Khác"}`;
 };
 
@@ -226,7 +226,68 @@ export default function useProductDetailLogic() {
           variantPricesApi.getAllByVariantId(variantId),
         ]);
         if (!mounted) return;
-        const sortedImages = sortImagesByOptionValueThenSortOrder(imageRows);
+        const ownImages = sortImagesByOptionValueThenSortOrder(imageRows);
+
+        const activeVariantOptionValueIdSet = new Set();
+        for (const row of allVariantOptionLinks) {
+          if (getVariantOptionVariantId(row) !== variantId) continue;
+          const optionalValueId = getVariantOptionValueId(row);
+          if (optionalValueId > 0) activeVariantOptionValueIdSet.add(optionalValueId);
+        }
+
+        const ownOptionValueIdSet = new Set(
+          ownImages
+            .map((row) => getImageOptionalValueId(row))
+            .filter((id) => id > 0)
+        );
+        const missingOptionValueIds = [...activeVariantOptionValueIdSet].filter(
+          (optionalValueId) => !ownOptionValueIdSet.has(optionalValueId)
+        );
+
+        const inheritedRows = [];
+        if (missingOptionValueIds.length > 0) {
+          const siblingVariantIds = [...new Set(
+            (variants || [])
+              .map((variantRow) => getVariantId(variantRow))
+              .filter((id) => id > 0 && id !== variantId)
+          )];
+
+          if (siblingVariantIds.length > 0) {
+            const siblingImageResponses = await Promise.all(
+              siblingVariantIds.map((id) => getImagesByVariantId(id).catch(() => []))
+            );
+
+            const missingSet = new Set(missingOptionValueIds);
+            for (const missingOptionValueId of missingSet) {
+              for (let i = 0; i < siblingImageResponses.length; i += 1) {
+                const siblingVariantId = siblingVariantIds[i];
+                const siblingRows = sortImagesByOptionValueThenSortOrder(
+                  Array.isArray(siblingImageResponses[i]) ? siblingImageResponses[i] : []
+                );
+
+                const candidates = siblingRows.filter(
+                  (row) =>
+                    getImageOptionalValueId(row) === missingOptionValueId &&
+                    !!getImageRawUrl(row)
+                );
+                if (candidates.length === 0) continue;
+
+                // Inherit the full gallery for this color from the first sibling that has it.
+                for (const row of candidates) {
+                  inheritedRows.push({
+                    ...row,
+                    variantId,
+                    inheritedFromVariantId: siblingVariantId,
+                    inherited: true,
+                  });
+                }
+                break;
+              }
+            }
+          }
+        }
+
+        const sortedImages = sortImagesByOptionValueThenSortOrder([...ownImages, ...inheritedRows]);
         setImages(sortedImages); setActiveImage(sortedImages[0] || null);
         const activePrice = getActivePriceRow(priceRes?.data || []);
         setActivePriceRow(activePrice);
@@ -238,7 +299,7 @@ export default function useProductDetailLogic() {
     };
     loadVariantData();
     return () => { mounted = false; };
-  }, [activeVariant]);
+  }, [activeVariant, allVariantOptionLinks, variants]);
 
   useEffect(() => {
     const variantPriceId = getNumber(activePriceRow?.id ?? activePriceRow?.Id, 0);
@@ -315,8 +376,14 @@ export default function useProductDetailLogic() {
   }, [activeVariant, allVariantOptionLinks]);
 
   const optionGroups = useMemo(() => {
+    const activeVariantId = getVariantId(activeVariant);
+    if (activeVariantId <= 0) return [];
+
     const groups = {};
     for (const row of allVariantOptionLinks) {
+      const rowVariantId = getVariantOptionVariantId(row);
+      if (rowVariantId !== activeVariantId) continue;
+
       const optionValueId = getVariantOptionValueId(row);
       if (!optionValueId || !optionalValueMap[optionValueId]) continue;
       const optionDetail = optionalValueMap[optionValueId];
@@ -328,7 +395,7 @@ export default function useProductDetailLogic() {
     }
     const sorted = Object.values(groups).map((g) => ({ ...g, items: [...g.items].sort((a, b) => a.text.localeCompare(b.text)) }));
     return sorted.sort((a, b) => a.optionTypeId - b.optionTypeId);
-  }, [allVariantOptionLinks, optionalValueMap]);
+  }, [activeVariant, allVariantOptionLinks, optionalValueMap]);
 
   useEffect(() => {
     setSelectedByGroup((prev) => {
@@ -367,9 +434,23 @@ export default function useProductDetailLogic() {
 
   useEffect(() => {
     if (images.length === 0) { if (activeImage != null) setActiveImage(null); return; }
+    const selectedIds = new Set(
+      Object.values(selectedByGroup || [])
+        .map((id) => getNumber(id, 0))
+        .filter((id) => id > 0)
+    );
+    const activeOptionValueId = getImageOptionalValueId(activeImage);
+    const activeMatchesSelection =
+      selectedIds.size > 0 &&
+      activeOptionValueId > 0 &&
+      selectedIds.has(activeOptionValueId);
+
     const matchedByOption = pickImageBySelectedOptions(selectedByGroup);
     if (matchedByOption) {
-      if (getImageKey(activeImage) !== getImageKey(matchedByOption)) { setActiveImage(matchedByOption); }
+      // Respect manual thumbnail selection as long as it still belongs to selected options.
+      if (!activeMatchesSelection && getImageKey(activeImage) !== getImageKey(matchedByOption)) {
+        setActiveImage(matchedByOption);
+      }
       return;
     }
     const activeKey = getImageKey(activeImage);
@@ -396,48 +477,62 @@ export default function useProductDetailLogic() {
 
   const addToCart = async () => {
     if (!canBuy || !activeVariant || !product) return false;
+
+    const redirectLogin = () => {
+      navigate('/login', {
+        state: {
+          from: {
+            pathname: location.pathname,
+            search: location.search
+          }
+        }
+      });
+    };
+
     try {
-      let accessToken = token || "";
+      let accessToken = token || '';
       if (!accessToken) {
         const refreshed = await refresh();
-        accessToken = refreshed?.accessToken || "";
+        accessToken = refreshed?.accessToken || '';
       }
 
       if (!accessToken) {
-        setNotice("Vui lòng đăng nhập để thêm vào giỏ hàng.");
-        navigate("/login", {
-          state: {
-            from: {
-              pathname: location.pathname,
-              search: location.search
-            }
-          }
-        });
+        setNotice('Vui long dang nhap de them vao gio hang.');
+        redirectLogin();
         return false;
       }
 
       await cartApi.addToCart(getVariantId(activeVariant), quantity, accessToken);
-      setNotice("Đã thêm sản phẩm vào giỏ hàng.");
+      setNotice('Da them san pham vao gio hang.');
       return true;
-    } catch (error) { 
+    } catch (error) {
       console.error(error);
+
       if (error?.response?.status === 401) {
-        setNotice("Vui lòng đăng nhập để thêm vào giỏ hàng.");
-        navigate("/login", {
-          state: {
-            from: {
-              pathname: location.pathname,
-              search: location.search
-            }
+        try {
+          const refreshed = await refresh();
+          const refreshedToken = refreshed?.accessToken || '';
+          if (!refreshedToken) {
+            setNotice('Vui long dang nhap de them vao gio hang.');
+            redirectLogin();
+            return false;
           }
-        });
-        return false;
+
+          await cartApi.addToCart(getVariantId(activeVariant), quantity, refreshedToken);
+          setNotice('Da them san pham vao gio hang.');
+          return true;
+        } catch (retryError) {
+          console.error(retryError);
+          setNotice('Phien dang nhap het han. Vui long dang nhap lai.');
+          redirectLogin();
+          return false;
+        }
       }
-      setNotice("Không thể thêm vào giỏ hàng lúc này."); 
-      return false; 
+
+      setNotice('Khong the them vao gio hang luc nay.');
+      return false;
     }
   };
-
   const handleAddToCart = async () => { await addToCart(); };
 
   

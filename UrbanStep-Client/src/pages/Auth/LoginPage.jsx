@@ -27,9 +27,20 @@ const useDayNightCycle = () => {
 
 const LoginPage = () => {
   const isChecking = useAutoLogin();
-  const { loginWithGoogle, loginWithFacebook, isLoading, error } = useLogin();
+  const { loginWithGoogle, loginWithFacebook, isLoading, error, lockInfo, dismissLockInfo } = useLogin();
   const isDayTime = useDayNightCycle();
   const MotionDiv = motion.div;
+
+  const isLockedPopupVisible = lockInfo?.code === 'ACCOUNT_LOCKED';
+  const lockDateLabel = lockInfo?.lockedUntilUtc
+    ? new Date(lockInfo.lockedUntilUtc).toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    : null;
 
   if (isChecking) {
     return (
@@ -107,7 +118,7 @@ const LoginPage = () => {
           <div className="flex flex-col justify-center w-full p-8 bg-white md:w-1/2 md:p-14">
             <h2 className="mb-8 text-4xl font-bold text-gray-800">Sign In</h2>
 
-            {error && (
+            {error && !isLockedPopupVisible && (
               <div className="p-3 mb-6 text-sm font-medium text-center text-red-600 bg-red-100 border border-red-200 rounded-lg">
                 {error}
               </div>
@@ -157,6 +168,27 @@ const LoginPage = () => {
             </div>
           </div>
         </div>
+
+        {isLockedPopupVisible && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/45">
+            <div className="w-full max-w-md p-6 mx-4 bg-white shadow-2xl rounded-2xl">
+              <h3 className="text-2xl font-bold text-gray-900">Tai khoan dang bi khoa</h3>
+              <p className="mt-3 text-sm leading-relaxed text-gray-600">
+                Tai khoan cua ban tam thoi bi khoa.
+              </p>
+              <p className="mt-2 text-sm font-semibold text-purple-700">
+                {lockDateLabel ? `Mo khoa luc: ${lockDateLabel}` : 'Ngay mo khoa dang duoc cap nhat.'}
+              </p>
+              <button
+                type="button"
+                onClick={dismissLockInfo}
+                className="w-full px-4 py-2 mt-5 text-sm font-semibold text-white transition bg-purple-600 rounded-xl hover:bg-purple-700"
+              >
+                Da hieu
+              </button>
+            </div>
+          </div>
+        )}
       </MotionDiv>
     </GoogleOAuthProvider>
   );
