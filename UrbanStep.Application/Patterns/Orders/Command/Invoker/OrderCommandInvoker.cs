@@ -1,7 +1,7 @@
 ﻿using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Patterns.Orders.Command.Interface;
 
-namespace UrbanStep.Application.Patterns.Orders.Command
+namespace UrbanStep.Application.Patterns.Orders.Command.Invoker
 {
     public sealed class OrderCommandInvoker
     {
