@@ -25,6 +25,7 @@ import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import useProductDetailLogic, { money, getNumber, getVariantId, getVariantQuantity } from "../../../hooks/useProductDetail";
 
 const Motion_div = motion.div;
+const PRODUCT_IMAGE_PLACEHOLDER = "https://via.placeholder.com/900x900?text=No+Image";
 
 const MIN_QTY = 1;
 const MAX_QTY = 3;
@@ -123,7 +124,15 @@ export default function CustomerProductDetail() {
                       onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/900x900?text=Image+Error"; }} 
                     />
                   ) : (
-                    <motion.div key="empty" className="grid h-full text-sm font-medium text-gray-400 place-items-center">Chưa có ảnh</motion.div>
+                    <motion.img
+                      key="empty"
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                      src={PRODUCT_IMAGE_PLACEHOLDER}
+                      alt={`${productName} placeholder`}
+                      className="object-contain w-full h-full mix-blend-multiply"
+                    />
                   )}
                 </AnimatePresence>
               </div>

@@ -2,32 +2,137 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { cartApi } from '../api/Order/cart';
 import { customerCheckoutApi } from '../api/Order/customerCheckout';
 import { getImagesByVariantId } from '../api/Product/variantImages';
+import productVariantsApi from '../api/Product/productVariants';
 import { useAuth } from '../Context/AuthProvider';
 import useRefreshToken from './useRefreshToken';
 
 const API_HOST = 'http://localhost:5000';
-const IMAGE_PLACEHOLDER = 'https://via.placeholder.com/300x300?text=No+Image';
+const IMAGE_PLACEHOLDER =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'>" +
+      "<rect width='300' height='300' fill='#F3F4F6'/>" +
+      "<rect x='95' y='95' width='110' height='110' rx='12' fill='#E5E7EB'/>" +
+      "<text x='150' y='225' text-anchor='middle' font-family='Arial, sans-serif' font-size='18' fill='#9CA3AF'>No Image</text>" +
+    "</svg>"
+  );
 
 const resolveImageUrl = (url) => {
   if (!url) return '';
-  return String(url).startsWith('http')
-    ? String(url)
-    : `${API_HOST}/${String(url).replace(/^\/+/, '')}`;
+  const normalizedUrl = String(url).replace(/\\/g, '/').trim();
+  return normalizedUrl.startsWith('http')
+    ? normalizedUrl
+    : `${API_HOST}/${normalizedUrl.replace(/^\/+/, '')}`;
+};
+
+const getNumber = (value, fallback = 0) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
 };
 
 const enrichCartItemsImage = async (items) => {
   const safeItems = Array.isArray(items) ? items : [];
+  const variantMetaCache = new Map();
+  const variantImageCache = new Map();
+  const productVariantIdsCache = new Map();
+
+  const getVariantMeta = async (variantId) => {
+    if (variantMetaCache.has(variantId)) return variantMetaCache.get(variantId);
+    try {
+      const res = await productVariantsApi.getById(variantId);
+      const row = res?.data || {};
+      const productId = getNumber(row?.productId ?? row?.ProductId ?? row?.productID ?? row?.ProductID, 0);
+      const quantity = getNumber(row?.quantity ?? row?.Quantity, 0);
+      const meta = { productId, quantity };
+      variantMetaCache.set(variantId, meta);
+      return meta;
+    } catch {
+      const meta = { productId: 0, quantity: 0 };
+      variantMetaCache.set(variantId, meta);
+      return meta;
+    }
+  };
+
+  const getVariantImages = async (variantId) => {
+    if (variantImageCache.has(variantId)) return variantImageCache.get(variantId);
+    try {
+      const rows = await getImagesByVariantId(variantId);
+      const list = Array.isArray(rows) ? rows : [];
+      variantImageCache.set(variantId, list);
+      return list;
+    } catch {
+      variantImageCache.set(variantId, []);
+      return [];
+    }
+  };
+
+  const getSiblingVariantIds = async (productId) => {
+    if (productVariantIdsCache.has(productId)) return productVariantIdsCache.get(productId);
+    try {
+      const res = await productVariantsApi.getAll(productId);
+      const rows = Array.isArray(res?.data) ? res.data : [];
+      const ids = [...new Set(rows.map((row) => getNumber(row?.id ?? row?.variantId ?? row?.variantID, 0)).filter((id) => id > 0))];
+      productVariantIdsCache.set(productId, ids);
+      return ids;
+    } catch {
+      productVariantIdsCache.set(productId, []);
+      return [];
+    }
+  };
+
+  const getBestVariantImageUrl = async (variantId) => {
+    if (variantId <= 0) return '';
+
+    const pickUrl = (rows) => {
+      const first = (Array.isArray(rows) ? rows : []).find(
+        (row) => !!resolveImageUrl(row?.url ?? row?.Url ?? row?.path ?? row?.Path ?? '')
+      );
+      return resolveImageUrl(first?.url ?? first?.Url ?? first?.path ?? first?.Path ?? '');
+    };
+
+    const ownRows = await getVariantImages(variantId);
+    const ownUrl = pickUrl(ownRows);
+    if (ownUrl) return ownUrl;
+
+    const meta = await getVariantMeta(variantId);
+    if (meta.productId <= 0) return '';
+
+    const siblingIds = await getSiblingVariantIds(meta.productId);
+    for (const siblingId of siblingIds) {
+      if (siblingId === variantId) continue;
+      const rows = await getVariantImages(siblingId);
+      const url = pickUrl(rows);
+      if (url) return url;
+    }
+    return '';
+  };
 
   const enriched = await Promise.all(
     safeItems.map(async (item) => {
-      let imageUrl = resolveImageUrl(item?.imageUrl);
+      const rawImageUrl =
+        item?.imageUrl ??
+        item?.ImageUrl ??
+        item?.image ??
+        item?.Image ??
+        '';
+      let imageUrl = resolveImageUrl(rawImageUrl);
+      const variantId = Number(
+        item?.productVariantId ??
+        item?.ProductVariantId ??
+        item?.variantId ??
+        item?.VariantId ??
+        0
+      );
+      let availableStock = getNumber(item?.availableStock ?? item?.AvailableStock, 0);
+      if (availableStock <= 0 && variantId > 0) {
+        const meta = await getVariantMeta(variantId);
+        availableStock = getNumber(meta?.quantity, 0);
+      }
 
       // Fallback l?y ?nh t? API variant-images n?u cart item thi?u ?nh.
-      if (!imageUrl && Number(item?.productVariantId) > 0) {
+      if (!imageUrl && variantId > 0) {
         try {
-          const variantImages = await getImagesByVariantId(Number(item.productVariantId));
-          const firstImage = Array.isArray(variantImages) && variantImages.length > 0 ? variantImages[0] : null;
-          imageUrl = resolveImageUrl(firstImage?.url);
+          imageUrl = await getBestVariantImageUrl(variantId);
         } catch (err) {
           console.error('Kh?ng th? l?y ?nh bi?n th? cho cart item:', item?.id, err);
         }
@@ -35,6 +140,7 @@ const enrichCartItemsImage = async (items) => {
 
       return {
         ...item,
+        availableStock,
         imageUrl: imageUrl || IMAGE_PLACEHOLDER
       };
     })
@@ -86,7 +192,12 @@ const useCart = () => {
       const accessToken = await getAccessToken();
       const response = await cartApi.getCart(accessToken);
       const data = response?.data || {};
-      const enrichedItems = await enrichCartItemsImage(data.items);
+      const sourceItems = Array.isArray(data?.items)
+        ? data.items
+        : Array.isArray(data?.Items)
+        ? data.Items
+        : [];
+      const enrichedItems = await enrichCartItemsImage(sourceItems);
       setCartItems(enrichedItems);
       setError(null);
     } catch (err) {
@@ -106,6 +217,9 @@ const useCart = () => {
   }, [fetchCart]);
 
   const updateQuantity = async (itemId, newQuantity) => {
+    const currentItem = (cartItems || []).find((item) => item.id === itemId);
+    const stock = getNumber(currentItem?.availableStock ?? currentItem?.AvailableStock, 0);
+    if (stock > 0) newQuantity = Math.min(newQuantity, stock);
     if (newQuantity < 1) return;
 
     setCartItems((prev) => prev.map((item) => (item.id === itemId ? { ...item, quantity: newQuantity } : item)));

@@ -86,9 +86,13 @@ namespace UrbanStep.Application.Usecase.Order_UC
                     .Distinct()
                     .ToList();
 
+                var requestedQtyByVariant = selectedItems
+                    .GroupBy(i => i.ProductVariantID!.Value)
+                    .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+
                 var variantMap = await _productVariantRepo.Query(asNoTracking: true)
                     .Where(v => variantIds.Contains(v.Id))
-                    .Select(v => new { v.Id, v.ProductId, v.SKU })
+                    .Select(v => new { v.Id, v.ProductId, v.SKU, v.Quantity })
                     .ToDictionaryAsync(v => v.Id, ct);
 
                 if (variantMap.Count != variantIds.Count)
@@ -128,6 +132,27 @@ namespace UrbanStep.Application.Usecase.Order_UC
                         item.ImageUrl);
 
                     order.Details.Add(detail);
+                }
+
+                foreach (var pair in requestedQtyByVariant)
+                {
+                    var variantId = pair.Key;
+                    var requestedQty = pair.Value;
+
+                    var affectedRows = await _productVariantRepo.Query(asNoTracking: false)
+                        .Where(v => v.Id == variantId && v.Quantity >= requestedQty)
+                        .ExecuteUpdateAsync(s => s.SetProperty(v => v.Quantity, v => v.Quantity - requestedQty), ct);
+
+                    if (affectedRows == 0)
+                    {
+                        var latest = await _productVariantRepo.Query(asNoTracking: true)
+                            .Where(v => v.Id == variantId)
+                            .Select(v => new { v.Id, v.SKU, v.Quantity })
+                            .FirstOrDefaultAsync(ct);
+
+                        throw new InvalidOperationException(
+                            $"Bien the '{latest?.SKU ?? $"VAR-{variantId}"}' chi con {latest?.Quantity ?? 0}, khong du cho so luong {requestedQty}.");
+                    }
                 }
 
                 await _orderRepo.AddAsync(order, ct);

@@ -16,10 +16,10 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
         public async Task<bool> HandleAsync(DeleteVariantOptionalValue_Input input, CancellationToken ct = default)
         {
             if (input.VariantId <= 0)
-                throw new ArgumentException("VariantId is invalid.");
+                throw new ArgumentException("VariantId không hợp lệ.");
 
             if (input.OptionalValueId <= 0)
-                throw new ArgumentException("OptionalValueId is invalid.");
+                throw new ArgumentException("OptionalValueId không hợp lệ.");
 
             var entity = await _repo.GetByIdAsync((input.VariantId, input.OptionalValueId), ct);
             if (entity is null)

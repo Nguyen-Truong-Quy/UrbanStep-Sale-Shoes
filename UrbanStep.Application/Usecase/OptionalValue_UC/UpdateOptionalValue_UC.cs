@@ -17,11 +17,11 @@ namespace UrbanStep.Application.Usecase.OptionalValue_UC
 
         public async Task<OptionalValueOutput> HandleAsync(UpdateOptionalValueInput input, CancellationToken ct = default)
         {
-            if (input.id <= 0) throw new ArgumentException("id không hợp lệ.");
+            if (input.id <= 0) throw new ArgumentException("Id không hợp lệ.");
             if (input.OptionTypeId <= 0) throw new ArgumentException("OptionTypeId không hợp lệ.");
-            if (string.IsNullOrWhiteSpace(input.Value)) throw new ArgumentException("Value là bắt buộc.");
-            if (input.SortOrder < 0) throw new ArgumentException("SortOrder không được âm.");
-            if (input.Price < 0) throw new ArgumentException("Price không được âm.");
+            if (string.IsNullOrWhiteSpace(input.Value)) throw new ArgumentException("Giá trị là bắt buộc.");
+            if (input.SortOrder < 0) throw new ArgumentException("Thứ tự sắp xếp không được âm.");
+            if (input.Price < 0) throw new ArgumentException("Giá không được âm.");
 
             var entity = await _repo.Query(asNoTracking: false)
                 .FirstOrDefaultAsync(x => x.Id == input.id, ct);

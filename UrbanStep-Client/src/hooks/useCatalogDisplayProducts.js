@@ -239,6 +239,17 @@ export default function useCatalogDisplayProducts(products) {
                 }
               }
 
+              if (selectedVariantId <= 0 && activeVariants.length > 0) {
+                selectedVariantId = getVariantId(activeVariants[0]);
+              }
+
+              if (!selectedPrice && selectedVariantId > 0) {
+                selectedPrice = {
+                  price: 0,
+                  discountPrice: 0,
+                };
+              }
+
               if (!selectedPrice || selectedVariantId <= 0) {
                 skipNoPrice += 1;
                 if (CATALOG_DEBUG) {

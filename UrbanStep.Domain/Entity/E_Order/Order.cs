@@ -85,12 +85,12 @@ namespace UrbanStep.Domain.Entity.E_Order
 
             if (item.Quantity <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(item.Quantity), "Quantity must be > 0.");
+                throw new ArgumentOutOfRangeException(nameof(item.Quantity), "Số lượng phải lớn hơn 0.");
             }
 
             if (Details.Any(d => d.ProductVariantID == item.ProductVariantID))
             {
-                throw new InvalidOperationException($"Order item with variant '{item.ProductVariantID}' already exists.");
+                throw new InvalidOperationException($"Biến thể '{item.ProductVariantID}' đã tồn tại trong đơn hàng.");
             }
 
             item.OrderID = OrderID;
@@ -101,7 +101,7 @@ namespace UrbanStep.Domain.Entity.E_Order
         public void RemoveItem(int productVariantId)
         {
             var item = Details.FirstOrDefault(d => d.ProductVariantID == productVariantId)
-                ?? throw new KeyNotFoundException($"Order item with variant '{productVariantId}' not found.");
+                ?? throw new KeyNotFoundException($"Không tìm thấy biến thể '{productVariantId}' trong đơn hàng.");
 
             Details.Remove(item);
             RecalculateTotalsFromDetails();

@@ -15,6 +15,7 @@ namespace UrbanStep.Application.UseCaseDTO.CartDTO.GetCart_DTO
         public string ImageUrl { get; set; }
         public decimal UnitPrice { get; set; }
         public int Quantity { get; set; }
+        public int AvailableStock { get; set; }
         public bool IsSelected { get; set; }
     }
 }

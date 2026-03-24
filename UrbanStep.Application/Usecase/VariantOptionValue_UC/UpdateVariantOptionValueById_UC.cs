@@ -27,35 +27,35 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
         public async Task<VariantOptionValueOutput_DTO> HandleAsync(UpdateVariantOptionValueById_Input input, CancellationToken ct = default)
         {
             if (input.VariantId <= 0)
-                throw new ArgumentException("VariantId is invalid.");
+                throw new ArgumentException("VariantId không hợp lệ.");
 
             if (input.OptionalValueId <= 0)
-                throw new ArgumentException("OptionalValueId is invalid.");
+                throw new ArgumentException("OptionalValueId không hợp lệ.");
 
             if (input.NewVariantId <= 0)
-                throw new ArgumentException("NewVariantId is invalid.");
+                throw new ArgumentException("NewVariantId không hợp lệ.");
 
             var entity = await _repo.GetByIdAsync((input.VariantId, input.OptionalValueId), ct);
             if (entity is null)
-                throw new KeyNotFoundException("VariantOptionValue was not found.");
+                throw new KeyNotFoundException("Không tìm thấy liên kết Variant-OptionValue.");
 
             var currentVariant = await _variantRepo.GetByIdAsync(input.VariantId, ct);
             if (currentVariant is null)
-                throw new KeyNotFoundException($"VariantId={input.VariantId} was not found.");
+                throw new KeyNotFoundException($"Không tìm thấy VariantId={input.VariantId}.");
 
             var newVariant = await _variantRepo.GetByIdAsync(input.NewVariantId, ct);
             if (newVariant is null)
-                throw new KeyNotFoundException($"VariantId={input.NewVariantId} was not found.");
+                throw new KeyNotFoundException($"Không tìm thấy VariantId={input.NewVariantId}.");
 
             if (currentVariant.ProductId != newVariant.ProductId)
             {
                 throw new InvalidOperationException(
-                    $"Cannot move option value to a different product. CurrentProductId={currentVariant.ProductId}, TargetProductId={newVariant.ProductId}.");
+                    $"Không thể chuyển option value sang sản phẩm khác. Product hiện tại={currentVariant.ProductId}, Product đích={newVariant.ProductId}.");
             }
 
             var optionalValue = await _optionalValueRepo.GetByIdAsync(input.OptionalValueId, ct);
             if (optionalValue is null)
-                throw new KeyNotFoundException($"OptionalValueId={input.OptionalValueId} was not found.");
+                throw new KeyNotFoundException($"Không tìm thấy OptionalValueId={input.OptionalValueId}.");
 
             if (input.NewVariantId == input.VariantId)
                 return entity.ToResult();
@@ -64,7 +64,7 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
                 x => x.VariantId == input.NewVariantId && x.OptionalValueId == input.OptionalValueId,
                 ct);
             if (existed)
-                throw new InvalidOperationException("Updating VariantId would create duplicated composite key.");
+                throw new InvalidOperationException("Cập nhật VariantId sẽ tạo khóa tổng hợp bị trùng.");
 
             var productVariantCount = await _variantRepo.Query(asNoTracking: true)
                 .CountAsync(v => v.ProductId == newVariant.ProductId, ct);
@@ -84,8 +84,8 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC
                 if (existingProductTypeIds.Count > 0 && !existingProductTypeIds.Contains(optionalValue.OptionTypeId))
                 {
                     throw new InvalidOperationException(
-                        $"ProductId={newVariant.ProductId} is using OptionType set [{string.Join(", ", existingProductTypeIds)}]. " +
-                        $"Cannot assign OptionTypeId={optionalValue.OptionTypeId} for this product.");
+                        $"ProductId={newVariant.ProductId} đang sử dụng nhóm OptionType [{string.Join(", ", existingProductTypeIds)}]. " +
+                        $"Không thể gán OptionTypeId={optionalValue.OptionTypeId} cho sản phẩm này.");
                 }
             }
 

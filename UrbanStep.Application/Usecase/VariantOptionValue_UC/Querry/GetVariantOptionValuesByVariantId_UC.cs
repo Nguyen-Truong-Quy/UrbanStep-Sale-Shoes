@@ -17,7 +17,7 @@ namespace UrbanStep.Application.Usecase.VariantOptionValue_UC.Querry
         public async Task<IReadOnlyList<VariantOptionValueOutput_DTO>> HandleAsync(int variantId, CancellationToken ct = default)
         {
             if (variantId <= 0)
-                throw new ArgumentException("variantId is invalid.");
+                throw new ArgumentException("variantId không hợp lệ.");
 
             var list = await _repo.Query(asNoTracking: true)
                 .Where(x => x.VariantId == variantId)

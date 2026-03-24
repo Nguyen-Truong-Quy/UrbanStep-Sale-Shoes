@@ -1,10 +1,16 @@
 import axios from "axios";
 
 const BASE_URL = "http://localhost:5000/api/variant-images";
+const unwrapRows = (payload) => {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.value)) return payload.value;
+  if (Array.isArray(payload?.items)) return payload.items;
+  return [];
+};
 
 export const getImagesByVariantId = async (variantId) => {
   const response = await axios.get(`${BASE_URL}/by-variant/${variantId}`);
-  return response.data;
+  return unwrapRows(response.data);
 };
 
 export const createVariantImage = async (data) => {

@@ -19,13 +19,13 @@ namespace UrbanStep.Application.Usecase.OptionalValue_UC
                 throw new ArgumentException("OptionTypeId không hợp lệ.");
 
             if (string.IsNullOrWhiteSpace(input.Value))
-                throw new ArgumentException("Value là bắt buộc.");
+                throw new ArgumentException("Giá trị là bắt buộc.");
 
             if (input.SortOrder < 0)
-                throw new ArgumentException("SortOrder không được âm.");
+                throw new ArgumentException("Thứ tự sắp xếp không được âm.");
 
             if (input.Price < 0)
-                throw new ArgumentException("Price không được âm.");
+                throw new ArgumentException("Giá không được âm.");
 
             // Optional: chống trùng Value trong cùng OptionTypeId
             bool existed = await _repo.AnyAsync(
