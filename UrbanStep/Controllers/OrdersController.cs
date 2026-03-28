@@ -10,6 +10,7 @@ using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
 using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Patterns.Orders.Command;
+using UrbanStep.Application.Patterns.Orders.Facade;
 using UrbanStep.Application.Patterns.Orders.State.Context;
 using UrbanStep.Domain.Entity.E_Order;
 using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
@@ -27,6 +28,7 @@ namespace UrbanStep.Controllers
         private readonly CheckoutCodUc _checkoutCodUc;
         private readonly GetMyOrderDetailsUc _getMyOrderDetailsUc;
         private readonly OrderCommandInvoker _commandInvoker;
+        private readonly IAdminOrderFacade _adminOrderFacade;
 
         public OrdersController(
             GetOrdersUc getOrdersUc,
@@ -34,7 +36,8 @@ namespace UrbanStep.Controllers
             GetOrderDetailsUc getDetailsUc,
             GetMyOrderDetailsUc getMyOrderDetailsUc,
             CheckoutCodUc checkoutCodUc,
-            OrderCommandInvoker commandInvoker)
+            OrderCommandInvoker commandInvoker,
+            IAdminOrderFacade adminOrderFacade)
         {
             _getOrdersUc = getOrdersUc;
             _getMyOrdersUc = getMyOrdersUc;
@@ -42,6 +45,7 @@ namespace UrbanStep.Controllers
             _getMyOrderDetailsUc = getMyOrderDetailsUc;
             _checkoutCodUc = checkoutCodUc;
             _commandInvoker = commandInvoker;
+            _adminOrderFacade = adminOrderFacade;
         }
 
         [Authorize]
@@ -145,7 +149,7 @@ namespace UrbanStep.Controllers
         {
             try
             {
-                await _commandInvoker.UndoAsync(id, ct);
+                await _adminOrderFacade.UndoAsync(id, ct);
                 return NoContent();
             }
             catch (InvalidOperationException ex)
@@ -164,8 +168,7 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            var command = new UpdateOrderStatusCommand(id, body.NewStatus, body.Note, actorRole);
-            await _commandInvoker.ExecuteAsync(id, command, ct);
+            await _adminOrderFacade.UpdateStatusAsync(id, body.NewStatus, body.Note, actorRole, ct);
 
             return NoContent();
         }
@@ -180,8 +183,7 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            var command = new UpdateOrderStatusCommand(id, OrderStatus.DangGiao, body?.Note, actorRole);
-            await _commandInvoker.ExecuteAsync(id, command, ct);
+            await _adminOrderFacade.StartDeliveryAsync(id, body?.Note, actorRole, ct);
 
             return NoContent();
         }
@@ -196,8 +198,7 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            var command = new UpdateOrderStatusCommand(id, OrderStatus.DaGiaoThanhCong, body?.Note, actorRole);
-            await _commandInvoker.ExecuteAsync(id, command, ct);
+            await _adminOrderFacade.CompleteDeliveryAsync(id, body?.Note, actorRole, ct);
 
             return NoContent();
         }
@@ -212,8 +213,7 @@ namespace UrbanStep.Controllers
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
             var actorRole = ResolveActorRole(User);
-            var command = new CancelOrderCommand(id, body.Reason, actorRole);
-            await _commandInvoker.ExecuteAsync(id, command, ct);
+            await _adminOrderFacade.CancelAsync(id, body.Reason, actorRole, ct);
 
             return NoContent();
         }
