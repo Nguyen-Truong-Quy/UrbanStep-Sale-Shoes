@@ -5,6 +5,8 @@ import useProducts from "../../../hooks/useProducts";
 const PRODUCT_STATUS = { ACTIVE: 1, INACTIVE: 0 };
 
 const getProductId = (p) => p?.productID ?? p?.id ?? p?.ProductID ?? null;
+const getCategoryId = (p) => p?.accessoriesID ?? p?.categoryID ?? p?.CategoryID ?? p?.accessoryID ?? null;
+const getProviderId = (p) => p?.providerID ?? p?.ProviderID ?? p?.providerId ?? p?.idProvider ?? null;
 const getRowVersion = (p) => p?.rowVersionBase64 ?? p?.rowVersion ?? p?.RowVersionBase64 ?? null;
 
 const normalizeStatus = (value) => {
@@ -18,9 +20,14 @@ const normalizeStatus = (value) => {
   return PRODUCT_STATUS.ACTIVE;
 };
 
+const toNumberOrNull = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+
 export default function InactiveProductsPage() {
   const navigate = useNavigate();
-  const { products, loading, error, deleteProductPermanent } = useProducts();
+  const { products, loading, error, updateProduct, deleteProductPermanent } = useProducts();
   const [searchTerm, setSearchTerm] = useState("");
 
   const inactiveProducts = useMemo(() => {
@@ -45,6 +52,32 @@ export default function InactiveProductsPage() {
     if (!ok) return;
 
     await deleteProductPermanent(id, getRowVersion(product));
+  };
+
+  const handleRestore = async (product) => {
+    const id = getProductId(product);
+    if (id == null) return;
+
+    const ok = window.confirm("Ban chac chan muon KHOI PHUC san pham nay?");
+    if (!ok) return;
+
+    const accessoriesID = toNumberOrNull(getCategoryId(product));
+    const providerID = toNumberOrNull(getProviderId(product));
+
+    if (accessoriesID == null || providerID == null) {
+      window.alert("Khong the khoi phuc: thieu danh muc hoac nha cung cap hop le.");
+      return;
+    }
+
+    await updateProduct({
+      productID: id,
+      productName: product?.productName || "",
+      shortDescription: product?.shortDescription || "",
+      accessoriesID,
+      providerID,
+      status: PRODUCT_STATUS.ACTIVE,
+      rowVersionBase64: getRowVersion(product) || "",
+    });
   };
 
   return (
@@ -124,13 +157,22 @@ export default function InactiveProductsPage() {
                         </span>
                       </td>
                       <td className="p-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handlePermanentDelete(product)}
-                          className="rounded-lg border border-rose-300 bg-white px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50"
-                        >
-                          Xóa vĩnh viễn
-                        </button>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleRestore(product)}
+                            className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                          >
+                            Khoi phuc
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePermanentDelete(product)}
+                            className="rounded-lg border border-rose-300 bg-white px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50"
+                          >
+                            Xoa vinh vien
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

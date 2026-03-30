@@ -43,6 +43,28 @@ namespace UrbanStep.Api.Controllers
             return Ok(result);
         }
 
+        [HttpGet("shared/by-option-value")]
+        public async Task<IActionResult> GetSharedByOptionValue(
+            [FromQuery] int variantId,
+            [FromQuery] int optionalValueId,
+            [FromServices] GetSharedVariantImagesByOptionValue_UC uc,
+            CancellationToken ct)
+        {
+            var result = await uc.HandleAsync(variantId, optionalValueId, ct);
+            return Ok(result);
+        }
+
+        [HttpPost("shared")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> CreateShared(
+            [FromForm] VariantImageInputDTO input,
+            [FromServices] CreateSharedVariantImage_UC uc,
+            CancellationToken ct)
+        {
+            var result = await uc.HandleAsync(input, ct);
+            return Ok(result);
+        }
+
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(
             [FromRoute] int id,
@@ -62,6 +84,16 @@ namespace UrbanStep.Api.Controllers
         {
             var ok = await uc.HandleAsync(new DeleteVariantImageInput(id), ct);
             return ok ? NoContent() : NotFound();
+        }
+
+        [HttpDelete("shared/{id:int}")]
+        public async Task<IActionResult> DeleteShared(
+            [FromRoute] int id,
+            [FromServices] DeleteSharedVariantImage_UC uc,
+            CancellationToken ct)
+        {
+            var result = await uc.HandleAsync(id, ct);
+            return Ok(result);
         }
     }
 }

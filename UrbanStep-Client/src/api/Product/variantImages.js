@@ -13,7 +13,7 @@ export const getImagesByVariantId = async (variantId) => {
   return unwrapRows(response.data);
 };
 
-export const createVariantImage = async (data) => {
+const buildVariantImageFormData = (data) => {
   // data: { variantId, optionalValueId?, imageFile?, url?, sortOrder, descriptionImg }
   const formData = new FormData();
   formData.append("VariantId", data.variantId);
@@ -31,6 +31,11 @@ export const createVariantImage = async (data) => {
 
   formData.append("SortOrder", data.sortOrder || 0);
   formData.append("DescriptionImg", data.descriptionImg || "");
+  return formData;
+};
+
+export const createVariantImage = async (data) => {
+  const formData = buildVariantImageFormData(data);
 
   const response = await axios.post(BASE_URL, formData, {
     headers: {
@@ -47,5 +52,27 @@ export const deleteVariantImage = async (id) => {
 
 export const updateVariantImage = async (id, data) => {
   const response = await axios.put(`${BASE_URL}/${id}`, data);
+  return response.data;
+};
+
+export const getSharedImagesByOptionValue = async ({ variantId, optionalValueId }) => {
+  const response = await axios.get(`${BASE_URL}/shared/by-option-value`, {
+    params: { variantId, optionalValueId },
+  });
+  return unwrapRows(response.data);
+};
+
+export const createSharedVariantImage = async (data) => {
+  const formData = buildVariantImageFormData(data);
+  const response = await axios.post(`${BASE_URL}/shared`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return response.data;
+};
+
+export const deleteSharedVariantImage = async (id) => {
+  const response = await axios.delete(`${BASE_URL}/shared/${id}`);
   return response.data;
 };

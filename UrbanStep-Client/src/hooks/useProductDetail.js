@@ -9,7 +9,7 @@ import useProvider from "./useProvider";
 import { useAuth } from "../Context/AuthProvider";
 
 import productVariantsApi from "../api/Product/productVariants";
-import { getImagesByVariantId } from "../api/Product/variantImages";
+import { getImagesByVariantId, getSharedImagesByOptionValue } from "../api/Product/variantImages";
 import variantPricesApi from "../api/Product/variantPrices";
 import { cartApi } from "../api/Order/cart";
 import useRefreshToken from "./useRefreshToken";
@@ -104,16 +104,25 @@ const getImageKey = (x) => {
   return "";
 };
 
-const sortImagesByOptionValueThenSortOrder = (rows = []) =>
+const sortImagesBySortOrderThenId = (rows = []) =>
   [...(Array.isArray(rows) ? rows : [])].sort((a, b) => {
-    const optionValueDiff = getImageOptionalValueId(a) - getImageOptionalValueId(b);
-    if (optionValueDiff !== 0) return optionValueDiff;
-
     const sortDiff = getImageSortOrder(a) - getImageSortOrder(b);
     if (sortDiff !== 0) return sortDiff;
-
     return getImageId(a) - getImageId(b);
   });
+
+const dedupeImagesByUrl = (rows = []) => {
+  const deduped = [];
+  const seen = new Set();
+  for (const row of sortImagesBySortOrderThenId(rows)) {
+    const key = getImageRawUrl(row).trim().toLowerCase();
+    if (!key) continue;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(row);
+  }
+  return deduped;
+};
 
 const getOptionTypeName = (optionTypeId) => {
   if (optionTypeId === 1) return "Màu sắc";
@@ -221,12 +230,12 @@ export default function useProductDetailLogic() {
       setScreenError(""); setNotice("");
       try {
         const variantId = getVariantId(activeVariant);
-        const [imageRows, priceRes] = await Promise.all([
-          getImagesByVariantId(variantId),
+        const [ownImageRows, priceRes] = await Promise.all([
+          getImagesByVariantId(variantId).catch(() => []),
           variantPricesApi.getAllByVariantId(variantId),
         ]);
         if (!mounted) return;
-        const ownImages = sortImagesByOptionValueThenSortOrder(imageRows);
+        const ownImages = Array.isArray(ownImageRows) ? ownImageRows : [];
 
         const activeVariantOptionValueIdSet = new Set();
         for (const row of allVariantOptionLinks) {
@@ -235,59 +244,19 @@ export default function useProductDetailLogic() {
           if (optionalValueId > 0) activeVariantOptionValueIdSet.add(optionalValueId);
         }
 
-        const ownOptionValueIdSet = new Set(
-          ownImages
-            .map((row) => getImageOptionalValueId(row))
-            .filter((id) => id > 0)
-        );
-        const missingOptionValueIds = [...activeVariantOptionValueIdSet].filter(
-          (optionalValueId) => !ownOptionValueIdSet.has(optionalValueId)
-        );
-
-        const inheritedRows = [];
-        if (missingOptionValueIds.length > 0) {
-          const siblingVariantIds = [...new Set(
-            (variants || [])
-              .map((variantRow) => getVariantId(variantRow))
-              .filter((id) => id > 0 && id !== variantId)
-          )];
-
-          if (siblingVariantIds.length > 0) {
-            const siblingImageResponses = await Promise.all(
-              siblingVariantIds.map((id) => getImagesByVariantId(id).catch(() => []))
-            );
-
-            const missingSet = new Set(missingOptionValueIds);
-            for (const missingOptionValueId of missingSet) {
-              for (let i = 0; i < siblingImageResponses.length; i += 1) {
-                const siblingVariantId = siblingVariantIds[i];
-                const siblingRows = sortImagesByOptionValueThenSortOrder(
-                  Array.isArray(siblingImageResponses[i]) ? siblingImageResponses[i] : []
-                );
-
-                const candidates = siblingRows.filter(
-                  (row) =>
-                    getImageOptionalValueId(row) === missingOptionValueId &&
-                    !!getImageRawUrl(row)
-                );
-                if (candidates.length === 0) continue;
-
-                // Inherit the full gallery for this color from the first sibling that has it.
-                for (const row of candidates) {
-                  inheritedRows.push({
-                    ...row,
-                    variantId,
-                    inheritedFromVariantId: siblingVariantId,
-                    inherited: true,
-                  });
-                }
-                break;
-              }
-            }
-          }
+        const activeOptionValueIds = [...activeVariantOptionValueIdSet];
+        let sharedRows = [];
+        if (activeOptionValueIds.length > 0) {
+          const responses = await Promise.all(
+            activeOptionValueIds.map((optionalValueId) =>
+              getSharedImagesByOptionValue({ variantId, optionalValueId }).catch(() => [])
+            )
+          );
+          sharedRows = responses.flatMap((rows) => (Array.isArray(rows) ? rows : []));
         }
 
-        const sortedImages = sortImagesByOptionValueThenSortOrder([...ownImages, ...inheritedRows]);
+        const sourceRows = sharedRows.length > 0 ? sharedRows : ownImages;
+        const sortedImages = dedupeImagesByUrl(sourceRows);
         setImages(sortedImages); setActiveImage(sortedImages[0] || null);
         const activePrice = getActivePriceRow(priceRes?.data || []);
         setActivePriceRow(activePrice);
@@ -299,7 +268,7 @@ export default function useProductDetailLogic() {
     };
     loadVariantData();
     return () => { mounted = false; };
-  }, [activeVariant, allVariantOptionLinks, variants]);
+  }, [activeVariant, allVariantOptionLinks]);
 
   useEffect(() => {
     const variantPriceId = getNumber(activePriceRow?.id ?? activePriceRow?.Id, 0);
@@ -376,24 +345,36 @@ export default function useProductDetailLogic() {
   }, [activeVariant, allVariantOptionLinks]);
 
   const optionGroups = useMemo(() => {
-    const activeVariantId = getVariantId(activeVariant);
-    if (activeVariantId <= 0) return [];
+    if (!activeVariant) return [];
 
     const groups = {};
-    for (const row of allVariantOptionLinks) {
-      const rowVariantId = getVariantOptionVariantId(row);
-      if (rowVariantId !== activeVariantId) continue;
+    const seenOptionValueIds = new Set();
 
+    for (const row of allVariantOptionLinks) {
       const optionValueId = getVariantOptionValueId(row);
-      if (!optionValueId || !optionalValueMap[optionValueId]) continue;
+      if (optionValueId <= 0) continue;
+      if (seenOptionValueIds.has(optionValueId)) continue;
+      if (!optionalValueMap[optionValueId]) continue;
+
+      seenOptionValueIds.add(optionValueId);
       const optionDetail = optionalValueMap[optionValueId];
       const optionTypeId = getOptionTypeId(optionDetail);
-      if (!groups[optionTypeId]) { groups[optionTypeId] = { optionTypeId, label: getOptionTypeName(optionTypeId), items: [] }; }
-      if (!groups[optionTypeId].items.some((item) => item.id === optionValueId)) {
-        groups[optionTypeId].items.push({ id: optionValueId, text: getOptionValueText(optionDetail) || `Option #${optionValueId}`, price: getOptionValuePrice(optionDetail) });
+      if (!groups[optionTypeId]) {
+        groups[optionTypeId] = { optionTypeId, label: getOptionTypeName(optionTypeId), items: [] };
       }
+
+      groups[optionTypeId].items.push({
+        id: optionValueId,
+        text: getOptionValueText(optionDetail) || `Option #${optionValueId}`,
+        price: getOptionValuePrice(optionDetail),
+      });
     }
-    const sorted = Object.values(groups).map((g) => ({ ...g, items: [...g.items].sort((a, b) => a.text.localeCompare(b.text)) }));
+
+    const sorted = Object.values(groups).map((group) => ({
+      ...group,
+      items: [...group.items].sort((a, b) => a.text.localeCompare(b.text)),
+    }));
+
     return sorted.sort((a, b) => a.optionTypeId - b.optionTypeId);
   }, [activeVariant, allVariantOptionLinks, optionalValueMap]);
 

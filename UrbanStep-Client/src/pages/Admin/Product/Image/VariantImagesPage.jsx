@@ -25,7 +25,6 @@ const parsePositiveInt = (value) => {
 };
 
 const getImageOptionalValueId = (image) => Number(image?.optionalValueId ?? image?.OptionalValueId ?? 0);
-const getImageVariantId = (image) => Number(image?.variantId ?? image?.VariantId ?? 0);
 
 const VariantImagesPage = () => {
   const { variantId: routeVariantId } = useParams();
@@ -39,7 +38,14 @@ const VariantImagesPage = () => {
   const [sortOrder, setSortOrder] = useState(1);
   const [description, setDescription] = useState("");
 
-  const { images, loading, error, fetchImages, uploadImage, removeImage } = useVariantImages();
+  const {
+    images,
+    loading,
+    error,
+    fetchSharedImagesByOptionValue,
+    uploadSharedImage,
+    removeSharedImage,
+  } = useVariantImages();
 
   const numericVariantId = useMemo(() => parsePositiveInt(routeVariantId), [routeVariantId]);
   const from = searchParams.get("from");
@@ -60,11 +66,9 @@ const VariantImagesPage = () => {
   const filteredImages = useMemo(
     () =>
       (images || []).filter(
-        (img) =>
-          getImageVariantId(img) === numericVariantId &&
-          getImageOptionalValueId(img) === optionalValueId
+        (img) => getImageOptionalValueId(img) === optionalValueId
       ),
-    [images, numericVariantId, optionalValueId]
+    [images, optionalValueId]
   );
 
   useEffect(() => {
@@ -84,8 +88,8 @@ const VariantImagesPage = () => {
 
   useEffect(() => {
     if (!isValidContext) return;
-    fetchImages(numericVariantId);
-  }, [fetchImages, isValidContext, numericVariantId]);
+    fetchSharedImagesByOptionValue(numericVariantId, optionalValueId);
+  }, [fetchSharedImagesByOptionValue, isValidContext, numericVariantId, optionalValueId]);
 
   useEffect(() => {
     if (!filteredImages || filteredImages.length === 0) {
@@ -123,7 +127,7 @@ const VariantImagesPage = () => {
       descriptionImg: finalDescription,
     };
 
-    const result = await uploadImage(payload);
+    const result = await uploadSharedImage(payload);
     if (!result?.success) return;
 
     setSelectedFile(null);
@@ -163,7 +167,7 @@ const VariantImagesPage = () => {
                 Quay lai danh sach OptionValue
               </button>
 
-              <h1 className="text-3xl font-extrabold text-gray-800 tracking-tight">Quan ly thu vien anh</h1>
+              <h1 className="text-3xl font-extrabold text-gray-800 tracking-tight">Quan ly thu vien anh dung chung theo mau</h1>
               <p className="text-gray-500 mt-1">
                 Variant <span className="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">#{numericVariantId}</span>
                 {" - "}
@@ -298,7 +302,7 @@ const VariantImagesPage = () => {
                 <div className="flex justify-between items-center mb-6">
                   <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
                     <ImageIcon className="text-teal-500" />
-                    Danh sach anh cua OptionValue #{optionalValueId}
+                    Danh sach anh dung chung cua OptionValue #{optionalValueId}
                     <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">
                       {filteredImages.length}
                     </span>
@@ -348,7 +352,12 @@ const VariantImagesPage = () => {
                               <IconButton
                                 size="small"
                                 className="bg-white hover:bg-red-50 text-red-500 shadow-md hover:text-red-600"
-                                onClick={() => removeImage(img.id)}
+                                onClick={() =>
+                                  removeSharedImage(img.id, {
+                                    variantId: numericVariantId,
+                                    optionalValueId,
+                                  })
+                                }
                               >
                                 <DeleteIcon fontSize="small" />
                               </IconButton>

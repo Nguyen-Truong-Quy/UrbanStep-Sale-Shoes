@@ -340,91 +340,12 @@ const VariantOptionValuesPage = () => {
       return [];
     }
     const list = await getImagesByVariantId(numericVariantId);
-    const ownImages = Array.isArray(list)
+    const finalList = Array.isArray(list)
       ? list.filter((row) => getImageVariantId(row) === numericVariantId)
       : [];
-
-    const linkedOptionalValueIds = [
-      ...new Set(
-        (items || [])
-          .map((row) => getVariantOptionalValueId(row))
-          .filter((id) => id > 0)
-      ),
-    ];
-
-    if (linkedOptionalValueIds.length === 0) {
-      setVariantImages(ownImages);
-      return ownImages;
-    }
-
-    const bestImageByOptionValueId = new Map();
-    const upsertBest = (row) => {
-      const optionalValueId = getImageOptionalValueId(row);
-      const rawUrl = getImageUrl(row);
-      if (optionalValueId <= 0 || !rawUrl) return;
-      if (!linkedOptionalValueIds.includes(optionalValueId)) return;
-
-      const sortOrder = getImageSortOrder(row);
-      const current = bestImageByOptionValueId.get(optionalValueId);
-      if (!current || sortOrder < current.sortOrder) {
-        bestImageByOptionValueId.set(optionalValueId, { row, sortOrder });
-      }
-    };
-
-    for (const row of ownImages) upsertBest(row);
-
-    const missingOptionValueIds = linkedOptionalValueIds.filter(
-      (optionalValueId) => !bestImageByOptionValueId.has(optionalValueId)
-    );
-    if (missingOptionValueIds.length === 0) {
-      setVariantImages(ownImages);
-      return ownImages;
-    }
-
-    const siblingVariantIds = activeProductVariantIds.filter(
-      (variantId) => variantId > 0 && variantId !== numericVariantId
-    );
-    if (siblingVariantIds.length === 0) {
-      setVariantImages(ownImages);
-      return ownImages;
-    }
-
-    const siblingImageResponses = await Promise.all(
-      siblingVariantIds.map((variantId) => getImagesByVariantId(variantId).catch(() => []))
-    );
-
-    const inheritedRows = [];
-    for (let i = 0; i < siblingImageResponses.length; i += 1) {
-      const siblingVariantId = siblingVariantIds[i];
-      const siblingRows = Array.isArray(siblingImageResponses[i]) ? siblingImageResponses[i] : [];
-      const sortedSiblingRows = [...siblingRows].sort(
-        (a, b) =>
-          getImageSortOrder(a) - getImageSortOrder(b) ||
-          Number(a?.id ?? a?.Id ?? 0) - Number(b?.id ?? b?.Id ?? 0)
-      );
-
-      for (const row of sortedSiblingRows) {
-        const optionalValueId = getImageOptionalValueId(row);
-        const rawUrl = getImageUrl(row);
-        if (optionalValueId <= 0 || !rawUrl) continue;
-        if (!missingOptionValueIds.includes(optionalValueId)) continue;
-        if (bestImageByOptionValueId.has(optionalValueId)) continue;
-
-        const inheritedRow = {
-          ...row,
-          variantId: numericVariantId,
-          inheritedFromVariantId: siblingVariantId,
-          inherited: true,
-        };
-        inheritedRows.push(inheritedRow);
-        upsertBest(inheritedRow);
-      }
-    }
-
-    const finalList = [...ownImages, ...inheritedRows];
     setVariantImages(finalList);
     return finalList;
-  }, [activeProductVariantIds, items, numericVariantId]);
+  }, [numericVariantId]);
 
   useEffect(() => {
     previewMapRef.current = selectedColorPreviewByKey;

@@ -254,7 +254,7 @@ export default function CustomerProductDetail() {
           </motion.section>
 
           <motion.aside variants={slideUpItem} className="lg:col-span-3">
-            <div className="sticky p-6 transition-all duration-200 ease-out bg-white border border-gray-200 shadow-sm top-24 rounded-xl hover:shadow-md">
+            <div className="sticky top-24 w-full rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-200 ease-out hover:shadow-md">
               <AnimatePresence mode="wait">
                 <Motion_div
                   key={activeVariantName}
@@ -268,18 +268,35 @@ export default function CustomerProductDetail() {
               </AnimatePresence>
 
               <p className="mb-1 text-sm font-medium text-gray-500">Giá sản phẩm</p>
-              <div className="text-3xl font-bold text-gray-900">{money(finalPrice)}</div>
-              {oldPrice && <div className="mt-1 text-sm font-medium text-gray-400 line-through">{money(oldPrice)}</div>}
-              
-              {savingsAmount > 0 && (
-                <Badge variant="outline" className="mt-2 text-green-700 border-green-200 pointer-events-none bg-green-50">
-                  Tiết kiệm {money(savingsAmount)}
-                </Badge>
-              )}
-              
-              {hasRankDiscount && rankMeta.appliedRank !== "Standard" && (
-                <p className="mt-2 text-xs font-medium text-blue-600">Ưu đãi hạng {rankMeta.appliedRank}: -{Math.round(rankMeta.discountRate * 100)}%</p>
-              )}
+              <div className="min-h-[48px] text-3xl font-bold leading-tight text-gray-900">{money(finalPrice)}</div>
+
+              <div className="mt-1 min-h-[24px] text-sm font-medium text-gray-400">
+                {oldPrice ? (
+                  <span className="line-through">{money(oldPrice)}</span>
+                ) : (
+                  <span className="invisible">{money(finalPrice)}</span>
+                )}
+              </div>
+
+              <div className="mt-2 min-h-[28px]">
+                {savingsAmount > 0 ? (
+                  <Badge variant="outline" className="pointer-events-none border-green-200 bg-green-50 text-green-700">
+                    Tiết kiệm {money(savingsAmount)}
+                  </Badge>
+                ) : (
+                  <span className="invisible inline-flex rounded-md border border-green-200 bg-green-50 px-2 py-0.5 text-sm font-medium text-green-700">
+                    Tiết kiệm 0 đ
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-2 min-h-[20px]">
+                {hasRankDiscount && rankMeta.appliedRank !== "Standard" ? (
+                  <p className="text-xs font-medium text-blue-600">
+                    Ưu đãi hạng {rankMeta.appliedRank}: -{Math.round(rankMeta.discountRate * 100)}%
+                  </p>
+                ) : null}
+              </div>
 
               <div className="pt-6 my-6 border-t border-gray-100">
                 

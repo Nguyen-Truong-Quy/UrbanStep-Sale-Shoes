@@ -213,10 +213,13 @@ namespace UrbanStep.Infrastructure
 
             //Vairant Image
             services.AddScoped<CreateVariantImage_UC>();
+            services.AddScoped<CreateSharedVariantImage_UC>();
             services.AddScoped<GetVariantImageById_UC>();
             services.AddScoped<GetVariantImagesByVariantId_UC>();
+            services.AddScoped<GetSharedVariantImagesByOptionValue_UC>();
             services.AddScoped<UpdateVariantImage_UC>();
             services.AddScoped<DeleteVariantImage_UC>();
+            services.AddScoped<DeleteSharedVariantImage_UC>();
             services.AddScoped<IFileStorage, LocalFileStorage>();
 
             // VariantPrice UseCases

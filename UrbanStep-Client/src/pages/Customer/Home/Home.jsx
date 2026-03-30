@@ -192,7 +192,7 @@ export default function HomePage() {
                       Chưa có sản phẩm mới để hiển thị.
                     </div>
                   ) : (
-                    <div className="grid min-w-0 grid-cols-1 gap-8 md:grid-cols-2 2xl:grid-cols-3">
+                    <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                       {top20NewestProducts.map((product) => (
                         <HomeProductCard
                           key={`top-${product.id}-${product.variantId}-${product.optionValueId ?? 0}`}
@@ -219,7 +219,7 @@ export default function HomePage() {
                     </div>
                   ) : (
                     <>
-                      <div className="grid min-w-0 grid-cols-1 gap-8 md:grid-cols-2 2xl:grid-cols-3">
+                      <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                         {pagedAllProducts.map((product) => (
                           <HomeProductCard
                             key={`${product.id}-${product.variantId}-${product.optionValueId ?? 0}`}
