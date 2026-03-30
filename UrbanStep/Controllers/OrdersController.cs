@@ -49,12 +49,12 @@ namespace UrbanStep.Controllers
         }
 
         [Authorize]
-        [HttpPost("checkout-cod")]
-        public async Task<IActionResult> CheckoutCod([FromBody] CheckoutCodBodyDTO? body, CancellationToken ct)
+        [HttpPost("checkout")]
+        public async Task<IActionResult> Checkout([FromBody] CheckoutCodBodyDTO? body, CancellationToken ct)
         {
             try
             {
-                var res = await _checkoutCodUc.ExecuteAsync(body?.OrderNote, ct);
+                var res = await _checkoutCodUc.ExecuteAsync(body?.OrderNote, body?.PaymentCode, HttpContext, ct);
                 return Ok(res);
             }
             catch (ArgumentException ex)
@@ -64,6 +64,10 @@ namespace UrbanStep.Controllers
             catch (KeyNotFoundException ex)
             {
                 return NotFound(new { message = ex.Message });
+            }
+            catch (NotSupportedException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
             catch (InvalidOperationException ex)
             {

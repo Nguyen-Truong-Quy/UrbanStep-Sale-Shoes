@@ -2,6 +2,7 @@
 {
     public sealed class CheckoutCodBodyDTO
     {
+        public string PaymentCode { get; set; } = "COD";
         public string? OrderNote { get; set; }
     }
 }

@@ -7,8 +7,8 @@ const authConfig = (accessToken) => (
 );
 
 export const customerCheckoutApi = {
-  checkoutCod: (accessToken, body = {}) => {
-    return axios.post("/orders/checkout-cod", body, authConfig(accessToken));
+  checkout: (accessToken, body = {}) => {
+    return axios.post("/orders/checkout", body, authConfig(accessToken));
   },
   getOrderDetails: (orderId, accessToken) => {
     return axios.get(`/orders/${orderId}`, authConfig(accessToken));

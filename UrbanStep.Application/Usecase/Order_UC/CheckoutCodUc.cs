@@ -2,12 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using UrbanStep.Application.Common.User;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
+using UrbanStep.Application.Payment.Factory.Creator;
+using UrbanStep.Application.Payment.Model;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod;
 using UrbanStep.Domain.Entity.ECart;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.EPayment;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.E_Order;
+using Microsoft.AspNetCore.Http;
 
 namespace UrbanStep.Application.Usecase.Order_UC
 {
@@ -19,6 +22,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
         private readonly IRepository<PaymentMethod, int> _paymentMethodRepo;
         private readonly IRepository<ProductVariant, int> _productVariantRepo;
         private readonly IRepository<Order, int> _orderRepo;
+        private readonly IPaymentGatewayFactory _paymentGatewayFactory;
         private readonly ICurrentUser _currentUser;
         private readonly IUnitOfWorkApplication _uow;
 
@@ -29,6 +33,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
             IRepository<PaymentMethod, int> paymentMethodRepo,
             IRepository<ProductVariant, int> productVariantRepo,
             IRepository<Order, int> orderRepo,
+            IPaymentGatewayFactory paymentGatewayFactory,
             ICurrentUser currentUser,
             IUnitOfWorkApplication uow)
         {
@@ -38,15 +43,21 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _paymentMethodRepo = paymentMethodRepo;
             _productVariantRepo = productVariantRepo;
             _orderRepo = orderRepo;
+            _paymentGatewayFactory = paymentGatewayFactory;
             _currentUser = currentUser;
             _uow = uow;
         }
 
-        public async Task<CheckoutCodResultDTO> ExecuteAsync(string? orderNote, CancellationToken ct = default)
+        public async Task<CheckoutCodResultDTO> ExecuteAsync(
+            string? orderNote,
+            string? paymentCode,
+            HttpContext httpContext,
+            CancellationToken ct = default)
         {
             await _uow.BeginTransactionAsync(ct);
             try
             {
+                var normalizedPaymentCode = NormalizePaymentCode(paymentCode);
                 var userId = _currentUser.UserId;
 
                 var cart = await _cartRepo.Query(asNoTracking: false)
@@ -74,11 +85,11 @@ namespace UrbanStep.Application.Usecase.Order_UC
                     throw new KeyNotFoundException("Khong tim thay thong tin khach hang.");
                 }
 
-                var cod = await _paymentMethodRepo.Query(asNoTracking: true)
-                    .FirstOrDefaultAsync(p => p.Code == "COD" && p.IsActive, ct);
-                if (cod is null)
+                var paymentMethod = await _paymentMethodRepo.Query(asNoTracking: true)
+                    .FirstOrDefaultAsync(p => p.Code == normalizedPaymentCode && p.IsActive, ct);
+                if (paymentMethod is null)
                 {
-                    throw new InvalidOperationException("Phuong thuc thanh toan COD khong kha dung.");
+                    throw new InvalidOperationException($"Phuong thuc thanh toan '{normalizedPaymentCode}' khong kha dung.");
                 }
 
                 var variantIds = selectedItems
@@ -107,7 +118,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 var order = Order.Create(
                     DateTime.UtcNow,
                     customer.CustomerID,
-                    cod.PaymentID,
+                    paymentMethod.PaymentID,
                     OrderStatus.ChoXacNhan,
                     orderNote,
                     subtotal,
@@ -173,14 +184,33 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 }
 
                 await _uow.SaveChangesAsync(ct);
+
+                var adapter = _paymentGatewayFactory.Get(normalizedPaymentCode);
+                var txnRef = BuildTxnRef(order.OrderID);
+                var paymentInit = await adapter.CreatePaymentAsync(
+                    new PaymentGatewayInitRequest
+                    {
+                        PaymentCode = normalizedPaymentCode,
+                        TxnRef = txnRef,
+                        Amount = order.GrandTotal,
+                        OrderId = order.OrderID,
+                        OrderDescription = $"Thanh toan don hang #{order.OrderID}",
+                        OrderType = "other"
+                    },
+                    httpContext,
+                    ct);
+
                 await _uow.CommitAsync(ct);
 
                 return new CheckoutCodResultDTO
                 {
                     OrderId = order.OrderID,
-                    PaymentCode = "COD",
+                    PaymentCode = normalizedPaymentCode,
                     GrandTotal = order.GrandTotal,
-                    Message = "Checkout COD thanh cong"
+                    RequiresRedirect = paymentInit.RequiresRedirect,
+                    RedirectUrl = paymentInit.RedirectUrl,
+                    TxnRef = paymentInit.TxnRef,
+                    Message = paymentInit.Message
                 };
             }
             catch
@@ -189,5 +219,13 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 throw;
             }
         }
+
+        private static string NormalizePaymentCode(string? paymentCode)
+            => string.IsNullOrWhiteSpace(paymentCode)
+                ? "COD"
+                : paymentCode.Trim().ToUpperInvariant();
+
+        private static string BuildTxnRef(int orderId)
+            => $"ORD{orderId}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
     }
 }
