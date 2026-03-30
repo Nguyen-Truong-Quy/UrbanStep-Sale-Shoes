@@ -35,7 +35,7 @@ export default function CheckoutConfirm() {
     cartSummary,
     isLoading,
     error,
-    checkoutCod
+    checkoutOrder
   } = useCart();
 
   const formatPrice = (price) => {
@@ -142,7 +142,6 @@ export default function CheckoutConfirm() {
   const canSubmitOrder =
     selectedCount > 0 &&
     !isSubmitting &&
-    paymentMethod === 'COD' &&
     !customerLoading &&
     !shippingValidationMessage;
 
@@ -167,10 +166,16 @@ export default function CheckoutConfirm() {
     try {
       await saveCustomerInfo();
 
-      const result = await checkoutCod(orderNote.trim());
+      const result = await checkoutOrder(paymentMethod, orderNote.trim());
 
       if (result?.success) {
-        const orderId = result?.data?.orderId;
+        const checkoutData = result?.data || {};
+        if (checkoutData?.requiresRedirect && checkoutData?.redirectUrl) {
+          window.location.href = checkoutData.redirectUrl;
+          return;
+        }
+
+        const orderId = checkoutData?.orderId;
         setHasCheckoutNavigation(true);
         navigate(`/checkout/success?orderId=${encodeURIComponent(orderId)}`);
         return;
@@ -293,15 +298,21 @@ export default function CheckoutConfirm() {
                   </div>
                 </label>
 
-                <label className="flex items-center justify-between p-4 border cursor-not-allowed rounded-xl border-slate-200 bg-slate-50 opacity-60">
+                <label className={`flex items-center justify-between p-4 cursor-pointer rounded-xl border transition-all duration-200 ${paymentMethod === 'VNPAY' ? 'border-blue-500 bg-blue-50/50 ring-1 ring-blue-500' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
                   <div className="flex items-center gap-3">
-                    <input type="radio" name="paymentMethod" disabled className="w-5 h-5 border-slate-300" />
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      className="w-5 h-5 text-blue-600 border-slate-300 focus:ring-blue-500"
+                      checked={paymentMethod === 'VNPAY'}
+                      onChange={() => setPaymentMethod('VNPAY')}
+                    />
                     <div>
                       <p className="font-semibold text-slate-900">Chuyển khoản VNPAY</p>
-                      <p className="text-sm text-slate-500">Tính năng đang được nâng cấp</p>
+                      <p className="text-sm text-slate-500">Bạn sẽ được chuyển sang cổng thanh toán VNPAY</p>
                     </div>
                   </div>
-                  <img src="https://vnpay.vn/s1/vnpay/asset/images/logo-vnpay.svg" alt="VNPAY" className="h-6 opacity-70" />
+                  <img src="https://vnpay.vn/s1/vnpay/asset/images/logo-vnpay.svg" alt="VNPAY" className="h-6 opacity-80" />
                 </label>
 
                 <div className="pt-2">

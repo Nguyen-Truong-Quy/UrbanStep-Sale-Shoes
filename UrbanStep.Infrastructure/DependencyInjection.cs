@@ -13,6 +13,7 @@ using UrbanStep.Application.Patterns.Observer.Handlers;
 using UrbanStep.Application.Patterns.Orders.Command.Context;
 using UrbanStep.Application.Patterns.Orders.Command.Interface;
 using UrbanStep.Application.Patterns.Orders.Command.Invoker;
+using UrbanStep.Application.Patterns.Orders.Facade;
 using UrbanStep.Application.Patterns.Orders.State.Abstractions;
 using UrbanStep.Application.Patterns.Orders.State.States;
 using UrbanStep.Application.Patterns.Price.Strategy;
@@ -262,6 +263,7 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetMyOrderDetailsUc>();
             services.AddScoped<IOrderCommandContext, OrderCommandContext>();
             services.AddScoped<OrderCommandInvoker>();
+            services.AddScoped<IAdminOrderFacade, AdminOrderFacade>();
             services.AddScoped<GetRevenueStatisticsUc>();
 
             // Notification

@@ -1,10 +1,12 @@
-﻿using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Patterns.TemplateMethod.AdminCrud;
+using UrbanStep.Application.Usecase.Role_UC.Contexts;
 using UrbanStep.Application.UseCaseDTO.Role_DTO;
 using UrbanStep.Domain.Entity.EAccount;
 
 namespace UrbanStep.Application.Usecase.Role_UC
 {
-    public sealed class CreateRole_UC
+    public sealed class CreateRole_UC : AdminMutationTemplate<CreateRoleContext, RoleOutputDTO>
     {
         private readonly IRepository<Role, int> _repo;
 
@@ -13,21 +15,29 @@ namespace UrbanStep.Application.Usecase.Role_UC
             _repo = repo;
         }
 
-        public async Task<RoleOutputDTO> HandleAsync(RoleDTOInput input, CancellationToken ct = default)
+        public Task<RoleOutputDTO> HandleAsync(RoleDTOInput input, CancellationToken ct = default)
+            => ExecuteTemplateAsync(new CreateRoleContext(input), ct);
+
+        protected override async Task ValidateAsync(CreateRoleContext context, CancellationToken ct)
         {
-            if (string.IsNullOrWhiteSpace(input.TenRole))
-                throw new ArgumentException("TenRole là bắt buộc.");
+            context.RoleName = context.Input.TenRole?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(context.RoleName))
+                throw new ArgumentException("TenRole is required.");
 
-            // Chống trùng tên role
-            bool existed = await _repo.AnyAsync(x => x.TenRole == input.TenRole, ct);
+            var existed = await _repo.AnyAsync(x => x.TenRole == context.RoleName, ct);
             if (existed)
-                throw new InvalidOperationException("Tên role đã tồn tại.");
-
-            var entity = input.ToEnity(); // Role.Create(input.TenRole)
-            await _repo.AddAsync(entity, ct);
-            await _repo.SaveChangesAsync(ct);
-
-            return entity.ToResult();
+                throw new InvalidOperationException("Role name already exists.");
         }
+
+        protected override async Task<RoleOutputDTO> ApplyAsync(CreateRoleContext context, CancellationToken ct)
+        {
+            context.Entity = context.Input.ToEnity();
+            context.Entity.TenRole = context.RoleName;
+            await _repo.AddAsync(context.Entity, ct);
+            return context.Entity.ToResult();
+        }
+
+        protected override Task PersistAsync(CreateRoleContext context, RoleOutputDTO result, CancellationToken ct)
+            => _repo.SaveChangesAsync(ct);
     }
 }

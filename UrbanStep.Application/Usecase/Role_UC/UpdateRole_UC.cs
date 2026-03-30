@@ -1,11 +1,13 @@
-﻿using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Patterns.TemplateMethod.AdminCrud;
+using UrbanStep.Application.Usecase.Role_UC.Contexts;
 using UrbanStep.Application.UseCaseDTO.Role_DTO;
 using UrbanStep.Application.UseCaseDTO.Role_DTO.UpdateRole;
 using UrbanStep.Domain.Entity.EAccount;
 
 namespace UrbanStep.Application.Usecase.Role_UC
 {
-    public sealed class UpdateRole_UC
+    public sealed class UpdateRole_UC : AdminMutationTemplate<UpdateRoleContext, RoleOutputDTO>
     {
         private readonly IRepository<Role, int> _repo;
 
@@ -14,34 +16,38 @@ namespace UrbanStep.Application.Usecase.Role_UC
             _repo = repo;
         }
 
-        public async Task<RoleOutputDTO> HandleAsync(UpdateRoleDTO input, CancellationToken ct = default)
+        public Task<RoleOutputDTO> HandleAsync(UpdateRoleDTO input, CancellationToken ct = default)
+            => ExecuteTemplateAsync(new UpdateRoleContext(input), ct);
+
+        protected override async Task ValidateAsync(UpdateRoleContext context, CancellationToken ct)
         {
-            if (input.IDRole <= 0)
-                throw new ArgumentException("IDRole không hợp lệ.");
+            if (context.Input.IDRole <= 0)
+                throw new ArgumentException("IDRole is invalid.");
 
-            if (string.IsNullOrWhiteSpace(input.TenRole))
-                throw new ArgumentException("TenRole là bắt buộc.");
+            context.RoleName = context.Input.TenRole?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(context.RoleName))
+                throw new ArgumentException("TenRole is required.");
 
-            var entity = await _repo.GetByIdAsync(input.IDRole, ct);
-            if (entity is null)
-                throw new KeyNotFoundException($"Không tìm thấy Role với IDRole = {input.IDRole}");
+            context.Entity = await _repo.GetByIdAsync(context.Input.IDRole, ct);
+            if (context.Entity is null)
+                throw new KeyNotFoundException($"Role {context.Input.IDRole} was not found.");
 
-            // Chống trùng tên (trừ chính nó)
-            bool existed = await _repo.AnyAsync(
-                x => x.IDRole != input.IDRole && x.TenRole == input.TenRole,
-                ct
-            );
+            var existed = await _repo.AnyAsync(
+                x => x.IDRole != context.Input.IDRole && x.TenRole == context.RoleName,
+                ct);
 
             if (existed)
-                throw new InvalidOperationException("Tên role đã tồn tại.");
-
-            // Nếu TenRole là private set => đổi sang method trong domain, ví dụ: entity.UpdateName(input.TenRole);
-            entity.TenRole = input.TenRole;
-
-            _repo.Update(entity);
-            await _repo.SaveChangesAsync(ct);
-
-            return entity.ToResult();
+                throw new InvalidOperationException("Role name already exists.");
         }
+
+        protected override Task<RoleOutputDTO> ApplyAsync(UpdateRoleContext context, CancellationToken ct)
+        {
+            context.Entity!.TenRole = context.RoleName;
+            _repo.Update(context.Entity);
+            return Task.FromResult(context.Entity.ToResult());
+        }
+
+        protected override Task PersistAsync(UpdateRoleContext context, RoleOutputDTO result, CancellationToken ct)
+            => _repo.SaveChangesAsync(ct);
     }
 }

@@ -269,14 +269,14 @@ const useCart = () => {
     }
   };
 
-  const checkoutCod = async (orderNote = '') => {
+  const checkoutOrder = async (paymentCode = 'COD', orderNote = '') => {
     try {
       const accessToken = await getAccessToken();
-      const response = await customerCheckoutApi.checkoutCod(accessToken, { orderNote });
+      const response = await customerCheckoutApi.checkout(accessToken, { paymentCode, orderNote });
       await fetchCart();
       return { success: true, data: response.data };
     } catch (err) {
-      const message = err?.response?.data?.message || 'Thanh toán COD thất bại. Vui lòng thử lại.';
+      const message = err?.response?.data?.message || 'Thanh toán thất bại. Vui lòng thử lại.';
       return { success: false, message, error: err };
     }
   };
@@ -293,7 +293,7 @@ const useCart = () => {
     toggleSelect,
     removeItem,
     addToCart,
-    checkoutCod
+    checkoutOrder
   };
 };
 

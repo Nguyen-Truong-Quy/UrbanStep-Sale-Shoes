@@ -1,12 +1,13 @@
-﻿using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.Interface.Common.UnitOfWork;
-using UrbanStep.Application.UseCaseDTO.Provider_DTO;
+using UrbanStep.Application.Patterns.TemplateMethod.AdminCrud;
+using UrbanStep.Application.Usecase.Provider_UC.Contexts;
 using UrbanStep.Application.UseCaseDTO.Provider_DTO.Delete;
 using UrbanStep.Domain.Entity.EProvider;
 
 namespace UrbanStep.Application.Usecase.Provider_UC
 {
-    public sealed class DeleteProvider_UC
+    public sealed class DeleteProvider_UC : AdminMutationTemplate<DeleteProviderContext, bool>
     {
         private readonly IRepository<Provider, long> _repo;
         private readonly IUnitOfWorkApplication _uow;
@@ -17,17 +18,23 @@ namespace UrbanStep.Application.Usecase.Provider_UC
             _uow = uow;
         }
 
-        public async Task<bool> HandleAsync(ProviderDeleteInput input, CancellationToken ct = default)
+        public Task<bool> HandleAsync(ProviderDeleteInput input, CancellationToken ct = default)
+            => ExecuteTemplateAsync(new DeleteProviderContext(input), ct);
+
+        protected override async Task ValidateAsync(DeleteProviderContext context, CancellationToken ct)
         {
-            var entity = await _repo.GetByIdAsync(input.ProviderID, ct);
-
-            if (entity is null)
-                throw new KeyNotFoundException($"Provider với ID = {input.ProviderID} không tồn tại.");
-
-            _repo.Remove(entity);
-            await _uow.SaveChangesAsync(ct);
-
-            return true;
+            context.Entity = await _repo.GetByIdAsync(context.Input.ProviderID, ct);
+            if (context.Entity is null)
+                throw new KeyNotFoundException($"Provider with ID = {context.Input.ProviderID} was not found.");
         }
+
+        protected override Task<bool> ApplyAsync(DeleteProviderContext context, CancellationToken ct)
+        {
+            _repo.Remove(context.Entity!);
+            return Task.FromResult(true);
+        }
+
+        protected override Task PersistAsync(DeleteProviderContext context, bool result, CancellationToken ct)
+            => _uow.SaveChangesAsync(ct);
     }
 }
