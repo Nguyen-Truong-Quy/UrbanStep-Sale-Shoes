@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -24,27 +24,44 @@ import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 
 import useLogout from '../../hooks/useLogout';
 import { useAuth } from '../../Context/AuthProvider';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 const navItems = [
-  { label: 'Trang chủ', href: '/home', hasDropdown: false },
-  { label: 'Khám phá', href: '/browse', hasDropdown: true },
-  { label: 'Liên hệ', href: '/contact', hasDropdown: false }
+  { label: 'Trang ch?', href: '/home', hasDropdown: false },
+  { label: 'Kh�m ph�', href: '/browse', hasDropdown: true },
+  { label: 'Li�n h?', href: '/contact', hasDropdown: false }
 ];
 
 export default function Header() {
   const [anchorUser, setAnchorUser] = useState(null);
   const [anchorMobile, setAnchorMobile] = useState(null);
+  const [searchKeyword, setSearchKeyword] = useState('');
 
   const logout = useLogout();
   const { auth } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const displayName = useMemo(() => {
-    if (!auth?.accessToken) return 'Khách hàng';
+    if (!auth?.accessToken) return 'Kh�ch h�ng';
     if (typeof auth.user === 'string' && auth.user.trim() !== '') return auth.user;
-    return 'Tài khoản của tôi';
+    return 'T�i kho?n c?a t�i';
   }, [auth]);
+
+  useEffect(() => {
+    if (location.pathname !== '/search') return;
+    const params = new URLSearchParams(location.search);
+    setSearchKeyword(String(params.get('q') || ''));
+  }, [location.pathname, location.search]);
+
+  const handleSearch = () => {
+    const keyword = searchKeyword.trim();
+    if (!keyword) {
+      navigate('/search');
+      return;
+    }
+    navigate(`/search?q=${encodeURIComponent(keyword)}`);
+  };
 
   return (
     <AppBar
@@ -93,9 +110,24 @@ export default function Header() {
             >
               <SearchIcon sx={{ color: '#9ca3af', mr: 1, fontSize: 20 }} />
               <InputBase
-                placeholder="Tìm kiếm sản phẩm..."
+                placeholder="T�m ki?m s?n ph?m..."
+                value={searchKeyword}
+                onChange={(event) => setSearchKeyword(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    handleSearch();
+                  }
+                }}
                 sx={{ width: '100%', fontSize: '0.875rem', color: '#374151' }}
               />
+              <IconButton
+                size="small"
+                onClick={handleSearch}
+                sx={{ color: '#6b7280', '&:hover': { color: '#111827' } }}
+              >
+                <SearchIcon sx={{ fontSize: 18 }} />
+              </IconButton>
             </Box>
           </Box>
 
@@ -156,14 +188,14 @@ export default function Header() {
                   PaperProps={{ sx: { mt: 1, borderRadius: 3, minWidth: 220, boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' } }}
                 >
                   <MenuItem onClick={() => { navigate('/customer-info'); setAnchorUser(null); }} sx={{ py: 1.5 }}>
-                    <ListItemIcon><AccountCircleIcon fontSize="small" /></ListItemIcon> Thông tin của tôi
+                    <ListItemIcon><AccountCircleIcon fontSize="small" /></ListItemIcon> Th�ng tin c?a t�i
                   </MenuItem>
                   <MenuItem onClick={() => { navigate('/order'); setAnchorUser(null); }} sx={{ py: 1.5 }}>
-                    <ListItemIcon><ReceiptLongIcon fontSize="small" /></ListItemIcon> Đơn hàng của tôi
+                    <ListItemIcon><ReceiptLongIcon fontSize="small" /></ListItemIcon> �on h�ng c?a t�i
                   </MenuItem>
                   <Divider />
                   <MenuItem onClick={() => { logout(); setAnchorUser(null); }} sx={{ py: 1.5, color: '#ef4444' }}>
-                    <ListItemIcon><LogoutIcon fontSize="small" sx={{ color: '#ef4444' }} /></ListItemIcon> Đăng xuất
+                    <ListItemIcon><LogoutIcon fontSize="small" sx={{ color: '#ef4444' }} /></ListItemIcon> �ang xu?t
                   </MenuItem>
                 </Menu>
               </>
@@ -179,7 +211,7 @@ export default function Header() {
                     '&:hover': { color: '#9333ea', bgcolor: 'transparent' }
                   }}
                 >
-                  Đăng nhập
+                  �ang nh?p
                 </Button>
               </Box>
             )}
@@ -204,7 +236,7 @@ export default function Header() {
               {!auth?.accessToken && (
                 <>
                   <Divider />
-                  <MenuItem onClick={() => navigate('/login')}>Đăng nhập</MenuItem>
+                  <MenuItem onClick={() => navigate('/login')}>�ang nh?p</MenuItem>
                 </>
               )}
             </Menu>

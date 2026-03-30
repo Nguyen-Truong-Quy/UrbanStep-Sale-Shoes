@@ -23,9 +23,14 @@ const toTimestamp = (value, fallback = 0) => {
 
 const compareProductsByNewest = (a, b) => {
   const createdAtDiff = toTimestamp(b?.createdAt, 0) - toTimestamp(a?.createdAt, 0);
-  if (createdAtDiff !== 0) return createdAtDiff;
+ 
+  if (createdAtDiff !== 0) 
+    return createdAtDiff;
+
   const variantDiff = getNumber(b?.variantId, 0) - getNumber(a?.variantId, 0);
-  if (variantDiff !== 0) return variantDiff;
+  if (variantDiff !== 0) 
+    return variantDiff;
+
   const optionValueDiff = getNumber(b?.optionValueId, 0) - getNumber(a?.optionValueId, 0);
   if (optionValueDiff !== 0) return optionValueDiff;
   return getNumber(b?.id, 0) - getNumber(a?.id, 0);
@@ -143,7 +148,7 @@ export default function HomePage() {
             <div className="mb-8 flex flex-wrap items-center justify-end gap-3 border-b border-zinc-200 px-1 pb-5">
               <div className="flex items-center gap-2">
                 <label htmlFor="home-sort" className="text-sm font-medium text-zinc-700">
-                  S?p x?p theo
+                  Sắp xếp theo
                 </label>
                 <select
                   id="home-sort"
@@ -151,11 +156,11 @@ export default function HomePage() {
                   onChange={(event) => handleChangeSort(event.target.value)}
                   className="h-10 rounded-full border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-900 outline-none transition focus:border-zinc-900"
                 >
-                  <option value={SORT_BY.NEWEST}>M?i nh?t</option>
-                  <option value={SORT_BY.PRICE_ASC}>Gi? th?p ??n cao</option>
-                  <option value={SORT_BY.PRICE_DESC}>Gi? cao ??n th?p</option>
-                  <option value={SORT_BY.NAME_ASC}>T?n A-Z</option>
-                  <option value={SORT_BY.NAME_DESC}>T?n Z-A</option>
+                  <option value={SORT_BY.NEWEST}>Mới nhất</option>
+                  <option value={SORT_BY.PRICE_ASC}>Giá thấp đến cao</option>
+                  <option value={SORT_BY.PRICE_DESC}>Giá cao đến thấp</option>
+                  <option value={SORT_BY.NAME_ASC}>Tên A-Z</option>
+                  <option value={SORT_BY.NAME_DESC}>Tên Z-A</option>
                 </select>
               </div>
             </div>
