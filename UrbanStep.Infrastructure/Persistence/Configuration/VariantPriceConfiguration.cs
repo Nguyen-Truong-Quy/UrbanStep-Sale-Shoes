@@ -18,6 +18,9 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             b.Property(x => x.VariantId)
              .IsRequired();
 
+            b.Property(x => x.OptionalValueId)
+             .IsRequired(false);
+
             b.Property(x => x.Currency)
              .IsRequired()
              .HasMaxLength(10); // hoặc 3 nếu dùng ISO-4217
@@ -45,6 +48,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
 
             // Index hay dùng để truy vấn giá theo thời gian & trạng thái
             b.HasIndex(x => x.VariantId);
+            b.HasIndex(x => new { x.VariantId, x.OptionalValueId });
 
             
 

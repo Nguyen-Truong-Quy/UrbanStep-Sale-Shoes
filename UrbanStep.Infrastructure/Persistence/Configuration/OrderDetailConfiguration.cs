@@ -11,7 +11,7 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             e.ToTable("OrderDetails");
 
             // primary key + khóa kết hợp
-            e.HasKey(x => new { x.OrderID, x.ProductVariantID });
+            e.HasKey(x => new { x.OrderID, x.ProductVariantID, x.OptionalValueID });
 
             // Quan hệ Order (1 - N)
             e.HasOne(x => x.Order)
@@ -27,6 +27,10 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
 
             //giá cả
             e.Property(x => x.Quantity)
+             .IsRequired();
+
+            e.Property(x => x.OptionalValueID)
+             .HasDefaultValue(0)
              .IsRequired();
 
             e.Property(x => x.UnitPrice)

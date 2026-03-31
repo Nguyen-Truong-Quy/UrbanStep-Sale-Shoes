@@ -62,6 +62,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 {
                     ProductID = d.ProductID,
                     ProductVariantID = d.ProductVariantID,
+                    OptionalValueID = d.OptionalValueID,
                     Quantity = d.Quantity,
                     UnitPrice = d.UnitPrice,
                     Discount = d.Discount,

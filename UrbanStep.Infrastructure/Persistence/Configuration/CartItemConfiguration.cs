@@ -10,12 +10,10 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
         {
             builder.ToTable("CartItem");
 
-
-            //Primary key 
+            // Primary key
             builder.HasKey(x => x.ID);
 
-
-            //Property 
+            // Property
             builder.Property(x => x.CartID).IsRequired();
 
             builder.Property(x => x.Name)
@@ -54,18 +52,24 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                    .HasForeignKey(x => x.ProductVariantID)
                    .OnDelete(DeleteBehavior.Restrict); // tránh xóa variant kéo theo xóa cartitem lịch sử
 
+            builder.HasOne(x => x.OptionalValue)
+                   .WithMany()
+                   .HasForeignKey(x => x.OptionalValueID)
+                   .OnDelete(DeleteBehavior.Restrict);
+
             // Index gợi ý
             builder.HasIndex(x => x.CartID).HasDatabaseName("IX_CartItem_CartID");
-            // A variant can appear in many carts; only enforce uniqueness inside one cart.
-            builder.HasIndex(x => new { x.CartID, x.ProductVariantID })
+            // A variant can appear in many carts; only enforce uniqueness inside one cart by option.
+            builder.HasIndex(x => new { x.CartID, x.ProductVariantID, x.OptionalValueID })
                    .IsUnique()
-                   .HasDatabaseName("IX_CartItem_CartID_ProductVariantID");
+                   .HasDatabaseName("IX_CartItem_CartID_ProductVariantID_OptionalValueID")
+                   .HasFilter(null);
             builder.HasIndex(x => x.ProductVariantID).HasDatabaseName("IX_CartItem_ProductVariantID");
+            builder.HasIndex(x => x.OptionalValueID).HasDatabaseName("IX_CartItem_OptionalValueID");
 
             // Check constraints
             builder.HasCheckConstraint("CK_CartItem_Quantity_Positive", "[Quantity] > 0")
                    .HasCheckConstraint("CK_CartItem_UnitPrice_NonNegative", "[UnitPrice] >= 0");
         }
     }
-    
 }

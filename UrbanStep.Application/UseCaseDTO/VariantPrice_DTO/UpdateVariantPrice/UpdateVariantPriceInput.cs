@@ -4,6 +4,7 @@ namespace UrbanStep.Application.UseCaseDTO.VariantPrice_DTO.UpdateVariantPrice
 {
     public sealed record UpdateVariantPriceInput(int Id,
      int VariantId,
+     int? OptionalValueId,
      string Currency,
      decimal Price,
      decimal DiscountPrice,

@@ -20,10 +20,20 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC.Querry
             // 1. Validate Input
             if (input.VariantId <= 0)
                 throw new ArgumentException("Vui lòng cung cấp variantId hợp lệ.");
+            if (input.OptionalValueId.HasValue && input.OptionalValueId.Value <= 0)
+                throw new ArgumentException("optionalValueId không hợp lệ.");
 
             // 2. Query Database
-            var list = await _repo.Query(asNoTracking: true)
-                .Where(x => x.VariantId == input.VariantId)
+            var query = _repo.Query(asNoTracking: true)
+                .Where(x => x.VariantId == input.VariantId);
+
+            if (input.OptionalValueId.HasValue)
+            {
+                var optionalValueId = input.OptionalValueId.Value;
+                query = query.Where(x => x.OptionalValueId == optionalValueId);
+            }
+
+            var list = await query
                 .OrderByDescending(x => x.ValidFrom ?? DateTime.MinValue)
                 .Select(x => x.ToResult()) 
                 .ToListAsync(ct);

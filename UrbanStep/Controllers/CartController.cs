@@ -18,7 +18,7 @@ namespace UrbanStep.Controllers
         [HttpPost("AddToCart")]
         public async Task<IActionResult> AddToCart(AddToCartDto dto, [FromServices] AddToCart_UC uc, CancellationToken ct)
         {
-            var cartId = await uc.ExecuteAsync(dto.ProductVariantId, dto.Quantity, ct);
+            var cartId = await uc.ExecuteAsync(dto.ProductVariantId, dto.Quantity, dto.OptionalValueId, ct);
             return Ok(new { cartId });
         }
 

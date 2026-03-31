@@ -9,6 +9,9 @@ namespace UrbanStep.Application.UseCaseDTO.OrderDTO.Commands
         [Range(1, int.MaxValue)]
         public int ProductVariantId { get; set; }
 
+        [Range(0, int.MaxValue)]
+        public int OptionalValueId { get; set; }
+
         [Range(1, int.MaxValue)]
         public int Quantity { get; set; }
 

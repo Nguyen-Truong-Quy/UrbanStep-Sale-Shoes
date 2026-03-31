@@ -6,5 +6,5 @@ using System.Threading.Tasks;
 
 namespace UrbanStep.Application.UseCaseDTO.CartDTO.AddToCart_DTO
 {
-    public record AddToCartDto(int ProductVariantId, int Quantity);
+    public record AddToCartDto(int ProductVariantId, int Quantity, int? OptionalValueId = null);
 }

@@ -29,9 +29,13 @@ const variantPricesApi = {
     return axios.get(`${BASE_URL}/${id}/calculate`, { params, ...config });
   },
 
-  // Gọi API: GET /api/variant-prices?variantId=...
-  getAllByVariantId: (variantId) => {
-    return axios.get(BASE_URL, { params: { variantId } });
+  // Gọi API: GET /api/variant-prices?variantId=...&optionalValueId=...
+  getAllByVariantId: (variantId, optionalValueId = null) => {
+    const params = { variantId };
+    if (optionalValueId != null && Number(optionalValueId) > 0) {
+      params.optionalValueId = Number(optionalValueId);
+    }
+    return axios.get(BASE_URL, { params });
   }
 };
 

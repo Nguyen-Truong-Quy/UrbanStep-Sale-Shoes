@@ -12,6 +12,7 @@ namespace UrbanStep.Domain.Entity.EVariant
     {
         public int Id { get; set; }
         public int VariantId { get; set; }
+        public int? OptionalValueId { get; set; }
         public string Currency { get; set; }
         public decimal Price { get; set; }
         public decimal DiscountPrice { get; set; }
@@ -22,6 +23,7 @@ namespace UrbanStep.Domain.Entity.EVariant
         public ProductVariant Variant { get; set; }
         public static VariantPrice Create(
          int VariantId,
+         int? OptionalValueId,
          string Currency,
          decimal Price,
          decimal DiscountPrice,
@@ -32,6 +34,7 @@ namespace UrbanStep.Domain.Entity.EVariant
             return new VariantPrice()
             {
                 VariantId = VariantId,
+                OptionalValueId = OptionalValueId,
                 Currency = Currency,
                 Price = Price,
                 DiscountPrice = DiscountPrice,

@@ -26,10 +26,13 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
         {
             // 1. Validate Input
             VariantPriceValidator.Validate(input.Price, input.DiscountPrice, input.ValidFrom, input.ValidTo);
+            if (input.OptionalValueId.HasValue && input.OptionalValueId.Value <= 0)
+                throw new ArgumentException("OptionalValueId không hợp lệ.");
 
             // 2. Tìm bản ghi cũ theo ID của Bảng Giá (VariantPriceId)
             var entity = await _repo.GetByIdAsync(input.Id, ct);
             if (entity is null) throw new KeyNotFoundException($"Không tìm thấy cấu hình giá id={input.Id}");
+            var targetOptionalValueId = input.OptionalValueId;
 
             // 3. Kiểm tra trùng lặp nếu có thay đổi ngày tháng
             if (entity.ValidFrom != input.ValidFrom || entity.ValidTo != input.ValidTo)
@@ -40,6 +43,7 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
                 bool isOverlapping = await _repo.AnyAsync(p =>
                     p.Id != input.Id && // QUAN TRỌNG: Trừ chính bản ghi đang sửa ra
                     p.VariantId == entity.VariantId && // Cùng sản phẩm
+                    p.OptionalValueId == targetOptionalValueId &&
                     p.Status == PriceStatus.Active && // Chỉ so với giá đang Active
                     p.ValidFrom < toCheck &&
                     p.ValidTo > fromCheck
@@ -53,6 +57,7 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
             entity.Price = input.Price;
             entity.DiscountPrice = input.DiscountPrice;
             entity.Currency = input.Currency;
+            entity.OptionalValueId = targetOptionalValueId;
             entity.ValidFrom = input.ValidFrom;
             entity.ValidTo = input.ValidTo;
             entity.Status = input.Status;

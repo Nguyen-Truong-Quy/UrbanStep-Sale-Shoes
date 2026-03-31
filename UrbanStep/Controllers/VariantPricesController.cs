@@ -115,9 +115,10 @@ namespace UrbanStep.API.Controllers
         public async Task<IActionResult> GetAllByVariantId(
           [FromServices] GetAllPriceByVariantId_UC uc,
           [FromQuery] int variantId, 
+          [FromQuery] int? optionalValueId,
           CancellationToken ct)
         {
-            var result = await uc.HandleAsync(new getAll_VariantPrice_ByVariantId(variantId), ct);
+            var result = await uc.HandleAsync(new getAll_VariantPrice_ByVariantId(variantId, optionalValueId), ct);
             return Ok(result);
         }
     }

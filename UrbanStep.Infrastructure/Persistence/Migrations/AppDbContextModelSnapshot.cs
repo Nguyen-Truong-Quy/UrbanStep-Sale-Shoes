@@ -258,6 +258,9 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("OptionalValueID")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ProductVariantID")
                         .IsRequired()
                         .HasColumnType("int");
@@ -277,12 +280,15 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasIndex("CartID")
                         .HasDatabaseName("IX_CartItem_CartID");
 
+                    b.HasIndex("OptionalValueID")
+                        .HasDatabaseName("IX_CartItem_OptionalValueID");
+
                     b.HasIndex("ProductVariantID")
                         .HasDatabaseName("IX_CartItem_ProductVariantID");
 
-                    b.HasIndex("CartID", "ProductVariantID")
+                    b.HasIndex("CartID", "ProductVariantID", "OptionalValueID")
                         .IsUnique()
-                        .HasDatabaseName("IX_CartItem_CartID_ProductVariantID");
+                        .HasDatabaseName("IX_CartItem_CartID_ProductVariantID_OptionalValueID");
 
                     b.ToTable("CartItem", null, t =>
                         {
@@ -795,6 +801,9 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(18,2)")
                         .HasDefaultValue(0m);
 
+                    b.Property<int?>("OptionalValueId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -814,6 +823,8 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("VariantId");
+
+                    b.HasIndex("VariantId", "OptionalValueId");
 
                     b.HasIndex("VariantId", "Status", "ValidFrom", "ValidTo");
 
@@ -884,6 +895,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Property<int>("ProductVariantID")
                         .HasColumnType("int");
 
+                    b.Property<int>("OptionalValueID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<decimal>("Discount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("decimal(18,2)")
@@ -923,7 +939,7 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
 
-                    b.HasKey("OrderID", "ProductVariantID");
+                    b.HasKey("OrderID", "ProductVariantID", "OptionalValueID");
 
                     b.HasIndex("ProductID");
 
@@ -1022,6 +1038,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("UrbanStep.Domain.Entity.EOptional.OptionalValue", "OptionalValue")
+                        .WithMany()
+                        .HasForeignKey("OptionalValueID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("UrbanStep.Domain.Entity.EProduct.ProductVariant", "ProductVariant")
                         .WithMany()
                         .HasForeignKey("ProductVariantID")
@@ -1029,6 +1050,8 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Cart");
+
+                    b.Navigation("OptionalValue");
 
                     b.Navigation("ProductVariant");
                 });

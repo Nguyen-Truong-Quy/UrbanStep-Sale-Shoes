@@ -155,8 +155,8 @@ const VariantPriceManager = () => {
 
   useEffect(() => {
     if (!hasValidVariant) return;
-    fetchPriceHistory(numericVariantId);
-  }, [fetchPriceHistory, hasValidVariant, numericVariantId]);
+    fetchPriceHistory(numericVariantId, hasOptionValueContext ? optionalValueId : null);
+  }, [fetchPriceHistory, hasValidVariant, hasOptionValueContext, numericVariantId, optionalValueId]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -296,6 +296,7 @@ const VariantPriceManager = () => {
     const apiPayload = {
       ...formData,
       variantId: numericVariantId,
+      optionalValueId: hasOptionValueContext ? optionalValueId : null,
       validFrom: toIsoOrNull(finalValidFrom),
       validTo: toIsoOrNull(finalValidTo),
     };
@@ -787,7 +788,13 @@ const VariantPriceManager = () => {
                             <IconButton
                               size="small"
                               color="error"
-                              onClick={() => deletePrice(row.id, numericVariantId)}
+                              onClick={() =>
+                                deletePrice(
+                                  row.id,
+                                  numericVariantId,
+                                  hasOptionValueContext ? optionalValueId : null
+                                )
+                              }
                               title="Xoa cau hinh nay"
                             >
                               <DeleteIcon fontSize="small" />

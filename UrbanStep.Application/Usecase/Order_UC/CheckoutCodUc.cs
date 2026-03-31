@@ -134,6 +134,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                         0,
                         variant.ProductId,
                         variantId,
+                        item.OptionalValueID ?? 0,
                         item.Quantity,
                         item.UnitPrice,
                         0m,

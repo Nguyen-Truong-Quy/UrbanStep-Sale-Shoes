@@ -34,10 +34,10 @@ const useVariantPrices = () => {
     return res.data || res;
   }, []);
 
-  const fetchPriceHistory = useCallback(async (variantId) => {
+  const fetchPriceHistory = useCallback(async (variantId, optionalValueId = null) => {
     setLoading(true);
     try {
-      const res = await variantPricesApi.getAllByVariantId(variantId);
+      const res = await variantPricesApi.getAllByVariantId(variantId, optionalValueId);
       setPriceHistory(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
       console.error("Loi tai lich su gia:", error);
@@ -52,7 +52,7 @@ const useVariantPrices = () => {
       const res = await variantPricesApi.create(payload);
       notify.success("Thiet lap gia thanh cong!");
       if (payload.variantId) {
-        await fetchPriceHistory(payload.variantId);
+        await fetchPriceHistory(payload.variantId, payload.optionalValueId ?? null);
       }
       return { success: true, data: res.data || res };
     } catch (error) {
@@ -79,14 +79,14 @@ const useVariantPrices = () => {
     }
   };
 
-  const deletePrice = async (id, variantId) => {
+  const deletePrice = async (id, variantId, optionalValueId = null) => {
     if (!window.confirm("Ban co chac muon xoa cau hinh gia nay?")) return;
 
     setLoading(true);
     try {
       await variantPricesApi.delete(id);
       notify.success("Da xoa gia!");
-      await fetchPriceHistory(variantId);
+      await fetchPriceHistory(variantId, optionalValueId);
       return { success: true };
     } catch (error) {
       const msg = error.response?.data?.message || "Xoa that bai";

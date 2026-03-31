@@ -13,9 +13,13 @@ export const cartApi = {
     },
 
     // 1. Thêm vào giỏ (AddToCart_UC)
-    addToCart: (productVariantId, quantity, accessToken) => {
+    addToCart: (productVariantId, quantity, accessToken, optionalValueId = null) => {
         // Body gửi lên khớp với AddToCartDto
-        return axios.post(`/cart/AddToCart`, { productVariantId, quantity }, authConfig(accessToken));
+        const payload = { productVariantId, quantity };
+        if (optionalValueId != null && Number(optionalValueId) > 0) {
+            payload.optionalValueId = Number(optionalValueId);
+        }
+        return axios.post(`/cart/AddToCart`, payload, authConfig(accessToken));
     },
 
     // 2. Cập nhật số lượng (UpdateCartItemQuantityUC)
@@ -36,3 +40,4 @@ export const cartApi = {
         return axios.delete(`/cart/DeleteItemCart/${itemId}`, authConfig(accessToken));
     }
 };
+

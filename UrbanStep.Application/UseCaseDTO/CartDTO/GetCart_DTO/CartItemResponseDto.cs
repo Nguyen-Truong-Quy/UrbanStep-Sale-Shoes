@@ -10,6 +10,7 @@ namespace UrbanStep.Application.UseCaseDTO.CartDTO.GetCart_DTO
     {
         public int Id { get; set; } // ID của CartItem
         public int? ProductVariantId { get; set; }
+        public int? OptionalValueId { get; set; }
         public string Name { get; set; }
         public string OptionSummary { get; set; }
         public string ImageUrl { get; set; }

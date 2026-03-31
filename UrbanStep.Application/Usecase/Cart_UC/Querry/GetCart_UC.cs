@@ -51,6 +51,7 @@ namespace UrbanStep.Application.Usecase.Cart_UC.GetCart_UC
                 {
                     Id = i.ID,
                     ProductVariantId = i.ProductVariantID,
+                    OptionalValueId = i.OptionalValueID,
                     Name = i.Name,
                     OptionSummary = i.OptionSummary,
                     ImageUrl = i.ImageUrl,

@@ -29,6 +29,8 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
             VariantPriceValidator.Validate(input.Price, input.DiscountPrice, input.ValidFrom, input.ValidTo);
 
             if (input.VariantId <= 0) throw new ArgumentException("VariantId không hợp lệ.");
+            if (input.OptionalValueId.HasValue && input.OptionalValueId.Value <= 0)
+                throw new ArgumentException("OptionalValueId không hợp lệ.");
             if (string.IsNullOrWhiteSpace(input.Currency)) throw new ArgumentException("Đơn vị tiền tệ là bắt buộc.");
 
             // 2. Auto-fill: Tự động tính ngày nếu để trống
@@ -50,6 +52,7 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
             // Kiểm tra xem có giá nào ĐANG CHẠY (Status=1) mà thời gian bị đè lên không
             bool isOverlapping = await _priceRepo.AnyAsync(p =>
                 p.VariantId == input.VariantId &&
+                p.OptionalValueId == input.OptionalValueId &&
                 p.Currency == currency &&
                 p.Status == PriceStatus.Active && // Giả sử 1 là Active. Nếu dùng Enum: (int)PriceStatus.Active
                 p.ValidFrom < finalTo && // Logic Overlap: Start cũ < End mới
@@ -65,6 +68,7 @@ namespace UrbanStep.Application.Usecase.VariantPrice_UC
             // 4. Lưu xuống Database
             var entity = VariantPrice.Create(
                 input.VariantId,
+                input.OptionalValueId,
                 currency,
                 input.Price,
                 input.DiscountPrice,

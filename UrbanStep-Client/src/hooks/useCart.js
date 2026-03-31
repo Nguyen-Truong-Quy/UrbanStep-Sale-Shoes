@@ -30,6 +30,11 @@ const getNumber = (value, fallback = 0) => {
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
+const getOptionalValueId = (item) => {
+  const parsed = getNumber(item?.optionalValueId ?? item?.OptionalValueId, 0);
+  return parsed > 0 ? parsed : null;
+};
+
 const enrichCartItemsImage = async (items) => {
   const safeItems = Array.isArray(items) ? items : [];
   const variantMetaCache = new Map();
@@ -140,6 +145,7 @@ const enrichCartItemsImage = async (items) => {
 
       return {
         ...item,
+        optionalValueId: getOptionalValueId(item),
         availableStock,
         imageUrl: imageUrl || IMAGE_PLACEHOLDER
       };
@@ -257,10 +263,10 @@ const useCart = () => {
     }
   };
 
-  const addToCart = async (productVariantId, quantity = 1) => {
+  const addToCart = async (productVariantId, quantity = 1, optionalValueId = null) => {
     try {
       const accessToken = await getAccessToken();
-      await cartApi.addToCart(productVariantId, quantity, accessToken);
+      await cartApi.addToCart(productVariantId, quantity, accessToken, optionalValueId);
       fetchCart();
       return { success: true };
     } catch (err) {

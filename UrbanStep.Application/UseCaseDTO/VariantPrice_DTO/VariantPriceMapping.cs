@@ -8,6 +8,7 @@ namespace UrbanStep.Application.UseCaseDTO.VariantPrice_DTO
         {
             return VariantPrice.Create(
                  input.VariantId,
+                 input.OptionalValueId,
                  input.Currency,
                  input.Price,
                  input.DiscountPrice,
@@ -21,6 +22,7 @@ namespace UrbanStep.Application.UseCaseDTO.VariantPrice_DTO
             return new VariantPriceOutputDTO(
                  input.Id,
                  input.VariantId,
+                 input.OptionalValueId,
                  input.Currency,
                  input.Price,
                  input.DiscountPrice,

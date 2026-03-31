@@ -458,6 +458,17 @@ export default function useProductDetailLogic() {
 
   const addToCart = async () => {
     if (!canBuy || !activeVariant || !product) return false;
+    const selectedColorOptionValueId = getNumber(
+      selectedByGroup?.[1] ?? selectedByGroup?.["1"],
+      0
+    );
+    const selectedOptionalValueId = selectedColorOptionValueId > 0
+      ? selectedColorOptionValueId
+      : (
+          Object.values(selectedByGroup || {})
+            .map((id) => getNumber(id, 0))
+            .find((id) => id > 0) || null
+        );
 
     const redirectLogin = () => {
       navigate('/login', {
@@ -483,7 +494,12 @@ export default function useProductDetailLogic() {
         return false;
       }
 
-      await cartApi.addToCart(getVariantId(activeVariant), quantity, accessToken);
+      await cartApi.addToCart(
+        getVariantId(activeVariant),
+        quantity,
+        accessToken,
+        selectedOptionalValueId
+      );
       setNotice('Da them san pham vao gio hang.');
       return true;
     } catch (error) {
@@ -499,7 +515,12 @@ export default function useProductDetailLogic() {
             return false;
           }
 
-          await cartApi.addToCart(getVariantId(activeVariant), quantity, refreshedToken);
+          await cartApi.addToCart(
+            getVariantId(activeVariant),
+            quantity,
+            refreshedToken,
+            selectedOptionalValueId
+          );
           setNotice('Da them san pham vao gio hang.');
           return true;
         } catch (retryError) {

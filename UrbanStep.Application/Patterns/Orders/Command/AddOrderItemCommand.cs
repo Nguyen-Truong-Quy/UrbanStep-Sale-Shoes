@@ -10,6 +10,7 @@ namespace UrbanStep.Application.Patterns.Orders.Command
             int orderId,
             long? productId,
             int productVariantId,
+            int optionalValueId,
             int quantity,
             decimal unitPrice,
             decimal discount,
@@ -25,6 +26,7 @@ namespace UrbanStep.Application.Patterns.Orders.Command
             OrderId = orderId;
             ProductId = productId;
             ProductVariantId = productVariantId;
+            OptionalValueId = optionalValueId;
             Quantity = quantity;
             UnitPrice = unitPrice;
             Discount = discount;
@@ -37,6 +39,7 @@ namespace UrbanStep.Application.Patterns.Orders.Command
         public int OrderId { get; }
         public long? ProductId { get; }
         public int ProductVariantId { get; }
+        public int OptionalValueId { get; }
         public int Quantity { get; }
         public decimal UnitPrice { get; }
         public decimal Discount { get; }
@@ -61,13 +64,16 @@ namespace UrbanStep.Application.Patterns.Orders.Command
                 throw new InvalidOperationException("Order is inactive, cannot execute command.");
             }
 
-            var existing = order.Details.FirstOrDefault(d => d.ProductVariantID == ProductVariantId);
+            var existing = order.Details.FirstOrDefault(d =>
+                d.ProductVariantID == ProductVariantId &&
+                d.OptionalValueID == OptionalValueId);
             if (existing is null)
             {
                 var detail = OrderDetail.Create(
                     orderId: order.OrderID,
                     productId: ProductId,
                     productVariantId: ProductVariantId,
+                    optionalValueId: OptionalValueId,
                     quantity: Quantity,
                     unitPrice: UnitPrice,
                     discount: Discount,
@@ -106,12 +112,14 @@ namespace UrbanStep.Application.Patterns.Orders.Command
 
             if (_createdNewItem)
             {
-                order.RemoveItem(ProductVariantId);
+                order.RemoveItem(ProductVariantId, OptionalValueId);
             }
             else
             {
-                var existing = order.Details.FirstOrDefault(d => d.ProductVariantID == ProductVariantId)
-                    ?? throw new KeyNotFoundException($"Order item with variant '{ProductVariantId}' not found.");
+                var existing = order.Details.FirstOrDefault(d =>
+                    d.ProductVariantID == ProductVariantId &&
+                    d.OptionalValueID == OptionalValueId)
+                    ?? throw new KeyNotFoundException($"Order item with variant '{ProductVariantId}' and optional value '{OptionalValueId}' not found.");
 
                 existing.SetQuantity(_previousQuantity);
                 order.RecalculateTotalsFromDetails();

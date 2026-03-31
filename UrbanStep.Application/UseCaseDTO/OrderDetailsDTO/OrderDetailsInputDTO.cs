@@ -12,6 +12,7 @@ namespace UrbanStep.Application.UseCaseDTO.OrderDetailsDTO
     {
         public long? ProductID { get; set; }
         public int ProductVariantID { get; set; }
+        public int OptionalValueID { get; set; }
         public int Quantity { get; set; }
 
         public decimal UnitPrice { get; set; }

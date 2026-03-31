@@ -9,6 +9,8 @@ namespace UrbanStep.Domain.Entity.E_Order
         public int OrderID { get; set; }
         public long? ProductID { get; set; }
         public int ProductVariantID { get; set; } // biến thể ( có thể xem là thể loại ) 
+        // 0 means no specific optional value selected.
+        public int OptionalValueID { get; set; }
         public int Quantity { get; set; }
 
         //giá gốc
@@ -33,6 +35,7 @@ namespace UrbanStep.Domain.Entity.E_Order
               int orderId,
               long? productId,
               int productVariantId,
+              int optionalValueId,
               int quantity,
               decimal unitPrice,
               decimal discount,
@@ -50,6 +53,7 @@ namespace UrbanStep.Domain.Entity.E_Order
                 OrderID = orderId,
                 ProductID = productId,
                 ProductVariantID = productVariantId,
+                OptionalValueID = optionalValueId,
                 Quantity = quantity,
                 UnitPrice = unitPrice,
                 Discount = discount,

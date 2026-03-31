@@ -135,6 +135,7 @@ namespace UrbanStep.Controllers
                 orderId: id,
                 productId: body.ProductId,
                 productVariantId: body.ProductVariantId,
+                optionalValueId: body.OptionalValueId,
                 quantity: body.Quantity,
                 unitPrice: body.UnitPrice,
                 discount: body.Discount,
