@@ -7,6 +7,11 @@
         int Status,
         long AccessoriesID,
         long ProviderID,
+        bool IsVisibleOnHome,
+        bool IsHot,
+        bool IsBestSeller,
+        int SoldQuantity,
+        int TotalStock,
         string RowVersionBase64,
         DateTime CreatedAt
     );

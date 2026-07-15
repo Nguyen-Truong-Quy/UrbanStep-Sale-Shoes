@@ -10,7 +10,9 @@ using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.EPayment;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.E_Order;
+using UrbanStep.Domain.Entity.EVoucher;
 using Microsoft.AspNetCore.Http;
+using UrbanStep.Application.Usecase.Voucher_UC;
 
 namespace UrbanStep.Application.Usecase.Order_UC
 {
@@ -22,9 +24,12 @@ namespace UrbanStep.Application.Usecase.Order_UC
         private readonly IRepository<PaymentMethod, int> _paymentMethodRepo;
         private readonly IRepository<ProductVariant, int> _productVariantRepo;
         private readonly IRepository<Order, int> _orderRepo;
+        private readonly IRepository<CustomerVoucher, int> _customerVoucherRepo;
+        private readonly IRepository<VoucherCampaign, int> _voucherCampaignRepo;
         private readonly IPaymentGatewayFactory _paymentGatewayFactory;
         private readonly ICurrentUser _currentUser;
         private readonly IUnitOfWorkApplication _uow;
+        private readonly VoucherPolicy _voucherPolicy;
 
         public CheckoutCodUc(
             IRepository<Cart, int> cartRepo,
@@ -33,9 +38,12 @@ namespace UrbanStep.Application.Usecase.Order_UC
             IRepository<PaymentMethod, int> paymentMethodRepo,
             IRepository<ProductVariant, int> productVariantRepo,
             IRepository<Order, int> orderRepo,
+            IRepository<CustomerVoucher, int> customerVoucherRepo,
+            IRepository<VoucherCampaign, int> voucherCampaignRepo,
             IPaymentGatewayFactory paymentGatewayFactory,
             ICurrentUser currentUser,
-            IUnitOfWorkApplication uow)
+            IUnitOfWorkApplication uow,
+            VoucherPolicy voucherPolicy)
         {
             _cartRepo = cartRepo;
             _cartItemRepo = cartItemRepo;
@@ -43,14 +51,18 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _paymentMethodRepo = paymentMethodRepo;
             _productVariantRepo = productVariantRepo;
             _orderRepo = orderRepo;
+            _customerVoucherRepo = customerVoucherRepo;
+            _voucherCampaignRepo = voucherCampaignRepo;
             _paymentGatewayFactory = paymentGatewayFactory;
             _currentUser = currentUser;
             _uow = uow;
+            _voucherPolicy = voucherPolicy;
         }
 
         public async Task<CheckoutCodResultDTO> ExecuteAsync(
             string? orderNote,
             string? paymentCode,
+            int? customerVoucherId,
             HttpContext httpContext,
             CancellationToken ct = default)
         {
@@ -112,8 +124,24 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 }
 
                 var subtotal = selectedItems.Sum(i => i.UnitPrice * i.Quantity);
-                const decimal discountTotal = 0m;
+                decimal discountTotal = 0m;
                 const decimal shippingFee = 0m;
+                CustomerVoucher? selectedVoucher = null;
+                VoucherCampaign? selectedCampaign = null;
+
+                if (customerVoucherId.HasValue)
+                {
+                    selectedVoucher = await _customerVoucherRepo.Query(asNoTracking: false)
+                        .FirstOrDefaultAsync(x => x.CustomerVoucherId == customerVoucherId.Value, ct)
+                        ?? throw new KeyNotFoundException($"Khong tim thay voucher cua khach hang '{customerVoucherId.Value}'.");
+
+                    selectedCampaign = await _voucherCampaignRepo.Query(asNoTracking: true)
+                        .FirstOrDefaultAsync(x => x.VoucherCampaignId == selectedVoucher.VoucherCampaignId, ct)
+                        ?? throw new KeyNotFoundException($"Khong tim thay voucher campaign '{selectedVoucher.VoucherCampaignId}'.");
+
+                    _voucherPolicy.EnsureVoucherCanApply(selectedVoucher, selectedCampaign, customer.CustomerID, subtotal, DateTime.UtcNow);
+                    discountTotal = _voucherPolicy.CalculateDiscount(selectedCampaign, subtotal);
+                }
 
                 var order = Order.Create(
                     DateTime.UtcNow,
@@ -124,6 +152,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                     subtotal,
                     discountTotal,
                     shippingFee);
+                order.CustomerVoucherId = selectedVoucher?.CustomerVoucherId;
 
                 foreach (var item in selectedItems)
                 {
@@ -168,6 +197,13 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 }
 
                 await _orderRepo.AddAsync(order, ct);
+
+                if (selectedVoucher is not null)
+                {
+                    selectedVoucher.Status = CustomerVoucherStatus.Used;
+                    selectedVoucher.UsedAtUtc = DateTime.UtcNow;
+                    _customerVoucherRepo.Update(selectedVoucher);
+                }
 
                 foreach (var item in selectedItems)
                 {

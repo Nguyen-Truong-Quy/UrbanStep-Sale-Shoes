@@ -98,6 +98,8 @@ export default function ProductManagement() {
     status: PRODUCT_STATUS.ACTIVE,
     accessoriesID: "",
     providerID: "",
+    isVisibleOnHome: true,
+    isHot: false,
     productID: null,
     rowVersionBase64: "",
   };
@@ -214,6 +216,8 @@ export default function ProductManagement() {
       status: normalizeStatus(product.status ?? PRODUCT_STATUS.ACTIVE),
       accessoriesID: String(getCategoryId(product) ?? ""),
       providerID: String(getProviderId(product) ?? ""),
+      isVisibleOnHome: Boolean(product.isVisibleOnHome ?? product.IsVisibleOnHome ?? true),
+      isHot: Boolean(product.isHot ?? product.IsHot ?? false),
       productID: getProductId(product),
       rowVersionBase64: getRowVersion(product) || "",
     });
@@ -273,6 +277,7 @@ export default function ProductManagement() {
 
     const payload = {
       ...formData,
+      isBestSeller: false,
       accessoriesID,
       providerID,
       status: normalizeStatus(formData.status),
@@ -362,6 +367,7 @@ export default function ProductManagement() {
                   const productId = getProductId(raw);
                   const isOpen = expandedRow === productId;
                   const imageUrl = getProductImageUrl(raw);
+                  const totalStock = Math.max(0, toNumber(raw.totalStock ?? raw.TotalStock, 0));
 
                   return (
                     <React.Fragment key={String(productId ?? `tmp-${index}`)}>
@@ -404,6 +410,17 @@ export default function ProductManagement() {
                               <div className="mt-1 line-clamp-1 text-xs text-slate-500">
                                 {raw.shortDescription || "Chưa có mô tả"}
                               </div>
+                              {totalStock <= 0 && (
+                                <div className="mt-2">
+                                  <Chip
+                                    label="Hết hàng - không hiển thị ngoài trang chủ"
+                                    color="default"
+                                    size="small"
+                                    variant="outlined"
+                                    sx={{ fontWeight: 700 }}
+                                  />
+                                </div>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -479,6 +496,46 @@ export default function ProductManagement() {
                                         </p>
                                         <p className="text-sm font-semibold text-slate-900">{getProviderName(getProviderId(raw))}</p>
                                       </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2">
+                                      <Chip
+                                        label={Boolean(raw.isVisibleOnHome ?? raw.IsVisibleOnHome ?? true) ? "Hiện trang chủ" : "Ẩn khỏi trang chủ"}
+                                        color={Boolean(raw.isVisibleOnHome ?? raw.IsVisibleOnHome ?? true) ? "primary" : "default"}
+                                        size="small"
+                                        variant={Boolean(raw.isVisibleOnHome ?? raw.IsVisibleOnHome ?? true) ? "filled" : "outlined"}
+                                        sx={{ fontWeight: 700 }}
+                                      />
+                                      <Chip
+                                        label={Boolean(raw.isHot ?? raw.IsHot ?? false) ? "Hàng hot" : "Không hot"}
+                                        color={Boolean(raw.isHot ?? raw.IsHot ?? false) ? "error" : "default"}
+                                        size="small"
+                                        variant={Boolean(raw.isHot ?? raw.IsHot ?? false) ? "filled" : "outlined"}
+                                        sx={{ fontWeight: 700 }}
+                                      />
+                                      <Chip
+                                        label={`Đã bán ${Math.max(0, toNumber(raw.soldQuantity ?? raw.SoldQuantity, 0))}`}
+                                        color="warning"
+                                        size="small"
+                                        variant="outlined"
+                                        sx={{ fontWeight: 700 }}
+                                      />
+                                      <Chip
+                                        label={`Tồn kho ${totalStock}`}
+                                        color={totalStock > 0 ? "success" : "default"}
+                                        size="small"
+                                        variant={totalStock > 0 ? "filled" : "outlined"}
+                                        sx={{ fontWeight: 700 }}
+                                      />
+                                      {totalStock <= 0 && (
+                                        <Chip
+                                          label="Hết hàng - không hiển thị ngoài trang chủ"
+                                          color="default"
+                                          size="small"
+                                          variant="outlined"
+                                          sx={{ fontWeight: 700 }}
+                                        />
+                                      )}
                                     </div>
 
                                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -650,6 +707,26 @@ export default function ProductManagement() {
                     onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
                     placeholder="Ví dụ: Giày chạy bộ, đế êm, thoáng khí..."
                   />
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="mb-3 text-sm font-semibold text-slate-800">Hiển thị ngoài trang chủ</p>
+                  <label className="flex items-start gap-3 py-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={formData.isVisibleOnHome}
+                      onChange={(e) => setFormData({ ...formData, isVisibleOnHome: e.target.checked })}
+                    />
+                    <span>Cho phép hiển thị sản phẩm ở các khu vực trang chủ</span>
+                  </label>
+                  <label className="flex items-start gap-3 py-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={formData.isHot}
+                      onChange={(e) => setFormData({ ...formData, isHot: e.target.checked })}
+                    />
+                    <span>Đánh dấu là hàng hot</span>
+                  </label>
                 </div>
 
                 <div className="flex justify-end gap-3 border-t pt-4">

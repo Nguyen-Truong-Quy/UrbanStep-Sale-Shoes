@@ -1,0 +1,43 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using UrbanStep.Application.Common.User;
+using UrbanStep.Application.Interface.Common;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.Auth;
+using UrbanStep.Application.Usecase.Account_UC.Helpers;
+using UrbanStep.Domain.Entity.EAccount;
+
+namespace UrbanStep.Application.Usecase.Account_UC.Auth
+{
+    public sealed class SetPassword_UC
+    {
+        private readonly IRepository<Account, int> _repo;
+        private readonly ICurrentUser _currentUser;
+        private readonly IPasswordHasher<Account> _passwordHasher;
+
+        public SetPassword_UC(
+            IRepository<Account, int> repo,
+            ICurrentUser currentUser,
+            IPasswordHasher<Account> passwordHasher)
+        {
+            _repo = repo;
+            _currentUser = currentUser;
+            _passwordHasher = passwordHasher;
+        }
+
+        public async Task HandleAsync(SetPasswordRequestDTO input, CancellationToken ct = default)
+        {
+            AccountAuthHelper.ValidatePassword(input.NewPassword, nameof(input.NewPassword));
+
+            var account = await _repo.Query(asNoTracking: false)
+                .FirstOrDefaultAsync(x => x.IDAccount == _currentUser.UserId, ct)
+                ?? throw new KeyNotFoundException("Khong tim thay tai khoan.");
+
+            if (!string.IsNullOrWhiteSpace(account.PasswordHash))
+                throw new InvalidOperationException("Tai khoan nay da co mat khau local.");
+
+            account.PasswordHash = _passwordHasher.HashPassword(account, input.NewPassword);
+            _repo.Update(account);
+            await _repo.SaveChangesAsync(ct);
+        }
+    }
+}

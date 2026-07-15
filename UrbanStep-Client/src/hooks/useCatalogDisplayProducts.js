@@ -37,6 +37,10 @@ const getProductProviderId = (row) =>
   getNumber(row?.providerID ?? row?.ProviderID ?? row?.providerId ?? row?.idProvider, 0);
 const getProductCreatedAt = (row) =>
   row?.createdAt ?? row?.CreatedAt ?? row?.createAt ?? row?.CreateAt ?? null;
+const getProductHomeVisibility = (row) => Boolean(row?.isVisibleOnHome ?? row?.IsVisibleOnHome ?? true);
+const getProductIsHot = (row) => Boolean(row?.isHot ?? row?.IsHot ?? false);
+const getProductSoldQuantity = (row) => getNumber(row?.soldQuantity ?? row?.SoldQuantity, 0);
+const getVariantQuantity = (row) => Math.max(0, getNumber(row?.quantity ?? row?.Quantity, 0));
 const getVariantOptionValueId = (row) =>
   getNumber(row?.optionalValueId ?? row?.OptionalValueId ?? row?.optionValueId ?? row?.id, 0);
 const getImageOptionalValueId = (row) =>
@@ -192,12 +196,12 @@ export default function useCatalogDisplayProducts(products) {
               const variantRows = unwrapRows(variantRes?.data);
               let activeVariants = variantRows
                 .filter((row) => getVariantStatus(row) === VARIANT_STATUS.ACTIVE)
-                .sort((a, b) => getVariantId(b) - getVariantId(a));
+                .sort((a, b) => getVariantQuantity(b) - getVariantQuantity(a) || getVariantId(b) - getVariantId(a));
               if (activeVariants.length === 0) {
                 // Compatibility fallback for legacy data where status is inverted.
                 activeVariants = variantRows
                   .filter((row) => getVariantStatus(row) === VARIANT_STATUS.INACTIVE)
-                  .sort((a, b) => getVariantId(b) - getVariantId(a));
+                  .sort((a, b) => getVariantQuantity(b) - getVariantQuantity(a) || getVariantId(b) - getVariantId(a));
                 if (activeVariants.length > 0) legacyVariantFallbackCount += 1;
               }
               if (activeVariants.length === 0) {
@@ -215,6 +219,7 @@ export default function useCatalogDisplayProducts(products) {
               let selectedVariantId = 0;
               let selectedPrice = null;
               let selectedActivePrice = null;
+              let selectedVariantStock = -1;
 
               for (const variant of activeVariants) {
                 const candidateVariantId = getVariantId(variant);
@@ -226,16 +231,15 @@ export default function useCatalogDisplayProducts(products) {
                 const candidatePrice = candidateActivePrice || getLatestPrice(candidatePrices);
                 if (!candidatePrice) continue;
 
-                if (!selectedPrice) {
+                const candidateStock = getVariantQuantity(variant);
+                const currentScore = (selectedActivePrice ? 2 : 0) + (selectedVariantStock > 0 ? 4 : 0);
+                const candidateScore = (candidateActivePrice ? 2 : 0) + (candidateStock > 0 ? 4 : 0);
+
+                if (!selectedPrice || candidateScore > currentScore) {
                   selectedVariantId = candidateVariantId;
                   selectedPrice = candidatePrice;
                   selectedActivePrice = candidateActivePrice;
-                }
-                if (candidateActivePrice) {
-                  selectedVariantId = candidateVariantId;
-                  selectedPrice = candidatePrice;
-                  selectedActivePrice = candidateActivePrice;
-                  break;
+                  selectedVariantStock = candidateStock;
                 }
               }
 
@@ -356,12 +360,22 @@ export default function useCatalogDisplayProducts(products) {
                   ? rawDescription
                   : "Sản phẩm chưa có mô tả.";
               const displayPrice = salePrice > 0 ? salePrice : originalPrice;
+              const selectedVariant = activeVariants.find((row) => getVariantId(row) === selectedVariantId) || null;
+              const availableStock = activeVariants.reduce((sum, row) => sum + getVariantQuantity(row), 0);
+              const isSaleable = getProductHomeVisibility(product) && availableStock > 0;
               const baseItem = {
                 id: productId,
                 variantId: selectedVariantId,
                 categoryId: getProductCategoryId(product),
                 providerId: getProductProviderId(product),
                 createdAt: getProductCreatedAt(product),
+                isVisibleOnHome: getProductHomeVisibility(product),
+                isHot: getProductIsHot(product),
+                soldQuantity: getProductSoldQuantity(product),
+                availableStock,
+                selectedVariantStock: getVariantQuantity(selectedVariant),
+                isSaleable,
+                isOutOfStock: availableStock <= 0,
                 productName,
                 description,
                 price: displayPrice,
@@ -408,7 +422,7 @@ export default function useCatalogDisplayProducts(products) {
         );
 
         if (!mounted) return;
-        const finalRows = productRows.flat().filter(Boolean);
+        const finalRows = productRows.flat().filter(Boolean).filter((row) => Boolean(row?.isSaleable));
         if (CATALOG_DEBUG) {
           console.log("[CATALOG_DISPLAY] done", {
             inputProducts: products.length,

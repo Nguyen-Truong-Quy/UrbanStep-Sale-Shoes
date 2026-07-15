@@ -86,6 +86,31 @@ const useAccounts = () => {
         }
     };
 
+    const getAccountDetail = async (id) => {
+        const response = await accountApi.getDetail(id, auth.accessToken);
+        return response.data;
+    };
+
+    const createAccount = async (payload) => {
+        try {
+            await accountApi.create(payload, auth.accessToken);
+            await fetchAccounts();
+            return { success: true };
+        } catch (err) {
+            return { success: false, message: err.response?.data?.message || "Loi khi tao tai khoan." };
+        }
+    };
+
+    const updateAccount = async (id, payload) => {
+        try {
+            await accountApi.update(id, payload, auth.accessToken);
+            await fetchAccounts();
+            return { success: true };
+        } catch (err) {
+            return { success: false, message: err.response?.data?.message || "Loi khi cap nhat tai khoan." };
+        }
+    };
+
     return {
         accounts: filteredAccounts,
         isLoading,
@@ -95,7 +120,11 @@ const useAccounts = () => {
         selectedRole,
         setSelectedRole,
         lockAccount,
-        unlockAccount
+        unlockAccount,
+        getAccountDetail,
+        createAccount,
+        updateAccount,
+        refreshAccounts: fetchAccounts
     };
 };
 

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Header from '../../../components/home/header';
 import useMyOrders from '../../../hooks/useMyOrders';
 import { useAuth } from '../../../Context/AuthProvider';
+import { useNavigate } from 'react-router-dom';
 
 const API_HOST = 'http://localhost:5000';
 const IMAGE_PLACEHOLDER = 'https://via.placeholder.com/120x120?text=No+Image';
@@ -12,7 +13,8 @@ const STATUS_CONFIG = {
   2: { label: 'Đang đóng gói', color: 'bg-blue-100 text-blue-700' },
   3: { label: 'Đang giao', color: 'bg-purple-100 text-purple-700' },
   4: { label: 'Đã giao thành công', color: 'bg-green-100 text-green-700' },
-  5: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' }
+  5: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' },
+  6: { label: 'Giao thất bại', color: 'bg-orange-100 text-orange-700' }
 };
 
 const RANK_LABEL = {
@@ -54,6 +56,7 @@ const resolveRank = (rankValue) => {
 };
 
 export default function MyOrders() {
+  const navigate = useNavigate();
   const { auth } = useAuth();
   const {
     orders,
@@ -83,6 +86,7 @@ export default function MyOrders() {
   const formatDate = (value) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
   const formatPrice = (value) => `${(Number(value) || 0).toLocaleString('vi-VN')}đ`;
   const memberPoint = Number(loyaltySummary?.memberPoint) || 0;
+  const availablePoint = Number(loyaltySummary?.availablePoint) || 0;
   const rank = resolveRank(loyaltySummary?.rank);
   const nextRank = resolveRank(loyaltySummary?.nextRank);
   const pointsToNextRank = Math.max(0, Number(loyaltySummary?.pointsToNextRank) || 0);
@@ -146,13 +150,23 @@ export default function MyOrders() {
           </div>
         ) : loyaltySummary ? (
           <div className="p-6 mb-6 bg-white border shadow-sm rounded-3xl border-slate-100">
-            <div className="flex flex-wrap items-center gap-3 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-lg font-bold text-slate-800">Member Point</h2>
               <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${RANK_COLOR[rank] || RANK_COLOR.Standard}`}>
                 Rank: {rank}
               </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/my-promotions')}
+                className="px-4 py-2 text-xs font-semibold text-blue-600 border border-blue-200 rounded-full bg-blue-50 hover:bg-blue-100"
+              >
+                Ưu đãi của tôi
+              </button>
             </div>
             <p className="mb-3 text-3xl font-black text-slate-900">{memberPoint.toLocaleString('vi-VN')} điểm</p>
+            <p className="mb-4 text-sm font-semibold text-blue-600">Điểm khả dụng: {availablePoint.toLocaleString('vi-VN')}</p>
             <div className="w-full h-2 mb-2 overflow-hidden rounded-full bg-slate-100">
               <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500" style={{ width: `${progressPercent}%` }} />
             </div>

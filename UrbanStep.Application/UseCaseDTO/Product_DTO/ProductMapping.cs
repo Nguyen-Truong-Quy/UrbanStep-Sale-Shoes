@@ -15,7 +15,10 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
                 input.ProviderID,
                 input.ProductName,
                 input.ShortDescription,
-                (ProductStatus)input.Status
+                (ProductStatus)input.Status,
+                input.IsVisibleOnHome,
+                input.IsHot,
+                input.IsBestSeller
             );
         }
         public static ProductOutputDTOcs ToResult(this Product e)
@@ -27,6 +30,11 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
             (int)e.Status,         
             e.AccessoriesID,
             e.ProviderID,
+            e.IsVisibleOnHome,
+            e.IsHot,
+            e.IsBestSeller,
+            e.SoldQuantity,
+            e.ProductVariants?.Sum(v => Math.Max(0, v.Quantity)) ?? 0,
             Convert.ToBase64String(e.RowVersion ?? Array.Empty<byte>()),
             e.CreatedAt
             );
@@ -39,6 +47,9 @@ namespace UrbanStep.Application.UseCaseDTO.Product_DTO
             e.Status = (ProductStatus)dto.Status;
             e.AccessoriesID = dto.AccessoriesID;
             e.ProviderID = dto.ProviderID;
+            e.IsVisibleOnHome = dto.IsVisibleOnHome;
+            e.IsHot = dto.IsHot;
+            e.IsBestSeller = dto.IsBestSeller;
         }
     }
 }

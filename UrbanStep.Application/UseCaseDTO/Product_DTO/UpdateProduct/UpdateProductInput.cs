@@ -7,6 +7,9 @@
             int Status,
             long AccessoriesID,
             long ProviderID,
+            bool IsVisibleOnHome,
+            bool IsHot,
+            bool IsBestSeller,
             string RowVersionBase64   // bắt buộc
      );
 }

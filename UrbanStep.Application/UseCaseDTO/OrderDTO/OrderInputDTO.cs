@@ -9,6 +9,7 @@ namespace UrbanStep.Application.UseCaseDTO.OrderDTO
         public DateTime OrderTime { get; set; }
         public int IDCustomer { get; set; }
         public int? PaymentID { get; set; }
+        public PaymentStatus PaymentStatus { get; set; }
         public string? OrderNote { get; set; }
         public OrderStatus OrderStatus { get; set; }
 

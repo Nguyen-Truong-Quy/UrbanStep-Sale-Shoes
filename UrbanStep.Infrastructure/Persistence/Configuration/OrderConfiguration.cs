@@ -43,6 +43,10 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             e.Property(o => o.OrderStatus)
                 .IsRequired();
 
+            e.Property(o => o.PaymentStatus)
+                .HasDefaultValue(PaymentStatus.ChuaThanhToan)
+                .IsRequired();
+
             // Tiền tệ
             e.Property(o => o.Subtotal)
                 .HasColumnType("decimal(18,2)")
@@ -66,6 +70,12 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                 .HasDefaultValue(true);
 
             e.Property(o => o.OrderNote).HasMaxLength(1000);
+
+            e.HasOne(o => o.CustomerVoucher)
+                .WithMany()
+                .HasForeignKey(o => o.CustomerVoucherId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Order_CustomerVoucher_CustomerVoucherId");
         }
     }
 }

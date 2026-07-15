@@ -8,6 +8,7 @@ using UrbanStep.Application.Patterns.Orders.State.Abstractions;
 using UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.E_Order;
+using UrbanStep.Domain.Entity.EVoucher;
 using Microsoft.EntityFrameworkCore;
 
 namespace UrbanStep.Application.Usecase.Order_UC
@@ -16,6 +17,8 @@ namespace UrbanStep.Application.Usecase.Order_UC
     {
         private readonly IRepository<Order, int> _orderRepo;
         private readonly IRepository<ProductVariant, int> _variantRepo;
+        private readonly IRepository<Product, long> _productRepo;
+        private readonly IRepository<CustomerVoucher, int> _customerVoucherRepo;
         private readonly IReadOnlyCollection<IOrderState> _states;
         private readonly IUnitOfWorkApplication _uow;
         private readonly IAppLogger<CancelOrderUC> _logger;
@@ -24,6 +27,8 @@ namespace UrbanStep.Application.Usecase.Order_UC
         public CancelOrderUC(
             IRepository<Order, int> orderRepo,
             IRepository<ProductVariant, int> variantRepo,
+            IRepository<Product, long> productRepo,
+            IRepository<CustomerVoucher, int> customerVoucherRepo,
             IEnumerable<IOrderState> states,
             IUnitOfWorkApplication uow,
             IAppLogger<CancelOrderUC> logger,
@@ -31,6 +36,8 @@ namespace UrbanStep.Application.Usecase.Order_UC
         {
             _orderRepo = orderRepo;
             _variantRepo = variantRepo;
+            _productRepo = productRepo;
+            _customerVoucherRepo = customerVoucherRepo;
             _states = states.ToArray();
             _uow = uow;
             _logger = logger;
@@ -81,6 +88,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
 
                 ctx.MoveTo(next);
                 order.OrderStatus = next;
+                order.PaymentStatus = PaymentStatus.ChuaThanhToan;
 
                 var stamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
                 var cancelNote = $"[{stamp}] CANCEL. Reason: {req.Reason}";
@@ -117,6 +125,8 @@ namespace UrbanStep.Application.Usecase.Order_UC
                             _variantRepo.Update(variant);
                         }
                     }
+
+                    await RestoreVoucherIfNeededAsync(order, ct);
                 }
 
                 if (oldStatus != next)
@@ -160,6 +170,26 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 _logger.LogError(ex, "Cancel order failed unexpectedly. OrderId={OrderId}", req.OrderID);
                 throw;
             }
+        }
+
+        private async Task RestoreVoucherIfNeededAsync(Order order, CancellationToken ct)
+        {
+            if (!order.CustomerVoucherId.HasValue)
+            {
+                return;
+            }
+
+            var voucher = await _customerVoucherRepo.Query(asNoTracking: false)
+                .FirstOrDefaultAsync(x => x.CustomerVoucherId == order.CustomerVoucherId.Value, ct);
+
+            if (voucher is null || voucher.Status != CustomerVoucherStatus.Used)
+            {
+                return;
+            }
+
+            voucher.Status = CustomerVoucherStatus.Unused;
+            voucher.UsedAtUtc = null;
+            _customerVoucherRepo.Update(voucher);
         }
     }
 }

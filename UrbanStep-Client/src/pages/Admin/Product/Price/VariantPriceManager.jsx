@@ -39,6 +39,11 @@ import notify from "../../../../utils/notify";
 import productVariantsApi from "../../../../api/Product/productVariants";
 import variantPricesApi from "../../../../api/Product/variantPrices";
 import { PRICE_STATUS, VARIANT_STATUS } from "../../../../constrants/status";
+import {
+  resolveVariantPriceWindow,
+  toDateSafe,
+  toDateTimeLocalValue,
+} from "./variantPriceForm";
 
 const RANK_PREVIEW = [
   { value: 0, label: "Standard", color: "text-slate-700", bg: "bg-slate-50 border-slate-200" },
@@ -170,18 +175,6 @@ const VariantPriceManager = () => {
     }
   };
 
-  const toDateSafe = (value) => {
-    if (!value) return null;
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-  };
-
-  const toDateTimeLocalValue = (date) => {
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 16);
-  };
-
   const toIsoOrNull = (value) => {
     const date = toDateSafe(value);
     return date ? date.toISOString() : null;
@@ -210,6 +203,11 @@ const VariantPriceManager = () => {
       }) || null
     );
   };
+
+  const resolvedWindow = useMemo(
+    () => resolveVariantPriceWindow(formData.validFrom, formData.validTo),
+    [formData.validFrom, formData.validTo]
+  );
 
   const formatDateDisplay = (dateString) => {
     if (!dateString) return "Khong gioi han";
@@ -257,22 +255,11 @@ const VariantPriceManager = () => {
       newErrors.discountPrice = "Giam gia khong duoc lon hon gia goc.";
     }
 
-    let finalValidFrom = formData.validFrom;
-    let finalValidTo = formData.validTo;
-
-    const now = new Date();
-    if (!finalValidFrom) {
-      finalValidFrom = toDateTimeLocalValue(now);
-    }
-
-    const startDate = toDateSafe(finalValidFrom);
-    const endDate = toDateSafe(finalValidTo);
-
-    if (!startDate) newErrors.validFrom = "Thoi gian bat dau khong hop le.";
-    if (!endDate) newErrors.validTo = "Thoi gian ket thuc khong hop le.";
-    if (startDate && endDate && startDate >= endDate) {
-      newErrors.timeRange = "Thoi gian ket thuc phai lon hon thoi gian bat dau.";
-    }
+    const { errors: windowErrors, finalValidFrom, finalValidTo } = resolveVariantPriceWindow(
+      formData.validFrom,
+      formData.validTo
+    );
+    Object.assign(newErrors, windowErrors);
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -528,7 +515,7 @@ const VariantPriceManager = () => {
                       value={formData.validFrom}
                       onChange={handleChange}
                       error={!!(errors.validFrom || errors.timeRange)}
-                      helperText={errors.validFrom || errors.timeRange || "Empty -> use current time"}
+                      helperText={errors.validFrom || errors.timeRange || "De trong -> tu dung thoi diem hien tai"}
                     />
 
                     <TextField
@@ -540,7 +527,11 @@ const VariantPriceManager = () => {
                       value={formData.validTo}
                       onChange={handleChange}
                       error={!!(errors.validTo || errors.timeRange)}
-                      helperText={errors.validTo || errors.timeRange || "De trong -> Ap dung vo thoi han"}
+                      helperText={
+                        errors.validTo ||
+                        errors.timeRange ||
+                        "De trong -> tu +6 thang, hoac +1 nam neu bo trong ca hai moc"
+                      }
                     />
                   </div>
 
@@ -643,10 +634,10 @@ const VariantPriceManager = () => {
 
                     <div className="p-4 border-t border-gray-100 text-xs text-gray-500 bg-gray-50">
                       <p className="flex items-center gap-1 mb-1">
-                        <CalendarIcon fontSize="inherit" /> Start: <b>{formatDateDisplay(formData.validFrom || new Date())}</b>
+                        <CalendarIcon fontSize="inherit" /> Start: <b>{formatDateDisplay(resolvedWindow.finalValidFrom)}</b>
                       </p>
                       <p className="flex items-center gap-1">
-                        <CalendarIcon fontSize="inherit" /> End: <b>{formatDateDisplay(formData.validTo)}</b>
+                        <CalendarIcon fontSize="inherit" /> End: <b>{formatDateDisplay(resolvedWindow.finalValidTo)}</b>
                       </p>
                     </div>
                   </CardContent>

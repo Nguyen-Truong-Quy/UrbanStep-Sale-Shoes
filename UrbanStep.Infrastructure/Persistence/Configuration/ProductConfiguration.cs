@@ -28,6 +28,18 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
              .HasConversion<string>()               // lưu “Active/Inactive” cho dễ đọc (hoặc int nếu bạn thích)
              .HasMaxLength(16).IsRequired();
 
+            b.Property(x => x.IsVisibleOnHome)
+             .HasDefaultValue(true);
+
+            b.Property(x => x.IsHot)
+             .HasDefaultValue(false);
+
+            b.Property(x => x.IsBestSeller)
+             .HasDefaultValue(false);
+
+            b.Property(x => x.SoldQuantity)
+             .HasDefaultValue(0);
+
             b.Property(x => x.RowVersion)
              .IsRowVersion();
 

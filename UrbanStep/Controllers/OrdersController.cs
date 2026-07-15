@@ -1,20 +1,16 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using UrbanStep.Application.UseCaseDTO.OrderDTO.Commands;
-using UrbanStep.Application.UseCaseDTO.OrderDTO.CancelOrder;
-using UrbanStep.Application.UseCaseDTO.OrderDTO.CancleOrderBody_DTO;
-using UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod;
-using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
-using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateOrder;
-using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
-using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Patterns.Orders.Command;
+using UrbanStep.Application.Patterns.Orders.Command.Invoker;
 using UrbanStep.Application.Patterns.Orders.Facade;
 using UrbanStep.Application.Patterns.Orders.State.Context;
-using UrbanStep.Domain.Entity.E_Order;
-using UrbanStep.Application.Usecase.Order_UC.CommandPattern;
-using UrbanStep.Application.Patterns.Orders.Command.Invoker;
+using UrbanStep.Application.Usecase.Order_UC;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.CancleOrderBody_DTO;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.CheckoutCod;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.Commands;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.GetAllOrder;
+using UrbanStep.Application.UseCaseDTO.OrderDTO.UpdateStatusOrderBody;
 
 namespace UrbanStep.Controllers
 {
@@ -54,14 +50,14 @@ namespace UrbanStep.Controllers
         {
             try
             {
-                var res = await _checkoutCodUc.ExecuteAsync(body?.OrderNote, body?.PaymentCode, HttpContext, ct);
+                var res = await _checkoutCodUc.ExecuteAsync(body?.OrderNote, body?.PaymentCode, body?.CustomerVoucherId, HttpContext, ct);
                 return Ok(res);
             }
             catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
-            catch (KeyNotFoundException ex)
+            catch (KeyNotFoundException ex) 
             {
                 return NotFound(new { message = ex.Message });
             }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../Context/AuthProvider';
-import { googleLoginApi, facebookLoginAPI } from '../api/Auth/auth';
+import { facebookLoginAPI, forgotPasswordApi, googleLoginApi, localLoginApi, registerLocalApi, resetPasswordApi } from '../api/Auth/auth';
 
 const useLogin = () => {
   const { setAuth } = useAuth();
@@ -85,14 +85,83 @@ const useLogin = () => {
     }
   };
 
+  const loginWithLocal = async (email, password) => {
+    setIsLoading(true);
+    setError('');
+    setLockInfo(null);
+
+    try {
+      const response = await localLoginApi(email, password);
+      handleAuthSuccess(response.data);
+      return { success: true };
+    } catch (err) {
+      handleError(err, 'Dang nhap email that bai');
+      return { success: false, message: err?.response?.data?.message || 'Dang nhap email that bai' };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const requestForgotPassword = async (email) => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const response = await forgotPasswordApi(email);
+      return { success: true, message: response?.data?.message || 'Da gui huong dan dat lai mat khau.' };
+    } catch (err) {
+      const message = err?.response?.data?.message || 'Khong the gui yeu cau quen mat khau.';
+      setError(message);
+      return { success: false, message };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const registerLocal = async (payload) => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const response = await registerLocalApi(payload);
+      return {
+        success: true,
+        message: response?.data?.message || 'Tao tai khoan thanh cong.'
+      };
+    } catch (err) {
+      const message = err?.response?.data?.message || 'Khong the tao tai khoan local.';
+      setError(message);
+      return { success: false, message };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const resetPassword = async (payload) => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const response = await resetPasswordApi(payload);
+      return { success: true, message: response?.data?.message || 'Dat lai mat khau thanh cong.' };
+    } catch (err) {
+      const message = err?.response?.data?.message || 'Khong the dat lai mat khau.';
+      setError(message);
+      return { success: false, message };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const dismissLockInfo = () => {
     setLockInfo(null);
     setError('');
   };
 
   return {
+    loginWithLocal,
     loginWithGoogle,
     loginWithFacebook,
+    registerLocal,
+    requestForgotPassword,
+    resetPassword,
     isLoading,
     error,
     setError,

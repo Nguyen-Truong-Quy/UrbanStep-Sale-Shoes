@@ -15,6 +15,24 @@ const accountApi = {
         });
     },
 
+    getDetail: async (id, accessToken) => {
+        return await axios.get(`/accounts/${id}/detail`, {
+            headers: { Authorization: `Bearer ${accessToken}` }
+        });
+    },
+
+    create: async (payload, accessToken) => {
+        return await axios.post('/accounts', payload, {
+            headers: { Authorization: `Bearer ${accessToken}` }
+        });
+    },
+
+    update: async (id, payload, accessToken) => {
+        return await axios.put(`/accounts/${id}`, payload, {
+            headers: { Authorization: `Bearer ${accessToken}` }
+        });
+    },
+
     // Khóa tài khoản
     // Body: { reason: "string", toUtc: "date" }
     lock: async (id, data, accessToken) => {

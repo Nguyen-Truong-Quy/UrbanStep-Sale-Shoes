@@ -19,6 +19,7 @@ namespace UrbanStep.Application.Usecase.Account_UC.CRUD
             var entities = await _repo.Query(asNoTracking: true)
                 .Include(x => x.Role)
                 .Include(x => x.AccountLogins)
+                .Include(x => x.Customer)
                 .OrderBy(x => x.IDAccount)
                 .ToListAsync(ct);
 

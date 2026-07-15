@@ -9,6 +9,7 @@ using UrbanStep.Application.UseCaseDTO.Account_DTO.GetAccountByRole;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.LockAccountDTO;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.LockAccountDTO.LockAccountRequest;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.LockAccountDTO.UnclockAccountRequest;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.Management;
 
 namespace UrbanStep.Api.Controllers
 {
@@ -37,6 +38,16 @@ namespace UrbanStep.Api.Controllers
             return Ok(result);
         }
 
+        [HttpGet("{id:int}/detail")]
+        public async Task<IActionResult> GetDetail(
+            [FromRoute] int id,
+            [FromServices] GetAccountManagementDetail_UC uc,
+            CancellationToken ct)
+        {
+            var result = await uc.HandleAsync(id, ct);
+            return Ok(result);
+        }
+
         [HttpGet("by-role/{roleId:int}")]
         public async Task<IActionResult> GetByRole(
             [FromRoute] int roleId,
@@ -44,6 +55,27 @@ namespace UrbanStep.Api.Controllers
             CancellationToken ct)
         {
             var result = await uc.HandleAsync(new GetAccountByRoleOutputDTO(roleId), ct);
+            return Ok(result);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateLocal(
+            [FromBody] CreateLocalAccountRequestDTO input,
+            [FromServices] CreateLocalAccount_UC uc,
+            CancellationToken ct)
+        {
+            var result = await uc.HandleAsync(input, ct);
+            return CreatedAtAction(nameof(GetDetail), new { id = result.IDAccount }, result);
+        }
+
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> UpdateManaged(
+            [FromRoute] int id,
+            [FromBody] UpdateManagedAccountRequestDTO input,
+            [FromServices] UpdateManagedAccount_UC uc,
+            CancellationToken ct)
+        {
+            var result = await uc.HandleAsync(id, input, ct);
             return Ok(result);
         }
 

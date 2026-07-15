@@ -52,8 +52,10 @@ export default function HomePage() {
   const [sortBy, setSortBy] = useState(SORT_BY.NEWEST);
   const [allProductsPage, setAllProductsPage] = useState(1);
 
+  const homeVisibleProducts = React.useMemo(() => displayProducts, [displayProducts]);
+
   const sortedProducts = React.useMemo(() => {
-    const rows = [...displayProducts];
+    const rows = [...homeVisibleProducts];
 
     rows.sort((a, b) => {
       if (sortBy === SORT_BY.PRICE_ASC) {
@@ -80,11 +82,29 @@ export default function HomePage() {
     });
 
     return rows;
-  }, [displayProducts, sortBy]);
+  }, [homeVisibleProducts, sortBy]);
 
   const top20NewestProducts = React.useMemo(
-    () => [...displayProducts].sort(compareProductsByNewest).slice(0, TOP_NEWEST_LIMIT),
-    [displayProducts]
+    () => [...homeVisibleProducts].sort(compareProductsByNewest).slice(0, TOP_NEWEST_LIMIT),
+    [homeVisibleProducts]
+  );
+
+  const hotProducts = React.useMemo(
+    () => homeVisibleProducts.filter((product) => Boolean(product?.isHot)).sort(compareProductsByNewest).slice(0, 8),
+    [homeVisibleProducts]
+  );
+
+  const bestSellerProducts = React.useMemo(
+    () =>
+      [...homeVisibleProducts]
+        .filter((product) => getNumber(product?.soldQuantity, 0) > 0)
+        .sort(
+          (a, b) =>
+            getNumber(b?.soldQuantity, 0) - getNumber(a?.soldQuantity, 0) || compareProductsByNewest(a, b)
+        )
+        .slice(0, 8)
+        .map((product) => ({ ...product, isBestSeller: true })),
+    [homeVisibleProducts]
   );
 
   const totalAllProductsPages = React.useMemo(
@@ -173,12 +193,52 @@ export default function HomePage() {
 
             {productsLoading || loading ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white/75 py-16 text-center text-sm font-medium text-slate-500 animate-pulse">Đang tải sản phẩm...</div>
-            ) : displayProducts.length === 0 ? (
+            ) : homeVisibleProducts.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white/75 py-16 text-center text-sm font-medium text-slate-500">
                 Chưa có sản phẩm để hiển thị
               </div>
             ) : (
               <div className="space-y-12">
+                {hotProducts.length > 0 && (
+                  <section className="space-y-4">
+                    <div className="flex items-center justify-between px-1">
+                      <h3 className="text-xl font-bold text-slate-900 md:text-2xl">Hàng hot</h3>
+                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        {hotProducts.length} sản phẩm
+                      </span>
+                    </div>
+
+                    <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {hotProducts.map((product) => (
+                        <HomeProductCard
+                          key={`hot-${product.id}-${product.variantId}-${product.optionValueId ?? 0}`}
+                          product={product}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {bestSellerProducts.length > 0 && (
+                  <section className="space-y-4">
+                    <div className="flex items-center justify-between px-1">
+                      <h3 className="text-xl font-bold text-slate-900 md:text-2xl">Hàng bán chạy</h3>
+                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        {bestSellerProducts.length} sản phẩm
+                      </span>
+                    </div>
+
+                    <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {bestSellerProducts.map((product) => (
+                        <HomeProductCard
+                          key={`best-${product.id}-${product.variantId}-${product.optionValueId ?? 0}`}
+                          product={product}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+
                 <section className="space-y-4">
                   <div className="flex items-center justify-between px-1">
                     <h3 className="text-xl font-bold text-slate-900 md:text-2xl">20 sản phẩm mới nhất</h3>

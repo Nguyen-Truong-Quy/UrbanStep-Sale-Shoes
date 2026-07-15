@@ -4,11 +4,13 @@ using UrbanStep.Domain.Entity.EAccount;
 using UrbanStep.Domain.Entity.ECart;
 using UrbanStep.Domain.Entity.ECategory;
 using UrbanStep.Domain.Entity.ECustomer;
+using UrbanStep.Domain.Entity.EOTP;
 using UrbanStep.Domain.Entity.EOptional;
 using UrbanStep.Domain.Entity.ENotification;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.EProvider;
 using UrbanStep.Domain.Entity.EVariant;
+using UrbanStep.Domain.Entity.EVoucher;
 using UrbanStep.Domain.Entity.Token;
 
 namespace UrbanStep.Infrastructure.Persistence
@@ -26,6 +28,9 @@ namespace UrbanStep.Infrastructure.Persistence
         public DbSet<CartItem> CartItems { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderDetail> OrderDetails { get; set; }
+        public DbSet<VoucherCampaign> VoucherCampaigns { get; set; }
+        public DbSet<CustomerVoucher> CustomerVouchers { get; set; }
+        public DbSet<PointTransaction> PointTransactions { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ProductSubscription> ProductSubscriptions { get; set; }
         public DbSet<ProductVariant> productVariants => Set<ProductVariant>();
@@ -37,6 +42,7 @@ namespace UrbanStep.Infrastructure.Persistence
         public DbSet<Accessories> accessories => Set<Accessories>();
 
         public DbSet<RefreshToken> refreshTokens => Set<RefreshToken>();
+        public DbSet<OtpToken> OtpTokens => Set<OtpToken>();
 
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 

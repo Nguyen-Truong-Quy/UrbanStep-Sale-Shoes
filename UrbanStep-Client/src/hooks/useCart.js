@@ -275,10 +275,10 @@ const useCart = () => {
     }
   };
 
-  const checkoutOrder = async (paymentCode = 'COD', orderNote = '') => {
+  const checkoutOrder = async (paymentCode = 'COD', orderNote = '', customerVoucherId = null) => {
     try {
       const accessToken = await getAccessToken();
-      const response = await customerCheckoutApi.checkout(accessToken, { paymentCode, orderNote });
+      const response = await customerCheckoutApi.checkout(accessToken, { paymentCode, orderNote, customerVoucherId });
       await fetchCart();
       return { success: true, data: response.data };
     } catch (err) {

@@ -27,9 +27,23 @@ const useDayNightCycle = () => {
 
 const LoginPage = () => {
   const isChecking = useAutoLogin();
-  const { loginWithGoogle, loginWithFacebook, isLoading, error, lockInfo, dismissLockInfo } = useLogin();
+  const {
+    loginWithLocal,
+    loginWithGoogle,
+    loginWithFacebook,
+    requestForgotPassword,
+    resetPassword,
+    isLoading,
+    error,
+    lockInfo,
+    dismissLockInfo
+  } = useLogin();
   const isDayTime = useDayNightCycle();
   const MotionDiv = motion.div;
+  const [localForm, setLocalForm] = useState({ email: '', password: '' });
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotForm, setForgotForm] = useState({ email: '', otp: '', resetToken: '', newPassword: '' });
+  const [forgotMessage, setForgotMessage] = useState('');
 
   const isLockedPopupVisible = lockInfo?.code === 'ACCOUNT_LOCKED';
   const lockDateLabel = lockInfo?.lockedUntilUtc
@@ -125,6 +139,110 @@ const LoginPage = () => {
             )}
 
             <div className="space-y-4 animate-fade-in">
+              <div className="space-y-3">
+                <input
+                  type="email"
+                  value={localForm.email}
+                  onChange={(e) => setLocalForm((prev) => ({ ...prev, email: e.target.value }))}
+                  placeholder="Email"
+                  className="w-full px-4 py-3 text-sm border rounded-2xl border-slate-200 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                />
+                <input
+                  type="password"
+                  value={localForm.password}
+                  onChange={(e) => setLocalForm((prev) => ({ ...prev, password: e.target.value }))}
+                  placeholder="Password"
+                  className="w-full px-4 py-3 text-sm border rounded-2xl border-slate-200 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => loginWithLocal(localForm.email, localForm.password)}
+                  disabled={isLoading}
+                  className="w-full py-3 font-semibold text-white transition bg-purple-600 rounded-2xl hover:bg-purple-700 disabled:opacity-60"
+                >
+                  {isLoading ? 'Signing in...' : 'Sign in with Email'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotOpen((prev) => !prev);
+                    setForgotMessage('');
+                  }}
+                  className="text-sm font-medium text-purple-600 hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+
+              {forgotOpen && (
+                <div className="p-4 border rounded-2xl border-slate-200 bg-slate-50">
+                  <p className="mb-3 text-sm font-semibold text-slate-800">Reset password</p>
+                  {forgotMessage && (
+                    <div className="p-3 mb-3 text-sm text-green-700 border border-green-200 rounded-xl bg-green-50">
+                      {forgotMessage}
+                    </div>
+                  )}
+                  <div className="space-y-3">
+                    <input
+                      type="email"
+                      value={forgotForm.email}
+                      onChange={(e) => setForgotForm((prev) => ({ ...prev, email: e.target.value }))}
+                      placeholder="Email"
+                      className="w-full px-4 py-3 text-sm border rounded-xl border-slate-200 focus:border-purple-500 focus:outline-none"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const result = await requestForgotPassword(forgotForm.email);
+                          setForgotMessage(result.message || '');
+                        }}
+                        className="px-4 py-2 text-sm font-semibold text-white bg-slate-800 rounded-xl hover:bg-slate-900"
+                      >
+                        Send OTP
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={forgotForm.otp}
+                      onChange={(e) => setForgotForm((prev) => ({ ...prev, otp: e.target.value }))}
+                      placeholder="OTP"
+                      className="w-full px-4 py-3 text-sm border rounded-xl border-slate-200 focus:border-purple-500 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={forgotForm.resetToken}
+                      onChange={(e) => setForgotForm((prev) => ({ ...prev, resetToken: e.target.value }))}
+                      placeholder="Reset token (optional if using OTP)"
+                      className="w-full px-4 py-3 text-sm border rounded-xl border-slate-200 focus:border-purple-500 focus:outline-none"
+                    />
+                    <input
+                      type="password"
+                      value={forgotForm.newPassword}
+                      onChange={(e) => setForgotForm((prev) => ({ ...prev, newPassword: e.target.value }))}
+                      placeholder="New password"
+                      className="w-full px-4 py-3 text-sm border rounded-xl border-slate-200 focus:border-purple-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const result = await resetPassword(forgotForm);
+                        setForgotMessage(result.message || '');
+                      }}
+                      className="w-full py-2.5 text-sm font-semibold text-white bg-purple-600 rounded-xl hover:bg-purple-700"
+                    >
+                      Reset password
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="relative flex items-center py-2">
+                <div className="flex-1 h-px bg-slate-200" />
+                <span className="px-3 text-xs font-semibold tracking-[0.2em] uppercase text-slate-400">or</span>
+                <div className="flex-1 h-px bg-slate-200" />
+              </div>
+
               <div className="flex justify-center w-full">
                 <GoogleLogin
                   onSuccess={(res) => loginWithGoogle(res.credential)}

@@ -19,6 +19,10 @@ namespace UrbanStep.Domain.Entity.EProduct
             public string ShortDescription { get; set; } = null!;
             public ProductStatus Status { get; set; } = ProductStatus.Active;
             public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+            public bool IsVisibleOnHome { get; set; } = true;
+            public bool IsHot { get; set; }
+            public bool IsBestSeller { get; set; }
+            public int SoldQuantity { get; set; }
 
             // Soft delete + concurrency
             public bool IsDeleted { get; set; }
@@ -47,7 +51,10 @@ namespace UrbanStep.Domain.Entity.EProduct
                 long providerId,
                 string productName,
                 string shortDescription,
-                ProductStatus status = ProductStatus.Active)
+                ProductStatus status = ProductStatus.Active,
+                bool isVisibleOnHome = true,
+                bool isHot = false,
+                bool isBestSeller = false)
                 => new Product
                 {
                     AccessoriesID = accessoriesId,
@@ -55,6 +62,10 @@ namespace UrbanStep.Domain.Entity.EProduct
                     ProductName = productName,
                     ShortDescription = shortDescription,
                     Status = status,
+                    IsVisibleOnHome = isVisibleOnHome,
+                    IsHot = isHot,
+                    IsBestSeller = isBestSeller,
+                    SoldQuantity = 0,
                     IsDeleted = false,
                     CreatedAt = DateTime.UtcNow
                 };

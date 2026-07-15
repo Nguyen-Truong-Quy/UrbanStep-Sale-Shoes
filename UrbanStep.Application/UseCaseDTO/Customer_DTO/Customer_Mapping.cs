@@ -28,6 +28,7 @@ namespace UrbanStep.Application.UseCaseDTO.Customer_DTO
                 e.Description,
                 e.sdt,
                 e.address,
+                e.AddressLine2,
                 e.Date,
                 e.IDAccount,
                 e.Rank,

@@ -60,6 +60,10 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LockedUntilUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("PasswordHash")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
                     b.HasKey("IDAccount");
 
                     b.HasIndex("Email")
@@ -324,6 +328,15 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnName("IDCustomer");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerID"));
+
+                    b.Property<string>("AddressLine2")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("AvailablePoint")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime");
@@ -600,8 +613,23 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
+                    b.Property<bool>("IsBestSeller")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("IsHot")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsVisibleOnHome")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("ProductName")
                         .IsRequired()
@@ -621,6 +649,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("SoldQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -833,6 +866,157 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("VariantPrice", (string)null);
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EVoucher.CustomerVoucher", b =>
+                {
+                    b.Property<int>("CustomerVoucherId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerVoucherId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RedeemedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UsedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VoucherCampaignId")
+                        .HasColumnType("int");
+
+                    b.HasKey("CustomerVoucherId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("VoucherCampaignId");
+
+                    b.HasIndex("CustomerId", "Status");
+
+                    b.ToTable("CustomerVoucher", (string)null);
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EVoucher.PointTransaction", b =>
+                {
+                    b.Property<long>("PointTransactionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("PointTransactionId"));
+
+                    b.Property<int>("BalanceAfter")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CustomerVoucherId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DeltaPoint")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("PointTransactionId");
+
+                    b.HasIndex("CustomerVoucherId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("CustomerId", "CreatedAtUtc");
+
+                    b.ToTable("PointTransaction", (string)null);
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EVoucher.VoucherCampaign", b =>
+                {
+                    b.Property<int>("VoucherCampaignId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("VoucherCampaignId"));
+
+                    b.Property<string>("CodePrefix")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("DiscountType")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("EndAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MinimumOrderAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("MinimumRank")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("PointCost")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("RedeemedQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime>("StartAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TotalQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("VoucherCampaignId");
+
+                    b.HasIndex("CodePrefix");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("VoucherCampaign", (string)null);
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.E_Order.Order", b =>
                 {
                     b.Property<int>("OrderID")
@@ -840,6 +1024,9 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OrderID"));
+
+                    b.Property<int?>("CustomerVoucherId")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("DiscountTotal")
                         .HasColumnType("decimal(18,2)");
@@ -867,6 +1054,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("PaymentID");
 
+                    b.Property<int>("PaymentStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<decimal>("ShippingFee")
                         .HasColumnType("decimal(18,2)");
 
@@ -879,6 +1071,8 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("OrderID");
+
+                    b.HasIndex("CustomerVoucherId");
 
                     b.HasIndex("IDCustomer");
 
@@ -1186,8 +1380,58 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("Variant");
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EVoucher.CustomerVoucher", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.ECustomer.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UrbanStep.Domain.Entity.EVoucher.VoucherCampaign", "VoucherCampaign")
+                        .WithMany("CustomerVouchers")
+                        .HasForeignKey("VoucherCampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("VoucherCampaign");
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EVoucher.PointTransaction", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.ECustomer.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UrbanStep.Domain.Entity.EVoucher.CustomerVoucher", "CustomerVoucher")
+                        .WithMany("PointTransactions")
+                        .HasForeignKey("CustomerVoucherId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("UrbanStep.Domain.Entity.E_Order.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("CustomerVoucher");
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.E_Order.Order", b =>
                 {
+                    b.HasOne("UrbanStep.Domain.Entity.EVoucher.CustomerVoucher", "CustomerVoucher")
+                        .WithMany()
+                        .HasForeignKey("CustomerVoucherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Order_CustomerVoucher_CustomerVoucherId");
+
                     b.HasOne("UrbanStep.Domain.Entity.ECustomer.Customer", "Customer")
                         .WithMany("Orders")
                         .HasForeignKey("IDCustomer")
@@ -1202,6 +1446,8 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_Order_PaymentMethod_PaymentID");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("CustomerVoucher");
 
                     b.Navigation("Payment");
                 });
@@ -1307,6 +1553,16 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProvider.Provider", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EVoucher.CustomerVoucher", b =>
+                {
+                    b.Navigation("PointTransactions");
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EVoucher.VoucherCampaign", b =>
+                {
+                    b.Navigation("CustomerVouchers");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.E_Order.Order", b =>

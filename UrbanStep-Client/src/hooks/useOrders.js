@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import * as orderApi from '../api/Auth/orders';
 import notify from '../utils/notify';
 import { useAuth } from '../Context/AuthProvider';
@@ -11,6 +11,7 @@ const useOrders = () => {
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [loading, setLoading] = useState(false);
     const [pagination, setPagination] = useState({ page: 1, total: 0 });
+    const lastQueryRef = useRef({ page: 1, pageSize: 10 });
 
     const getAccessToken = useCallback(async () => {
         if (auth?.accessToken) return auth.accessToken;
@@ -31,9 +32,11 @@ const useOrders = () => {
     }, [getAccessToken, refresh]);
 
     const fetchOrders = useCallback(async (query) => {
+        const effectiveQuery = query || lastQueryRef.current || { page: 1, pageSize: 10 };
+        lastQueryRef.current = effectiveQuery;
         setLoading(true);
         try {
-            const res = await withAuthRetry((token) => orderApi.getAllOrders(query, token));
+            const res = await withAuthRetry((token) => orderApi.getAllOrders(effectiveQuery, token));
             setOrders(res.data.items);
             setPagination({ page: res.data.page, total: res.data.total });
         } catch (err) {

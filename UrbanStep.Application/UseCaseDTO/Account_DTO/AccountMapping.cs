@@ -17,7 +17,10 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO
                 e.IDRole ?? 0,
                 e.Role?.TenRole ?? "Customer",
                 e.IsLocked,
-                string.Join(",", providers)
+                string.Join(",", providers),
+                e.Customer?.Name ?? e.Email ?? $"Account {e.IDAccount}",
+                e.Customer?.sdt,
+                !string.IsNullOrWhiteSpace(e.PasswordHash)
             );
         }
     }

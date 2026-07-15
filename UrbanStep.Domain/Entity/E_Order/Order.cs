@@ -1,68 +1,63 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations.Schema;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.EPayment;
+using UrbanStep.Domain.Entity.EVoucher;
 
 namespace UrbanStep.Domain.Entity.E_Order
 {
     public enum OrderStatus
     {
-        ChoXacNhan = 1, // Mới đặt, chờ shop xác nhận
-        DangDongGoi = 2, // Đang chuẩn bị/đóng gói
-        DangGiao = 3, // Đang giao hàng
-        DaGiaoThanhCong = 4, // Giao thành công
-        DaHuy = 5  // Đã hủy
+        ChoXacNhan = 1,
+        DangDongGoi = 2,
+        DangGiao = 3,
+        DaGiaoThanhCong = 4,
+        DaHuy = 5,
+        GiaoThatBai = 6
+    }
+
+    public enum PaymentStatus
+    {
+        ChuaThanhToan = 1,
+        DaThanhToan = 2
     }
 
     public class Order
     {
         public int OrderID { get; set; }
-
-      
         public DateTime OrderTime { get; set; }
 
         public int IDCustomer { get; set; }
+        public Customer Customer { get; set; } = default!;
 
-        //================ Navigation Property =================//
-        public Customer Customer { get; set; }  // FK tới Customer (1 Customer có nhiều Order: 1-N)
-
-        //======================================================//
         public int? PaymentID { get; set; }
+        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.ChuaThanhToan;
 
-        public string? OrderNote {  get; set; }
-    
+        public string? OrderNote { get; set; }
         public OrderStatus OrderStatus { get; set; }
 
-        public decimal Subtotal { get; set; }       // tổng trước giảm
-        public decimal DiscountTotal { get; set; }  // tổng giảm giá
-        public decimal ShippingFee { get; set; }    // phí ship
+        public decimal Subtotal { get; set; }
+        public decimal DiscountTotal { get; set; }
+        public decimal ShippingFee { get; set; }
+        public decimal GrandTotal { get; private set; }
 
-
-        //======================================================================================//
-        public decimal GrandTotal { get; private set; } // GrandTotal = Subtotal - DiscountTotal + ShippingFee
-
-        //======================================================================================//
-
-        
         public bool Status { get; set; } = true;
+        public int? CustomerVoucherId { get; set; }
 
-
-        //================ Navigation Property =================//
-
-        // Quan hệ 1 Order có nhiều OrderDetails (1-N) :
-        // 1 order có nhiều product , mỗi product sẽ tạo thành 1 order details
         public ICollection<OrderDetail> Details { get; set; } = new List<OrderDetail>();
 
+        [ForeignKey(nameof(PaymentID))]
+        public PaymentMethod? Payment { get; set; }
+        public CustomerVoucher? CustomerVoucher { get; set; }
 
-        [ForeignKey(nameof(PaymentID))]              
-        public PaymentMethod? Payment { get; set; }  
-
-        //======================================================//
-
-
-
-
-        //================= Factory Method =================//
-        public static Order Create(DateTime orderTime, int customerID, int? paymentID, OrderStatus orderStatus,string? OrderNote, decimal subtotal, decimal discountTotal, decimal shippingFee)
+        public static Order Create(
+            DateTime orderTime,
+            int customerID,
+            int? paymentID,
+            OrderStatus orderStatus,
+            string? orderNote,
+            decimal subtotal,
+            decimal discountTotal,
+            decimal shippingFee)
         {
             var grandTotal = subtotal - discountTotal + shippingFee;
             return new Order
@@ -70,8 +65,9 @@ namespace UrbanStep.Domain.Entity.E_Order
                 OrderTime = orderTime,
                 IDCustomer = customerID,
                 PaymentID = paymentID,
+                PaymentStatus = PaymentStatus.ChuaThanhToan,
                 OrderStatus = orderStatus,
-                OrderNote = OrderNote,
+                OrderNote = orderNote,
                 Subtotal = subtotal,
                 DiscountTotal = discountTotal,
                 ShippingFee = shippingFee,
@@ -84,9 +80,7 @@ namespace UrbanStep.Domain.Entity.E_Order
             ArgumentNullException.ThrowIfNull(item);
 
             if (item.Quantity <= 0)
-            {
                 throw new ArgumentOutOfRangeException(nameof(item.Quantity), "Số lượng phải lớn hơn 0.");
-            }
 
             if (Details.Any(d =>
                 d.ProductVariantID == item.ProductVariantID &&

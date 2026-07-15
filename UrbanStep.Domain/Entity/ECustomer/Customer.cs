@@ -20,6 +20,7 @@ namespace UrbanStep.Domain.Entity.ECustomer
         public string? sdt { get; set; }
 
         public string address { get; set; }
+        public string? AddressLine2 { get; set; }
 
         public DateTime Date { get; set; } //ngày sinh
 
@@ -30,15 +31,17 @@ namespace UrbanStep.Domain.Entity.ECustomer
 
         public CustomerRank Rank { get; set; } = CustomerRank.Standard;
         public int MemberPoint { get; set; } = 0;
+        public int AvailablePoint { get; set; } = 0;
 
         //1 customer có N order : 1-N
         public ICollection<Order> Orders { get; set; } = new List<Order>();
-        public static Customer create(string? img, string name, string? description, string address, string? sdt, DateTime date, int idAccount)
+        public static Customer create(string? img, string name, string? description, string address, string? sdt, DateTime date, int idAccount, string? addressLine2 = null)
             => new Customer
             {
                 IMG = img,
                 Name = name,
                 address = address,
+                AddressLine2 = addressLine2,
                 sdt = sdt,
                 Description = description,
                 Date = date,

@@ -1,6 +1,7 @@
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using UrbanStep.Application.UseCaseDTO.Account_DTO.Auth;
 using UrbanStep.Application.Usecase.Account_UC.Auth;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.Facebook_Login;
 using UrbanStep.Application.UseCaseDTO.Account_DTO.Google_Login;
@@ -13,16 +14,59 @@ namespace UrbanStep.Controllers
     {
         private readonly GoogleLogin_UC _googleLoginUC;
         private readonly FacebookLogin_UC _facebookLoginUC;
+        private readonly LocalLogin_UC _localLoginUC;
+        private readonly RegisterLocalAccount_UC _registerLocalAccountUC;
+        private readonly ChangePassword_UC _changePasswordUC;
+        private readonly SetPassword_UC _setPasswordUC;
+        private readonly RequestForgotPassword_UC _requestForgotPasswordUC;
+        private readonly ResetPassword_UC _resetPasswordUC;
         private readonly Logout_UC _logoutUC;
 
         public AuthController(
             GoogleLogin_UC googleLoginUC,
             FacebookLogin_UC facebookLoginUC,
+            LocalLogin_UC localLoginUC,
+            RegisterLocalAccount_UC registerLocalAccountUC,
+            ChangePassword_UC changePasswordUC,
+            SetPassword_UC setPasswordUC,
+            RequestForgotPassword_UC requestForgotPasswordUC,
+            ResetPassword_UC resetPasswordUC,
             Logout_UC logoutUC)
         {
             _googleLoginUC = googleLoginUC;
             _facebookLoginUC = facebookLoginUC;
+            _localLoginUC = localLoginUC;
+            _registerLocalAccountUC = registerLocalAccountUC;
+            _changePasswordUC = changePasswordUC;
+            _setPasswordUC = setPasswordUC;
+            _requestForgotPasswordUC = requestForgotPasswordUC;
+            _resetPasswordUC = resetPasswordUC;
             _logoutUC = logoutUC;
+        }
+
+        [HttpPost("login-local")]
+        [AllowAnonymous]
+        public async Task<IActionResult> LocalLogin([FromBody] LocalLoginRequestDTO request, CancellationToken ct)
+        {
+            var result = await _localLoginUC.HandleAsync(request, ct);
+            SetRefreshCookie(result.RefreshTokenRaw, result.RefreshExpiresAt);
+
+            return Ok(new
+            {
+                accessToken = result.AccessToken,
+                accountId = result.AccountId,
+                email = result.Email,
+                role = result.RoleName,
+                avatar = result.Avatar
+            });
+        }
+
+        [HttpPost("register-local")]
+        [AllowAnonymous]
+        public async Task<IActionResult> RegisterLocal([FromBody] RegisterLocalAccountRequestDTO request, CancellationToken ct)
+        {
+            await _registerLocalAccountUC.HandleAsync(request, ct);
+            return Ok(new { message = "Tao tai khoan thanh cong. Ban co the dang nhap bang email va mat khau." });
         }
 
         [HttpPost("google-login")]
@@ -92,6 +136,38 @@ namespace UrbanStep.Controllers
             });
 
             return Ok(new { message = "Logged out successfully" });
+        }
+
+        [Authorize]
+        [HttpPost("change-password")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDTO request, CancellationToken ct)
+        {
+            await _changePasswordUC.HandleAsync(request, ct);
+            return Ok(new { message = "Doi mat khau thanh cong." });
+        }
+
+        [Authorize]
+        [HttpPost("set-password")]
+        public async Task<IActionResult> SetPassword([FromBody] SetPasswordRequestDTO request, CancellationToken ct)
+        {
+            await _setPasswordUC.HandleAsync(request, ct);
+            return Ok(new { message = "Thiet lap mat khau thanh cong." });
+        }
+
+        [AllowAnonymous]
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDTO request, CancellationToken ct)
+        {
+            await _requestForgotPasswordUC.HandleAsync(request, ct);
+            return Ok(new { message = "Neu email ton tai, he thong da gui huong dan dat lai mat khau." });
+        }
+
+        [AllowAnonymous]
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDTO request, CancellationToken ct)
+        {
+            await _resetPasswordUC.HandleAsync(request, ct);
+            return Ok(new { message = "Dat lai mat khau thanh cong." });
         }
 
         private void SetRefreshCookie(string refreshRaw, DateTime expiresAtUtc)

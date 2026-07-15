@@ -13,7 +13,10 @@ namespace UrbanStep.Application.Patterns.Orders.State.States
             if (action == OrderAction.Complete && (role is ActorRole.Shipper or ActorRole.Admin or ActorRole.Staff))
                 return Task.FromResult(OrderStatus.DaGiaoThanhCong);
 
-            throw new UnauthorizedAccessException("Chi shipper, admin hoac staff duoc hoan tat giao hang.");
+            if (action == OrderAction.FailDelivery && (role is ActorRole.Admin or ActorRole.Staff))
+                return Task.FromResult(OrderStatus.GiaoThatBai);
+
+            throw new UnauthorizedAccessException("Chi admin, staff hoac shipper duoc cap nhat trang thai giao hang.");
         }
     }
 }

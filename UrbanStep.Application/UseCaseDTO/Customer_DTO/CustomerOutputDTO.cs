@@ -9,6 +9,7 @@ namespace UrbanStep.Application.UseCaseDTO.Customer_DTO
      string? Description,
      string? sdt,
      string address,
+     string? AddressLine2,
      DateTime Date,
      int IDAccount,
      CustomerRank Rank,

@@ -37,6 +37,7 @@ namespace UrbanStep.Application.UseCase.Customer_UC
 
             return new LoyaltySummaryOutputDTO(
                 customer.MemberPoint,
+                customer.AvailablePoint,
                 progress.CurrentRank.ToString(),
                 progress.NextRank?.ToString(),
                 progress.PointsToNextRank,

@@ -6,6 +6,7 @@ import NotificationCenter from './components/notification/NotificationCenter';
 
 // Auth & Layout
 import LoginPage from './pages/Auth/LoginPage';
+import RegisterPage from './pages/Auth/RegisterPage';
 import PersistLogin from './components/Auth/PersistLogin';
 import RequireRole from './components/Auth/RequireRole';
 
@@ -20,6 +21,7 @@ import CheckoutSuccess from './pages/Customer/Order/CheckoutSuccess';
 import CheckoutFailure from './pages/Customer/Order/CheckoutFailure';
 import MyOrders from './pages/Customer/Order/MyOrders';
 import CustomerInfo from './pages/Customer/Info/CustomerInfo';
+import MyPromotions from './pages/Customer/Promotion/MyPromotions';
 
 // Admin Pages
 import AdminDashboard from './pages/Admin/Dashbroad/AdminDashboard';
@@ -45,6 +47,7 @@ const AppRoutes = () => {
         {/* Public Routes */}
         <Route path="/" element={<LoginPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/browse" element={<Discover />} />
         <Route path="/search" element={<SearchingPage />} />
         
@@ -63,6 +66,7 @@ const AppRoutes = () => {
           <Route path="/checkout/confirm" element={<CheckoutConfirm />} />
           <Route path="/customer-info" element={<CustomerInfo />} />
           <Route path="/order" element={<MyOrders />} />
+          <Route path="/my-promotions" element={<MyPromotions />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/checkout/failure" element={<CheckoutFailure />} />
 

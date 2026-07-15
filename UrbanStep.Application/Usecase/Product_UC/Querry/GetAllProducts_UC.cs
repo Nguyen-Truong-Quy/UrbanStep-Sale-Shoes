@@ -17,6 +17,7 @@ namespace UrbanStep.Application.Usecase.Product_UC
         public async Task<List<ProductOutputDTOcs>> HandleAsync(CancellationToken ct = default)
         {
             var list = await _repo.Query(asNoTracking: true)
+                .Include(x => x.ProductVariants)
                 .OrderByDescending(x => x.CreatedAt)
                 .ThenByDescending(x => x.ProductID)
                 .ToListAsync(ct);

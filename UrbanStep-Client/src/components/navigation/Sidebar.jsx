@@ -21,6 +21,7 @@ import BusinessIcon from '@mui/icons-material/Business';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import BarChartIcon from '@mui/icons-material/BarChart';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 
 // Drawer widths
 const DRAWER_WIDTH_EXPANDED = 280;
@@ -49,6 +50,7 @@ const Sidebar = ({ activeTab, onSelectTab, isMobileOpen, setIsMobileOpen, basePa
     { id: "products", label: "Products", icon: <Inventory2Icon /> },
     { id: "inactive-products", label: "SP Inactive", icon: <DeleteForeverIcon /> },
     { id: "orders", label: "Orders", icon: <ShoppingCartIcon /> },
+    { id: "vouchers", label: "Vouchers", icon: <LocalOfferIcon /> },
     { id: "statistics", label: "Statistics", icon: <BarChartIcon /> },
     { id: "customers", label: "Customers", icon: <PeopleIcon /> },
     { id: "roles", label: "Roles", icon: <SecurityIcon /> },

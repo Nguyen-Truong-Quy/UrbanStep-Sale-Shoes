@@ -5,7 +5,10 @@
         int Status,
         string ProductName,
         long AccessoriesID,
-        long ProviderID
+        long ProviderID,
+        bool IsVisibleOnHome,
+        bool IsHot,
+        bool IsBestSeller
 
     );
 

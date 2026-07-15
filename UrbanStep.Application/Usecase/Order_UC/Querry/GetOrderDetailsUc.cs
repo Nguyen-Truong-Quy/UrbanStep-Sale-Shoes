@@ -47,6 +47,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
                 OrderTime = order.OrderTime,
                 IDCustomer = order.IDCustomer,
                 PaymentID = order.PaymentID,
+                PaymentStatus = order.PaymentStatus,
                 OrderNote = order.OrderNote,
                 OrderStatus = order.OrderStatus,
                 Subtotal = order.Subtotal,

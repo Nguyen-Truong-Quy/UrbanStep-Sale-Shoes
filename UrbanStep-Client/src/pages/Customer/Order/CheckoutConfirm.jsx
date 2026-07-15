@@ -6,6 +6,7 @@ import useCart from '../../../hooks/useCart';
 import { useAuth } from '../../../Context/AuthProvider';
 import useRefreshToken from '../../../hooks/useRefreshToken';
 import customerApi from '../../../api/Customer/customerApi';
+import { voucherApi } from '../../../api/Promotion/vouchers';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -23,6 +24,10 @@ export default function CheckoutConfirm() {
   const [hasCheckoutNavigation, setHasCheckoutNavigation] = useState(false);
   const [customerLoading, setCustomerLoading] = useState(false);
   const [customerError, setCustomerError] = useState('');
+  const [voucherLoading, setVoucherLoading] = useState(false);
+  const [voucherError, setVoucherError] = useState('');
+  const [myVouchers, setMyVouchers] = useState([]);
+  const [selectedVoucherId, setSelectedVoucherId] = useState('');
   const [customerForm, setCustomerForm] = useState({
     name: '',
     phone: '',
@@ -112,6 +117,32 @@ export default function CheckoutConfirm() {
     };
   }, [auth?.accountId, auth?.accessToken, refresh]);
 
+  React.useEffect(() => {
+    let isMounted = true;
+
+    const fetchVoucherInfo = async () => {
+      setVoucherLoading(true);
+      setVoucherError('');
+      try {
+        const accessToken = await getAccessToken();
+        if (!accessToken) return;
+        const res = await voucherApi.getMyVouchers(accessToken);
+        if (!isMounted) return;
+        setMyVouchers(Array.isArray(res?.data) ? res.data : []);
+      } catch (err) {
+        if (!isMounted) return;
+        setVoucherError(err?.response?.data?.message || 'Không thể tải danh sách voucher.');
+      } finally {
+        if (isMounted) setVoucherLoading(false);
+      }
+    };
+
+    fetchVoucherInfo();
+    return () => {
+      isMounted = false;
+    };
+  }, [auth?.accessToken, refresh]);
+
   const normalizedName = String(customerForm?.name || '').trim();
   const normalizedPhone = String(customerForm?.phone || '').trim();
   const normalizedAddress = String(customerForm?.address || '').trim();
@@ -145,6 +176,21 @@ export default function CheckoutConfirm() {
     !customerLoading &&
     !shippingValidationMessage;
 
+  const orderSubtotal = Number(cartSummary?.subtotal || 0);
+  const normalizedVouchers = Array.isArray(myVouchers) ? myVouchers : [];
+  const usableVouchers = normalizedVouchers.filter((voucher) =>
+    Number(voucher?.status) === 1 && Number(voucher?.minimumOrderAmount || 0) <= orderSubtotal
+  );
+  const selectedVoucher = usableVouchers.find((voucher) => String(voucher.customerVoucherId) === String(selectedVoucherId));
+  const estimatedDiscount = selectedVoucher
+    ? (
+      Number(selectedVoucher.discountType) === 2
+        ? Math.min(orderSubtotal, orderSubtotal * (Number(selectedVoucher.discountValue || 0) / 100))
+        : Math.min(orderSubtotal, Number(selectedVoucher.discountValue || 0))
+    )
+    : 0;
+  const estimatedGrandTotal = Math.max(0, orderSubtotal - estimatedDiscount + Number(cartSummary?.shippingFee || 0));
+
   const saveCustomerInfo = async () => {
     const accessToken = await getAccessToken();
     if (!accessToken) throw new Error('Không thể xác thực người dùng.');
@@ -166,7 +212,7 @@ export default function CheckoutConfirm() {
     try {
       await saveCustomerInfo();
 
-      const result = await checkoutOrder(paymentMethod, orderNote.trim());
+      const result = await checkoutOrder(paymentMethod, orderNote.trim(), selectedVoucher ? selectedVoucher.customerVoucherId : null);
 
       if (result?.success) {
         const checkoutData = result?.data || {};
@@ -324,6 +370,38 @@ export default function CheckoutConfirm() {
                     className="w-full p-3 text-sm bg-white border rounded-lg min-h-24 border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
+
+                <div className="pt-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-sm font-medium text-slate-700">Voucher áp dụng</label>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/my-promotions')}
+                      className="text-xs font-semibold text-blue-600 hover:underline"
+                    >
+                      Đến trang ưu đãi
+                    </button>
+                  </div>
+                  {voucherLoading ? (
+                    <p className="text-sm text-slate-500">Đang tải voucher...</p>
+                  ) : (
+                    <select
+                      value={selectedVoucherId}
+                      onChange={(e) => setSelectedVoucherId(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-white border rounded-lg outline-none border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="">Không sử dụng voucher</option>
+                      {usableVouchers.map((voucher) => (
+                        <option key={voucher.customerVoucherId} value={voucher.customerVoucherId}>
+                          {voucher.campaignName} - {voucher.code}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {!!voucherError && (
+                    <p className="mt-2 text-xs text-red-600">{voucherError}</p>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -369,10 +447,10 @@ export default function CheckoutConfirm() {
                     <span className="font-medium text-slate-900">{(cartSummary?.shippingFee || 0) === 0 ? 'Miễn phí' : formatPrice(cartSummary?.shippingFee || 0)}</span>
                   </div>
 
-                  {(cartSummary?.discountTotal > 0) && (
+                  {estimatedDiscount > 0 && (
                     <div className="flex justify-between text-blue-600">
                       <span>Giảm giá</span>
-                      <span className="font-medium">- {formatPrice(cartSummary?.discountTotal || 0)}</span>
+                      <span className="font-medium">- {formatPrice(estimatedDiscount)}</span>
                     </div>
                   )}
                 </div>
@@ -381,7 +459,7 @@ export default function CheckoutConfirm() {
 
                 <div className="flex items-center justify-between">
                   <span className="text-base font-semibold text-slate-900">Tổng cộng</span>
-                  <span className="text-2xl font-bold text-slate-900">{formatPrice(cartSummary?.grandTotal || 0)}</span>
+                  <span className="text-2xl font-bold text-slate-900">{formatPrice(estimatedGrandTotal)}</span>
                 </div>
 
                 <div className="flex items-start gap-2 pt-2">
@@ -399,7 +477,7 @@ export default function CheckoutConfirm() {
                   onClick={handleConfirm}
                   disabled={!canSubmitOrder}
                 >
-                  {isSubmitting ? 'Đang xử lý...' : `Thanh toán ${formatPrice(cartSummary?.grandTotal || 0)}`}
+                  {isSubmitting ? 'Đang xử lý...' : `Thanh toán ${formatPrice(estimatedGrandTotal)}`}
                 </Button>
               </CardFooter>
             </Card>

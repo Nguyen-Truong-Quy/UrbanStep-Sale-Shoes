@@ -6,6 +6,9 @@ namespace UrbanStep.Application.UseCaseDTO.Account_DTO
         int IDRole,
         string TenRole,
         bool IsLocked,
-        string LoginProviders
+        string LoginProviders,
+        string DisplayName,
+        string? PhoneNumber,
+        bool HasPassword
     );
 }

@@ -19,6 +19,9 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
                 .HasColumnType("varchar")
                 .HasMaxLength(255);
 
+            e.Property(x => x.PasswordHash)
+                .HasMaxLength(512);
+
             e.Property(x => x.CreatedAt)
                 .HasColumnType("datetime2")
                 .HasDefaultValueSql("GETDATE()")

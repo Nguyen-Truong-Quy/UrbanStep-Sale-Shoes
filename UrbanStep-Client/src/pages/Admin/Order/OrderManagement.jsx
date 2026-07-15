@@ -11,7 +11,13 @@ const STATUS_CONFIG = {
   2: { label: 'Đang đóng gói', color: 'bg-blue-100 text-blue-700' },
   3: { label: 'Đang giao', color: 'bg-purple-100 text-purple-700' },
   4: { label: 'Đã giao thành công', color: 'bg-green-100 text-green-700' },
-  5: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' }
+  5: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' },
+  6: { label: 'Giao thất bại', color: 'bg-orange-100 text-orange-700' }
+};
+
+const PAYMENT_STATUS_CONFIG = {
+  1: { label: 'Chưa thanh toán', color: 'bg-slate-100 text-slate-700' },
+  2: { label: 'Đã thanh toán', color: 'bg-emerald-100 text-emerald-700' }
 };
 
 const resolveImageUrl = (url) => {
@@ -62,6 +68,18 @@ const OrderManagement = () => {
     }
   };
 
+  const getAvailableActions = (orderStatus) => {
+    if (orderStatus === 1) return [{ label: 'Duyệt đơn', nextStatus: 2 }];
+    if (orderStatus === 2) return [{ label: 'Bắt đầu giao hàng', nextStatus: 3 }];
+    if (orderStatus === 3) {
+      return [
+        { label: 'Giao thành công', nextStatus: 4 },
+        { label: 'Giao thất bại', nextStatus: 6, tone: 'warning' }
+      ];
+    }
+    return [];
+  };
+
   return (
     <div className="min-h-screen p-8 bg-slate-50">
       <h1 className="mb-8 text-3xl font-extrabold text-slate-800">Quản lý Order</h1>
@@ -97,13 +115,22 @@ const OrderManagement = () => {
                   <td className="p-6 text-slate-600">{formatDate(order.orderTime)}</td>
                   <td className="p-6 font-semibold text-slate-700">{formatPrice(order.grandTotal)}</td>
                   <td className="p-6">
-                    <span
-                      className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
-                        STATUS_CONFIG[order.orderStatus]?.color || 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {STATUS_CONFIG[order.orderStatus]?.label || `Status ${order.orderStatus}`}
-                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <span
+                        className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
+                          STATUS_CONFIG[order.orderStatus]?.color || 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {STATUS_CONFIG[order.orderStatus]?.label || `Status ${order.orderStatus}`}
+                      </span>
+                      <span
+                        className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
+                          PAYMENT_STATUS_CONFIG[order.paymentStatus]?.color || 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {PAYMENT_STATUS_CONFIG[order.paymentStatus]?.label || 'Chưa thanh toán'}
+                      </span>
+                    </div>
                   </td>
                   <td className="p-6 text-center">
                     <button
@@ -148,6 +175,23 @@ const OrderManagement = () => {
                 Order #{selectedOrder.orderID}
               </p>
 
+              <div className="flex flex-wrap gap-2 mb-6">
+                <span
+                  className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
+                    STATUS_CONFIG[selectedOrder.orderStatus]?.color || 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {STATUS_CONFIG[selectedOrder.orderStatus]?.label || `Status ${selectedOrder.orderStatus}`}
+                </span>
+                <span
+                  className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
+                    PAYMENT_STATUS_CONFIG[selectedOrder.paymentStatus]?.color || 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {PAYMENT_STATUS_CONFIG[selectedOrder.paymentStatus]?.label || 'Chưa thanh toán'}
+                </span>
+              </div>
+
               <div className="pr-2 mb-8 space-y-4 overflow-y-auto max-h-60">
                 {selectedOrder.details.map((item, i) => (
                   <div key={i} className="flex items-center gap-4 p-4 border bg-slate-50 rounded-3xl border-slate-100">
@@ -168,14 +212,23 @@ const OrderManagement = () => {
                 ))}
               </div>
 
-              {selectedOrder.orderStatus < 4 ? (
+              {getAvailableActions(selectedOrder.orderStatus).length > 0 || selectedOrder.orderStatus === 1 ? (
                 <div className="pt-6 space-y-4 border-t border-slate-100">
-                  <button
-                    onClick={() => onUpdate(selectedOrder.orderID, selectedOrder.orderStatus + 1)}
-                    className="w-full py-4 font-bold text-white transition-all bg-purple-600 rounded-full shadow-lg shadow-purple-200 hover:bg-purple-700 active:scale-95"
-                  >
-                    Đánh dấu {STATUS_CONFIG[selectedOrder.orderStatus + 1]?.label || 'Next status'}
-                  </button>
+                  <div className="flex flex-col gap-3">
+                    {getAvailableActions(selectedOrder.orderStatus).map((action) => (
+                      <button
+                        key={action.nextStatus}
+                        onClick={() => onUpdate(selectedOrder.orderID, action.nextStatus)}
+                        className={`w-full rounded-full py-4 font-bold text-white transition-all active:scale-95 ${
+                          action.tone === 'warning'
+                            ? 'bg-orange-500 shadow-lg shadow-orange-200 hover:bg-orange-600'
+                            : 'bg-purple-600 shadow-lg shadow-purple-200 hover:bg-purple-700'
+                        }`}
+                      >
+                        {action.label}
+                      </button>
+                    ))}
+                  </div>
 
                   {selectedOrder.orderStatus === 1 && (
                     <div className="p-6 bg-red-50 rounded-[2rem] border border-red-100">
@@ -197,7 +250,7 @@ const OrderManagement = () => {
                 </div>
               ) : (
                 <p className="py-8 text-sm italic text-center text-slate-400 bg-slate-50 rounded-3xl">
-                  Đơn hàng này đã được giao thành công hoặc đã hủy, không thể cập nhật trạng thái nữa.
+                  Đơn hàng này đã hoàn tất, đã hủy hoặc giao thất bại, không thể cập nhật trạng thái nữa.
                 </p>
               )}
             </MOTION_DIV>

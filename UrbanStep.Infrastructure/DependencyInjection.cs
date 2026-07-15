@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UrbanStep.Application.Abstractions.AI;
@@ -47,6 +48,7 @@ using UrbanStep.Application.Usecase.Customer_UC;
 using UrbanStep.Application.Usecase.Notification_UC;
 using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Order_UC;
+using UrbanStep.Application.Usecase.OTP_UC;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
@@ -58,10 +60,12 @@ using UrbanStep.Application.Usecase.VariantOptionValue_UC;
 using UrbanStep.Application.Usecase.VariantOptionValue_UC.Querry;
 using UrbanStep.Application.Usecase.VariantPrice_UC;
 using UrbanStep.Application.Usecase.VariantPrice_UC.Querry;
+using UrbanStep.Application.Usecase.Voucher_UC;
 using UrbanStep.Application.UseCase.Customer_UC;
 using UrbanStep.Application.UseCase.Customer_UC.Loyalty;
 using UrbanStep.Application.UseCase.Order_UC;
 using UrbanStep.Application.UseCaseDTO.EmailDTO;
+using UrbanStep.Domain.Entity.EAccount;
 using UrbanStep.Domain.Entity.EAccount.Patterns.Factory;
 using UrbanStep.Infrastructure.AI;
 using UrbanStep.Infrastructure.Logging;
@@ -82,44 +86,38 @@ namespace UrbanStep.Infrastructure
             services.AddHttpClient<IAiService, GeminiAiService>();
             return services;
         }
+
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
         {
             services.AddDbContext<AppDbContext>(opt =>
-            opt.UseSqlServer(
-               config.GetConnectionString("Default"),
-               sql => sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)
-            ));
+                opt.UseSqlServer(
+                    config.GetConnectionString("Default"),
+                    sql => sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)
+                ));
 
             services.AddMemoryCache();
             services.AddScoped(typeof(IAppLogger<>), typeof(AppLogger<>));
 
-            // JWT generator
             services.Configure<JwtOptions>(config.GetSection("Jwt"));
+            services.Configure<SmtpOptions>(config.GetSection("Smtp"));
+            services.Configure<OtpSettings>(config.GetSection("Otp"));
 
             services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+            services.AddScoped<IOtpService, OtpService>();
+            services.AddScoped<IPasswordHasher<Account>, PasswordHasher<Account>>();
 
             services.AddJwtAuth(config);
-
             services.AddScoped<CleanupRefreshToken>();
 
-            //VNPAY
             services.AddScoped<IVnPayService, VnPayService>();
             services.AddScoped<IPaymentGatewayAdapter, CodPaymentGatewayAdapter>();
             services.AddScoped<IPaymentGatewayAdapter, VnPayGatewayAdapter>();
             services.AddScoped<IPaymentGatewayFactory, PaymentGatewayFactory>();
 
-
             services.AddGemini(config);
 
-
-            //Email
-            services.Configure<SmtpOptions>(config.GetSection("Smtp"));
-
-
-            services.AddScoped<IEmailSender, SmtpEmailSender>();
-
             services.AddScoped<IUnitOfWorkApplication, UnitOfWork_Infa>();
-
             services.AddScoped<ICurrentUser, CurrentUser>();
             services.AddScoped<IAppEventDispatcher, AppEventDispatcher>();
             services.AddSingleton<ICommandHistory, InMemoryCommandHistory>();
@@ -130,53 +128,52 @@ namespace UrbanStep.Infrastructure
 
         public static IServiceCollection AddApplicationUseCase(this IServiceCollection services)
         {
-
-            //Account 
             services.AddScoped<GetAccountById_UC>();
             services.AddScoped<GetAccountsByRole_UC>();
             services.AddScoped<GetAllAccounts_UC>();
+            services.AddScoped<GetAccountManagementDetail_UC>();
+            services.AddScoped<CreateLocalAccount_UC>();
+            services.AddScoped<UpdateManagedAccount_UC>();
             services.AddScoped<LockAccountUseCase>();
             services.AddScoped<UnlockAccountUseCase>();
 
-            //Authorization
-
-            //google login
             services.AddScoped<GoogleLogin_UC>();
-
+            services.AddScoped<FacebookLogin_UC>();
+            services.AddScoped<LocalLogin_UC>();
+            services.AddScoped<RegisterLocalAccount_UC>();
+            services.AddScoped<ChangePassword_UC>();
+            services.AddScoped<SetPassword_UC>();
+            services.AddScoped<RequestForgotPassword_UC>();
+            services.AddScoped<ResetPassword_UC>();
             services.AddScoped<Refresh_UC>();
             services.AddScoped<Logout_UC>();
+            services.AddScoped<IOTP_Verify_UC, OTP_Verify_UC>();
 
             services.AddHttpClient();
-
-            //facebook login
             services.AddScoped<IFacebookAuthService, FacebookAuthService>();
-
-            services.AddScoped<FacebookLogin_UC>();
-
-
-            //Patterm
             services.AddSingleton<AccountFactory>();
 
-
-
-            //Role
             services.AddScoped<CreateRole_UC>();
             services.AddScoped<GetAllRoles_UC>();
             services.AddScoped<GetRoleById_UC>();
             services.AddScoped<UpdateRole_UC>();
             services.AddScoped<DeleteRole_UC>();
 
-            //Customer
             services.AddScoped<CustomerLoyaltyPolicy>();
+            services.AddScoped<VoucherPolicy>();
             services.AddScoped<GetAllCustomers_UC>();
             services.AddScoped<GetCustomerById_UC>();
             services.AddScoped<GetCustomerByUserId_UC>();
             services.AddScoped<UpdateMyCustomerInfo_UC>();
             services.AddScoped<GetMyLoyaltySummary_UC>();
             services.AddScoped<BackfillCustomerLoyalty_UC>();
+            services.AddScoped<GetVoucherCampaigns_UC>();
+            services.AddScoped<CreateVoucherCampaign_UC>();
+            services.AddScoped<UpdateVoucherCampaign_UC>();
+            services.AddScoped<GetRedeemableVoucherCampaigns_UC>();
+            services.AddScoped<RedeemVoucher_UC>();
+            services.AddScoped<GetMyCustomerVouchers_UC>();
 
-
-            /********************Product**************************/
             services.AddScoped<CreateProduct_UC>();
             services.AddScoped<GetAllProducts_UC>();
             services.AddScoped<GetProductById_UC>();
@@ -184,14 +181,12 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteProduct_UC>();
             services.AddScoped<PermanentDeleteProduct_UC>();
 
-            //Provider
             services.AddScoped<CreateProvider_UC>();
             services.AddScoped<GetAllProviders_UC>();
             services.AddScoped<GetProviderById_UC>();
             services.AddScoped<UpdateProvider_UC>();
             services.AddScoped<DeleteProvider_UC>();
 
-            //Catergory
             services.AddScoped<CreateCategory_UC>();
             services.AddScoped<GetCategoryById_UC>();
             services.AddScoped<GetAllCategories_UC>();
@@ -199,11 +194,8 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetPagedCategories_UC>();
             services.AddScoped<UpdateCategory_UC>();
 
-            //Product Variant 
             services.AddScoped<ICreateProductVariantValidationChain, CreateProductVariantValidationChain>();
-
             services.AddScoped<IUpdateProductVariantValidationChain, UpdateProductVariantValidationChain>();
-
             services.AddScoped<ICreateProductVariantValidator, CreateProductVariantValidator>();
             services.AddScoped<IUpdateProductVariantValidator, UpdateProductVariantValidator>();
             services.AddScoped<CreateProductVariant_UC>();
@@ -212,7 +204,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateProductVariant_UC>();
             services.AddScoped<DeleteProductVariant_UC>();
 
-            //Vairant Image
             services.AddScoped<CreateVariantImage_UC>();
             services.AddScoped<CreateSharedVariantImage_UC>();
             services.AddScoped<GetVariantImageById_UC>();
@@ -223,19 +214,14 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteSharedVariantImage_UC>();
             services.AddScoped<IFileStorage, LocalFileStorage>();
 
-            // VariantPrice UseCases
             services.AddScoped<CreateVariantPrice_UC>();
             services.AddScoped<DeleteVariantPriceById_UC>();
             services.AddScoped<GetPriceByVariantId_UC>();
             services.AddScoped<GetVariantPriceById_UC>();
             services.AddScoped<UpdateVariantPrice_UC>();
             services.AddScoped<GetAllPriceByVariantId_UC>();
-
-            // VariantPrice pricing strategies/selectors
             services.AddScoped<IPriceStrategySelector, DefaultPriceStrategySelector>();
 
-
-            //Option Value`
             services.AddScoped<CreateOptionalValue_UC>();
             services.AddScoped<GetOptionalValueById_UC>();
             services.AddScoped<GetAllOptionalValues_UC>();
@@ -243,9 +229,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<UpdateOptionalValue_UC>();
             services.AddScoped<DeleteOptionalValue_UC>();
 
-
-
-            //OptionValue
             services.AddScoped<CreateVariantOptionValue_UC>();
             services.AddScoped<GetVariantOptionValueByCompositeKey_UC>();
             services.AddScoped<GetVariantOptionValuesByVariantId_UC>();
@@ -253,7 +236,6 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<DeleteVariantOptionValueById_UC>();
             services.AddScoped<DeleteVariantOptionValueByKey_UC>();
 
-            //Order
             services.AddScoped<CheckoutCodUc>();
             services.AddScoped<GetOrderDetailsUc>();
             services.AddScoped<UpdateOrderStatus_UC>();
@@ -266,26 +248,22 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<IAdminOrderFacade, AdminOrderFacade>();
             services.AddScoped<GetRevenueStatisticsUc>();
 
-            // Notification
-            // Chi tiet thay doi Observer-like Notification: xem /OBSERVER_NOTIFICATION_CHANGELOG.md
             services.AddScoped<CreateProductSubscription_UC>();
             services.AddScoped<GetMyProductSubscriptions_UC>();
             services.AddScoped<UnsubscribeProduct_UC>();
             services.AddScoped<GetMyNotifications_UC>();
             services.AddScoped<MarkNotificationAsRead_UC>();
 
-            // Event handlers
             services.AddScoped<IAppEventHandler<OrderStatusChangedEvent>, OrderStatusChangedNotificationHandler>();
             services.AddScoped<IAppEventHandler<ProductRestockedEvent>, ProductRestockedNotificationHandler>();
 
-            // Order state machine
             services.AddSingleton<IOrderState, ConfirmingState>();
             services.AddSingleton<IOrderState, PackingState>();
             services.AddSingleton<IOrderState, DeliveringState>();
             services.AddSingleton<IOrderState, DeliveredState>();
             services.AddSingleton<IOrderState, CancelledState>();
+            services.AddSingleton<IOrderState, FailedDeliveryState>();
 
-            //Cart
             services.AddScoped<ICartTotalsService, CartTotalsService>();
             services.AddScoped<AddToCart_UC>();
             services.AddScoped<UpdateCartItemQuantityUC>();
@@ -302,7 +280,3 @@ namespace UrbanStep.Infrastructure
  * dotnet ef database update -p UrbanStep.Infrastructure -s UrbanStep
  * dotnet ef migrations remove -p UrbanStep.Infrastructure -s UrbanStep
  */
-
-
-
-

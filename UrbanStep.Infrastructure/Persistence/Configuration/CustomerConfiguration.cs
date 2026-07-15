@@ -30,6 +30,9 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
             e.Property(x => x.address)
                 .HasMaxLength(1000);
 
+            e.Property(x => x.AddressLine2)
+                .HasMaxLength(1000);
+
             e.Property(x => x.sdt)
                 .HasMaxLength(10)
                 .IsFixedLength();
@@ -39,6 +42,10 @@ namespace UrbanStep.Infrastructure.Persistence.Configuration
              .IsRequired();
 
             e.Property(x => x.MemberPoint)
+             .HasDefaultValue(0)
+             .IsRequired();
+
+            e.Property(x => x.AvailablePoint)
              .HasDefaultValue(0)
              .IsRequired();
 
