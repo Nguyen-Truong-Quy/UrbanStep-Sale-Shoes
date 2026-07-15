@@ -753,6 +753,50 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("Provider", (string)null);
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EReview.ProductReview", b =>
+                {
+                    b.Property<long>("ProductReviewId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ProductReviewId"));
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ProductVariantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RewardPoint")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProductReviewId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("OrderId", "ProductVariantId", "CustomerId")
+                        .IsUnique();
+
+                    b.ToTable("ProductReview", (string)null);
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.EVariant.VariantImage", b =>
                 {
                     b.Property<int>("Id")

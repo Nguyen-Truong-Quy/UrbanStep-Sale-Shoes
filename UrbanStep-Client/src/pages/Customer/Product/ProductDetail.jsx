@@ -3,6 +3,7 @@ import Header from "../../../components/home/header";
 import Footer from "../../../components/home/Footer";
 import { motion, AnimatePresence } from "framer-motion"; 
 import NotifyMessage from "../../../components/notification/NotifyMessage";
+import { reviewApi } from "../../../api/Review/reviews";
 
 // IMPORT SHADCN COMPONENTS
 import { Button } from "@/components/ui/button";
@@ -51,11 +52,37 @@ export default function CustomerProductDetail() {
     setNotice, setScreenError,setActiveVariant, setActiveImage, handleSelectOption, updateQty,
     handleAddToCart, handleBuyNow, resolveImageUrl
   } = useProductDetailLogic(); 
+  const [reviews, setReviews] = React.useState([]);
 
   const getImageRawUrl = (img) => img?.url ?? img?.Url ?? "";
   const getImageId = (img) => getNumber(img?.id ?? img?.Id, 0);
   const activeImageUrl = resolveImageUrl(getImageRawUrl(activeImage));
   const activeImageId = getImageId(activeImage);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    const currentProductId = Number(product?.productID ?? product?.ProductID ?? 0);
+    if (currentProductId <= 0) {
+      setReviews([]);
+      return;
+    }
+
+    const fetchReviews = async () => {
+      try {
+        const res = await reviewApi.getByProduct(currentProductId);
+        if (!isMounted) return;
+        setReviews(Array.isArray(res?.data) ? res.data : []);
+      } catch {
+        if (!isMounted) return;
+        setReviews([]);
+      }
+    };
+
+    fetchReviews();
+    return () => {
+      isMounted = false;
+    };
+  }, [product?.productID, product?.ProductID]);
 
   if (productsLoading) return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">
@@ -365,6 +392,30 @@ export default function CustomerProductDetail() {
             </div>
           </motion.aside>
         </div>
+
+        <motion.section variants={slideUpItem} className="mt-10">
+          <div className="p-6 bg-white border border-gray-200 shadow-sm rounded-xl">
+            <h2 className="text-xl font-bold text-gray-900">Đánh giá sản phẩm</h2>
+            <p className="mt-1 text-sm text-gray-500">Ý kiến từ những khách hàng đã mua sản phẩm này.</p>
+
+            <div className="mt-6 space-y-4">
+              {reviews.length === 0 ? (
+                <p className="text-sm text-gray-500">Chưa có đánh giá nào cho sản phẩm này.</p>
+              ) : (
+                reviews.map((review) => (
+                  <div key={review.productReviewId} className="p-4 border rounded-xl border-gray-100 bg-gray-50">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-bold text-gray-900">{review.customerName}</p>
+                      <p className="text-xs text-gray-500">{new Date(review.createdAtUtc).toLocaleString('vi-VN')}</p>
+                    </div>
+                    <p className="mt-1 text-sm font-semibold text-amber-600">{'★'.repeat(Number(review.rating || 0))}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-gray-600">{review.comment}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </motion.section>
       </motion.main>
       <Footer />
     </div>

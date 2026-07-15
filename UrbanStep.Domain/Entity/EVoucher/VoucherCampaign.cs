@@ -19,7 +19,8 @@ namespace UrbanStep.Domain.Entity.EVoucher
     public enum PointTransactionType
     {
         EarnFromOrder = 1,
-        RedeemVoucher = 2
+        RedeemVoucher = 2,
+        RewardFromReview = 3
     }
 
     public class VoucherCampaign

@@ -1,5 +1,6 @@
 using Xunit;
 using UrbanStep.Application.Usecase.Voucher_UC;
+using UrbanStep.Application.Usecase.Review_UC;
 using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.EVoucher;
 
@@ -66,5 +67,24 @@ public sealed class VoucherPolicyTests
 
         Assert.Throws<InvalidOperationException>(() =>
             _policy.EnsureVoucherCanApply(voucher, campaign, customerId: 10, subtotal: 320_000m, nowUtc: DateTime.UtcNow));
+    }
+}
+
+public sealed class ProductReviewPolicyTests
+{
+    private readonly ProductReviewPolicy _policy = new();
+
+    [Fact]
+    public void GetRewardPoint_ShouldReturnFixedReward()
+    {
+        Assert.Equal(20, _policy.GetRewardPoint());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    public void ValidateRating_ShouldThrow_ForOutOfRangeRating(int rating)
+    {
+        Assert.Throws<ArgumentException>(() => _policy.ValidateRating(rating));
     }
 }

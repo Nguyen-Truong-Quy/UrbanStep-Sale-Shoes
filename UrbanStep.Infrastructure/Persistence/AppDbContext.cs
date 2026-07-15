@@ -9,6 +9,7 @@ using UrbanStep.Domain.Entity.EOptional;
 using UrbanStep.Domain.Entity.ENotification;
 using UrbanStep.Domain.Entity.EProduct;
 using UrbanStep.Domain.Entity.EProvider;
+using UrbanStep.Domain.Entity.EReview;
 using UrbanStep.Domain.Entity.EVariant;
 using UrbanStep.Domain.Entity.EVoucher;
 using UrbanStep.Domain.Entity.Token;
@@ -23,6 +24,7 @@ namespace UrbanStep.Infrastructure.Persistence
         public DbSet<Role> Roles { get; set; }
         public DbSet<Customer> Customers { get; set; }
         public DbSet<Product> Products { get; set; }
+        public DbSet<ProductReview> ProductReviews { get; set; }
         public DbSet<Provider> Providers { get; set; }
         public DbSet<Cart> Carts { get; set; }
         public DbSet<CartItem> CartItems { get; set; }

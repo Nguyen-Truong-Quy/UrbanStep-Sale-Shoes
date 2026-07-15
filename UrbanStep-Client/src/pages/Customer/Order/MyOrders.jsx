@@ -4,6 +4,8 @@ import Header from '../../../components/home/header';
 import useMyOrders from '../../../hooks/useMyOrders';
 import { useAuth } from '../../../Context/AuthProvider';
 import { useNavigate } from 'react-router-dom';
+import useRefreshToken from '../../../hooks/useRefreshToken';
+import { reviewApi } from '../../../api/Review/reviews';
 
 const API_HOST = 'http://localhost:5000';
 const IMAGE_PLACEHOLDER = 'https://via.placeholder.com/120x120?text=No+Image';
@@ -58,6 +60,7 @@ const resolveRank = (rankValue) => {
 export default function MyOrders() {
   const navigate = useNavigate();
   const { auth } = useAuth();
+  const refresh = useRefreshToken();
   const {
     orders,
     selectedOrder,
@@ -77,6 +80,16 @@ export default function MyOrders() {
     reasonCode: CANCEL_REASONS[0].code,
     customReason: ''
   });
+  const [reviewStatusMap, setReviewStatusMap] = React.useState({});
+  const [reviewDialog, setReviewDialog] = React.useState({
+    open: false,
+    orderId: null,
+    productId: null,
+    productVariantId: null,
+    productName: '',
+    rating: 5,
+    comment: ''
+  });
 
   useEffect(() => {
     fetchMyOrders({ page: 1, pageSize: 10 });
@@ -92,6 +105,7 @@ export default function MyOrders() {
   const pointsToNextRank = Math.max(0, Number(loyaltySummary?.pointsToNextRank) || 0);
   const progressPercent = Math.max(0, Math.min(100, Number(loyaltySummary?.progressPercent) || 0));
   const displayName = typeof auth?.user === 'string' && auth.user.trim() ? auth.user : 'bạn';
+  const getAccessToken = async () => auth?.accessToken || (await refresh())?.accessToken || '';
 
   const openCancelDialog = (orderId) => {
     setCancelDialog({
@@ -132,6 +146,61 @@ export default function MyOrders() {
         setSelectedOrder(null);
       }
       closeCancelDialog();
+    }
+  };
+
+  const fetchReviewStatus = React.useCallback(async (orderId) => {
+    try {
+      const accessToken = await getAccessToken();
+      const res = await reviewApi.getMyOrderReviewStatus(orderId, accessToken);
+      const reviewedVariantIds = Array.isArray(res?.data?.reviewedVariantIds) ? res.data.reviewedVariantIds : [];
+      setReviewStatusMap((prev) => ({ ...prev, [orderId]: reviewedVariantIds }));
+    } catch {
+      setReviewStatusMap((prev) => ({ ...prev, [orderId]: [] }));
+    }
+  }, [auth?.accessToken, refresh]);
+
+  const openReviewDialog = (orderId, item) => {
+    setReviewDialog({
+      open: true,
+      orderId,
+      productId: item.productID,
+      productVariantId: item.productVariantID,
+      productName: item.name || 'Sản phẩm',
+      rating: 5,
+      comment: ''
+    });
+  };
+
+  const closeReviewDialog = () => {
+    setReviewDialog({
+      open: false,
+      orderId: null,
+      productId: null,
+      productVariantId: null,
+      productName: '',
+      rating: 5,
+      comment: ''
+    });
+  };
+
+  const submitReview = async () => {
+    try {
+      const accessToken = await getAccessToken();
+      await reviewApi.create({
+        orderId: reviewDialog.orderId,
+        productId: reviewDialog.productId,
+        productVariantId: reviewDialog.productVariantId,
+        rating: reviewDialog.rating,
+        comment: reviewDialog.comment
+      }, accessToken);
+      await fetchMyLoyaltySummary();
+      if (reviewDialog.orderId) {
+        await fetchReviewStatus(reviewDialog.orderId);
+      }
+      closeReviewDialog();
+    } catch (err) {
+      alert(err?.response?.data?.message || 'Không thể gửi đánh giá.');
     }
   };
 
@@ -217,7 +286,12 @@ export default function MyOrders() {
                     </td>
                     <td className="p-6 text-center">
                       <button
-                        onClick={() => fetchMyOrderDetails(order.orderID)}
+                        onClick={async () => {
+                          const detail = await fetchMyOrderDetails(order.orderID);
+                          if (detail?.orderID) {
+                            await fetchReviewStatus(detail.orderID);
+                          }
+                        }}
                         className="font-bold text-purple-600 hover:underline"
                       >
                         Xem chi tiết
@@ -271,6 +345,21 @@ export default function MyOrders() {
                     <div className="flex-1">
                       <p className="text-sm font-bold text-slate-700">{item.name}</p>
                       <p className="text-xs font-medium text-slate-400">{item.optionSummary} | Số lượng: {item.quantity}</p>
+                      {selectedOrder.orderStatus === 4 && item.productID > 0 && (
+                        <div className="mt-2">
+                          {(reviewStatusMap[selectedOrder.orderID] || []).includes(item.productVariantID) ? (
+                            <span className="text-xs font-semibold text-green-600">Đã đánh giá</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openReviewDialog(selectedOrder.orderID, item)}
+                              className="text-xs font-semibold text-blue-600 hover:underline"
+                            >
+                              Đánh giá để nhận thêm 20 điểm
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <p className="font-bold text-slate-800">{formatPrice((Number(item.unitPrice) || 0) * (Number(item.quantity) || 0))}</p>
                   </div>
@@ -352,6 +441,64 @@ export default function MyOrders() {
                   className="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700"
                 >
                   Xác nhận hủy
+                </button>
+              </div>
+            </MOTION_DIV>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {reviewDialog.open && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+            <MOTION_DIV
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              className="w-full max-w-lg p-6 bg-white shadow-2xl rounded-3xl"
+            >
+              <h3 className="text-xl font-bold text-slate-800">Đánh giá sản phẩm</h3>
+              <p className="mt-1 text-sm text-slate-500">{reviewDialog.productName}</p>
+              <p className="mt-2 text-xs font-semibold text-blue-600">Hoàn thành đánh giá hợp lệ để nhận thêm 20 điểm khả dụng.</p>
+
+              <div className="mt-5">
+                <label className="block mb-2 text-sm font-medium text-slate-700">Số sao</label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewDialog((prev) => ({ ...prev, rating: star }))}
+                      className={`px-3 py-2 rounded-xl border text-sm font-semibold ${reviewDialog.rating === star ? 'bg-amber-100 border-amber-300 text-amber-700' : 'bg-white border-slate-200 text-slate-600'}`}
+                    >
+                      {star} sao
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <label className="block mb-2 text-sm font-medium text-slate-700">Nội dung đánh giá</label>
+                <textarea
+                  value={reviewDialog.comment}
+                  onChange={(e) => setReviewDialog((prev) => ({ ...prev, comment: e.target.value }))}
+                  placeholder="Chia sẻ trải nghiệm của bạn..."
+                  className="w-full p-3 text-sm border rounded-xl border-slate-300 min-h-28 focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={closeReviewDialog}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  onClick={submitReview}
+                  className="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700"
+                >
+                  Gửi đánh giá
                 </button>
               </div>
             </MOTION_DIV>

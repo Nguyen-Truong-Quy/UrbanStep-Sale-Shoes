@@ -52,6 +52,7 @@ using UrbanStep.Application.Usecase.OTP_UC;
 using UrbanStep.Application.Usecase.Product_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
+using UrbanStep.Application.Usecase.Review_UC;
 using UrbanStep.Application.Usecase.Role_UC;
 using UrbanStep.Application.Usecase.Statistics_UC;
 using UrbanStep.Application.Usecase.VariantImage_UC;
@@ -173,6 +174,10 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<GetRedeemableVoucherCampaigns_UC>();
             services.AddScoped<RedeemVoucher_UC>();
             services.AddScoped<GetMyCustomerVouchers_UC>();
+            services.AddScoped<ProductReviewPolicy>();
+            services.AddScoped<CreateProductReview_UC>();
+            services.AddScoped<GetProductReviews_UC>();
+            services.AddScoped<GetMyOrderReviewStatus_UC>();
 
             services.AddScoped<CreateProduct_UC>();
             services.AddScoped<GetAllProducts_UC>();
