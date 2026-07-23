@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const BASE_URL = "http://localhost:5000/api/products";
+const API_HOST = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const BASE_URL = `${API_HOST}/api/products`;
 
 export const getAllProducts = async () => {
   const response = await axios.get(BASE_URL);

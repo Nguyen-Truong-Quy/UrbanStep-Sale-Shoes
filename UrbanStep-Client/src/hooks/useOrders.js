@@ -3,6 +3,7 @@ import * as orderApi from '../api/Auth/orders';
 import notify from '../utils/notify';
 import { useAuth } from '../Context/AuthProvider';
 import useRefreshToken from './useRefreshToken';
+import { buildOrderQuery } from '../pages/Admin/Order/orderManagement.logic';
 
 const useOrders = () => {
     const { auth } = useAuth();
@@ -10,7 +11,7 @@ const useOrders = () => {
     const [orders, setOrders] = useState([]);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [loading, setLoading] = useState(false);
-    const [pagination, setPagination] = useState({ page: 1, total: 0 });
+    const [pagination, setPagination] = useState({ page: 1, total: 0, pageSize: 10 });
     const lastQueryRef = useRef({ page: 1, pageSize: 10 });
 
     const getAccessToken = useCallback(async () => {
@@ -32,13 +33,17 @@ const useOrders = () => {
     }, [getAccessToken, refresh]);
 
     const fetchOrders = useCallback(async (query) => {
-        const effectiveQuery = query || lastQueryRef.current || { page: 1, pageSize: 10 };
+        const effectiveQuery = buildOrderQuery(query || lastQueryRef.current || { page: 1, pageSize: 10 });
         lastQueryRef.current = effectiveQuery;
         setLoading(true);
         try {
             const res = await withAuthRetry((token) => orderApi.getAllOrders(effectiveQuery, token));
             setOrders(res.data.items);
-            setPagination({ page: res.data.page, total: res.data.total });
+            setPagination({
+                page: res.data.page,
+                total: res.data.total,
+                pageSize: res.data.pageSize || effectiveQuery.pageSize
+            });
         } catch (err) {
             console.error("Fetch orders failed", {
                 message: err?.message,

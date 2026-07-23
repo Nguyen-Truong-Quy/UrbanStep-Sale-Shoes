@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import useRefreshToken from '../../../hooks/useRefreshToken';
 import { reviewApi } from '../../../api/Review/reviews';
 
-const API_HOST = 'http://localhost:5000';
+const API_HOST = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const IMAGE_PLACEHOLDER = 'https://via.placeholder.com/120x120?text=No+Image';
 
 const STATUS_CONFIG = {
@@ -18,6 +18,15 @@ const STATUS_CONFIG = {
   5: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' },
   6: { label: 'Giao thất bại', color: 'bg-orange-100 text-orange-700' }
 };
+
+const ORDER_STATUS_FILTERS = [
+  { key: 'all', label: 'Tất cả', statuses: [] },
+  { key: 'pending', label: 'Chờ xác nhận', statuses: [1] },
+  { key: 'processing', label: 'Đang xử lý', statuses: [2, 3] },
+  { key: 'delivered', label: 'Đã giao', statuses: [4] },
+  { key: 'failed', label: 'Giao thất bại', statuses: [6] },
+  { key: 'cancelled', label: 'Đã hủy', statuses: [5] }
+];
 
 const RANK_LABEL = {
   0: 'Standard',
@@ -90,11 +99,28 @@ export default function MyOrders() {
     rating: 5,
     comment: ''
   });
+  const [activeStatusFilter, setActiveStatusFilter] = React.useState('all');
+
+  const selectedFilter = ORDER_STATUS_FILTERS.find((item) => item.key === activeStatusFilter) || ORDER_STATUS_FILTERS[0];
+  const buildOrderQuery = React.useCallback((page = 1) => {
+    const baseQuery = { page, pageSize: 10 };
+    if (selectedFilter.statuses.length === 1) {
+      return { ...baseQuery, orderStatus: selectedFilter.statuses[0] };
+    }
+    return baseQuery;
+  }, [selectedFilter.statuses]);
+
+  const filteredOrders = React.useMemo(() => {
+    if (selectedFilter.statuses.length <= 1) {
+      return orders;
+    }
+    return orders.filter((order) => selectedFilter.statuses.includes(Number(order.orderStatus)));
+  }, [orders, selectedFilter.statuses]);
 
   useEffect(() => {
-    fetchMyOrders({ page: 1, pageSize: 10 });
+    fetchMyOrders(buildOrderQuery(1));
     fetchMyLoyaltySummary();
-  }, [fetchMyLoyaltySummary, fetchMyOrders]);
+  }, [buildOrderQuery, fetchMyLoyaltySummary, fetchMyOrders]);
 
   const formatDate = (value) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
   const formatPrice = (value) => `${(Number(value) || 0).toLocaleString('vi-VN')}đ`;
@@ -141,7 +167,7 @@ export default function MyOrders() {
 
     const res = await cancelMyOrder(cancelDialog.orderId, reason);
     if (res?.success) {
-      await fetchMyOrders({ page: 1, pageSize: 10 });
+      await fetchMyOrders(buildOrderQuery(1));
       if (selectedOrder?.orderID === cancelDialog.orderId) {
         setSelectedOrder(null);
       }
@@ -253,6 +279,29 @@ export default function MyOrders() {
           </div>
         )}
 
+        <div className="flex flex-wrap gap-2 p-2 mb-5 bg-white border shadow-sm rounded-2xl border-slate-100">
+          {ORDER_STATUS_FILTERS.map((filter) => {
+            const active = filter.key === activeStatusFilter;
+            return (
+              <button
+                key={filter.key}
+                type="button"
+                onClick={() => {
+                  setSelectedOrder(null);
+                  setActiveStatusFilter(filter.key);
+                }}
+                className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                  active
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {filter.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className={`relative overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-xl transition-opacity duration-300 ${loading ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
           {loading && (
             <div className="absolute inset-0 z-10 flex items-center justify-center">
@@ -273,8 +322,8 @@ export default function MyOrders() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {orders && orders.length > 0 ? (
-                orders.map((order) => (
+              {filteredOrders && filteredOrders.length > 0 ? (
+                filteredOrders.map((order) => (
                   <tr key={order.orderID} className="transition-colors hover:bg-slate-50/50">
                     <td className="p-6 font-semibold text-slate-700">#{order.orderID}</td>
                     <td className="p-6 text-slate-600">{formatDate(order.orderTime)}</td>
@@ -303,7 +352,7 @@ export default function MyOrders() {
                 <tr>
                   <td colSpan="5" className="p-20 text-center">
                     <div className="flex flex-col items-center justify-center text-slate-400">
-                      <p className="text-lg font-medium">Bạn chưa có đơn hàng nào</p>
+                      <p className="text-lg font-medium">Không có đơn hàng trong trạng thái này</p>
                     </div>
                   </td>
                 </tr>

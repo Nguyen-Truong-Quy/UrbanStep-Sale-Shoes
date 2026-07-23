@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 // Đảm bảo port này khớp với Backend của bạn (5000 hoặc 7000...)
-const BASE_URL = 'http://localhost:5000/api/variant-prices'; 
+const API_HOST = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const BASE_URL = `${API_HOST}/api/variant-prices`;
 
 const variantPricesApi = {
   // 1. Tạo mới giá

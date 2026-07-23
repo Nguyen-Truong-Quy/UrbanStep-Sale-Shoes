@@ -21,7 +21,7 @@ import variantPricesApi from "../../../../api/Product/variantPrices";
 import useVariantOptionValues from "../../../../hooks/useVariantOptionValues";
 import { PRICE_STATUS, VARIANT_STATUS } from "../../../../constrants/status";
 
-const API_HOST = "http://localhost:5000/";
+const API_HOST = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 const COLOR_OPTION_VALUES = [
   { key: "black", label: "Đen", hex: "#111827", aliases: ["den"] },
   { key: "white", label: "Trắng", hex: "#F9FAFB", aliases: ["trang"] },
@@ -105,7 +105,7 @@ const isUnexpectedServerMessage = (message) =>
   normalizeText(message).includes("unexpected error occurred");
 const toAbsoluteImageUrl = (url) => {
   if (!url) return "";
-  return url.startsWith("http") ? url : `${API_HOST}${url.replace(/^\/+/, "")}`;
+  return url.startsWith("http") ? url : `${API_HOST}/${url.replace(/^\/+/, "")}`;
 };
 const toDateOrFallback = (value, fallback) => {
   const parsed = value ? new Date(value) : null;

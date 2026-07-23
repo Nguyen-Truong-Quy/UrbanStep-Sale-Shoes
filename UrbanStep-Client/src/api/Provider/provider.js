@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const BASE_URL = 'http://localhost:5000/api/providers'; 
+const API_HOST = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const BASE_URL = `${API_HOST}/api/providers`;
 
 // 1. Lấy danh sách
 export const getAllProviders = async () => {

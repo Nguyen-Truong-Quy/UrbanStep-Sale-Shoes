@@ -20,6 +20,7 @@ import CheckoutConfirm from './pages/Customer/Order/CheckoutConfirm';
 import CheckoutSuccess from './pages/Customer/Order/CheckoutSuccess';
 import CheckoutFailure from './pages/Customer/Order/CheckoutFailure';
 import MyOrders from './pages/Customer/Order/MyOrders';
+import TrackOrder from './pages/Customer/Order/TrackOrder';
 import CustomerInfo from './pages/Customer/Info/CustomerInfo';
 import MyPromotions from './pages/Customer/Promotion/MyPromotions';
 
@@ -50,6 +51,7 @@ const AppRoutes = () => {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/browse" element={<Discover />} />
         <Route path="/search" element={<SearchingPage />} />
+        <Route path="/track-order" element={<TrackOrder />} />
         
         {/* Error Routes */}
         <Route path="/unauthorized" element={<Unauthorized />} />

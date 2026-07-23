@@ -27,6 +27,7 @@
 
 # VS Code
 .vscode/
+.worktrees/
 
 # NuGet
 *.nupkg

@@ -16,7 +16,7 @@ export default defineConfig({
       host: 'localhost',
       port: 5173
     },
-     allowedHosts: ['dev.computersales.store']
+     allowedHosts: ['dev.computersales.store', 'cules.computersales.store']
   },
   build: {
     minify: 'terser',

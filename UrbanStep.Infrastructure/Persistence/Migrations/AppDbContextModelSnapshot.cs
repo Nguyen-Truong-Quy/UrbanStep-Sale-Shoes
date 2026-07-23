@@ -753,6 +753,69 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.ToTable("Provider", (string)null);
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EQuestion.ProductQuestionMessage", b =>
+                {
+                    b.Property<long>("ProductQuestionMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ProductQuestionMessageId"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("ProductQuestionThreadId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SenderType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Status")
+                        .HasColumnType("bit");
+
+                    b.HasKey("ProductQuestionMessageId");
+
+                    b.HasIndex("ProductQuestionThreadId");
+
+                    b.ToTable("ProductQuestionMessages");
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EQuestion.ProductQuestionThread", b =>
+                {
+                    b.Property<long>("ProductQuestionThreadId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ProductQuestionThreadId"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastMessageAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Status")
+                        .HasColumnType("bit");
+
+                    b.HasKey("ProductQuestionThreadId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductQuestionThreads");
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.EReview.ProductReview", b =>
                 {
                     b.Property<long>("ProductReviewId")
@@ -1370,6 +1433,36 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EQuestion.ProductQuestionMessage", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.EQuestion.ProductQuestionThread", "Thread")
+                        .WithMany("Messages")
+                        .HasForeignKey("ProductQuestionThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Thread");
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EQuestion.ProductQuestionThread", b =>
+                {
+                    b.HasOne("UrbanStep.Domain.Entity.ECustomer.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UrbanStep.Domain.Entity.EProduct.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("UrbanStep.Domain.Entity.EVariant.VariantImage", b =>
                 {
                     b.HasOne("UrbanStep.Domain.Entity.EOptional.OptionalValue", "OptionalValue")
@@ -1597,6 +1690,11 @@ namespace UrbanStep.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("UrbanStep.Domain.Entity.EProvider.Provider", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("UrbanStep.Domain.Entity.EQuestion.ProductQuestionThread", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("UrbanStep.Domain.Entity.EVoucher.CustomerVoucher", b =>

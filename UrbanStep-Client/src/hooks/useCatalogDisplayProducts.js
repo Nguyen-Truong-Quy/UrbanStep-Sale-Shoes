@@ -5,7 +5,7 @@ import { getImagesByVariantId } from "../api/Product/variantImages";
 import variantPricesApi from "../api/Product/variantPrices";
 import { PRICE_STATUS, PRODUCT_STATUS, VARIANT_STATUS } from "../constrants/status";
 
-const API_HOST = "http://localhost:5000";
+const API_HOST = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 const API_BASE = `${API_HOST}/api`;
 const CATALOG_DEBUG = import.meta.env.DEV;
 const BACKEND_GENERIC_DB_ERROR_TEXT = "the operation violates data constraints or related records still exist.";

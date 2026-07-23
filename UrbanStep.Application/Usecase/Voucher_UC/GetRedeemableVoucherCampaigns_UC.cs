@@ -36,8 +36,7 @@ namespace UrbanStep.Application.Usecase.Voucher_UC
                     && x.StartAtUtc <= nowUtc
                     && x.EndAtUtc >= nowUtc
                     && (x.TotalQuantity <= 0 || x.RedeemedQuantity < x.TotalQuantity)
-                    && (!x.MinimumRank.HasValue || customer.Rank >= x.MinimumRank.Value)
-                    && customer.AvailablePoint >= x.PointCost)
+                    && (!x.MinimumRank.HasValue || customer.Rank >= x.MinimumRank.Value))
                 .OrderBy(x => x.PointCost)
                 .Select(x => x.ToOutput())
                 .ToListAsync(ct);

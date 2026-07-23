@@ -50,6 +50,7 @@ using UrbanStep.Application.Usecase.OptionalValue_UC;
 using UrbanStep.Application.Usecase.Order_UC;
 using UrbanStep.Application.Usecase.OTP_UC;
 using UrbanStep.Application.Usecase.Product_UC;
+using UrbanStep.Application.Usecase.Question_UC;
 using UrbanStep.Application.Usecase.ProductVariant_UC;
 using UrbanStep.Application.Usecase.Provider_UC;
 using UrbanStep.Application.Usecase.Review_UC;
@@ -243,6 +244,7 @@ namespace UrbanStep.Infrastructure
 
             services.AddScoped<CheckoutCodUc>();
             services.AddScoped<GetOrderDetailsUc>();
+            services.AddScoped<TrackPublicOrderUc>();
             services.AddScoped<UpdateOrderStatus_UC>();
             services.AddScoped<CancelOrderUC>();
             services.AddScoped<GetOrdersUc>();
@@ -252,6 +254,10 @@ namespace UrbanStep.Infrastructure
             services.AddScoped<OrderCommandInvoker>();
             services.AddScoped<IAdminOrderFacade, AdminOrderFacade>();
             services.AddScoped<GetRevenueStatisticsUc>();
+            services.AddScoped<CreateProductQuestion_UC>();
+            services.AddScoped<GetProductQuestions_UC>();
+            services.AddScoped<GetAdminProductQuestions_UC>();
+            services.AddScoped<AnswerProductQuestion_UC>();
 
             services.AddScoped<CreateProductSubscription_UC>();
             services.AddScoped<GetMyProductSubscriptions_UC>();

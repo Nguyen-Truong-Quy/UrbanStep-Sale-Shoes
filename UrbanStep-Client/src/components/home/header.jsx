@@ -13,23 +13,24 @@ import {
   InputBase,
   Divider
 } from '@mui/material';
-
 import MenuIcon from '@mui/icons-material/Menu';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import SearchIcon from '@mui/icons-material/Search';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import LogoutIcon from '@mui/icons-material/Logout';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import useLogout from '../../hooks/useLogout';
 import { useAuth } from '../../Context/AuthProvider';
-import { useLocation, useNavigate } from 'react-router-dom';
 
 const navItems = [
-  { label: 'Trang chủ', href: '/home', hasDropdown: false },
-  { label: 'Khám phá', href: '/browse', hasDropdown: true },
-  { label: 'Liên hệ', href: '/contact', hasDropdown: false }
+  { label: 'Trang chủ', href: '/home' },
+  { label: 'Khám phá', href: '/browse' },
+  { label: 'Tra cứu đơn', href: '/track-order' },
+  { label: 'Đơn hàng', href: '/order', requiresAuth: true }
 ];
 
 export default function Header() {
@@ -41,6 +42,8 @@ export default function Header() {
   const { auth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const visibleNavItems = navItems.filter((item) => auth?.accessToken || !item.requiresAuth);
 
   const displayName = useMemo(() => {
     if (!auth?.accessToken) return 'Khách hàng';
@@ -56,11 +59,15 @@ export default function Header() {
 
   const handleSearch = () => {
     const keyword = searchKeyword.trim();
-    if (!keyword) {
-      navigate('/search');
-      return;
-    }
-    navigate(`/search?q=${encodeURIComponent(keyword)}`);
+    navigate(keyword ? `/search?q=${encodeURIComponent(keyword)}` : '/search');
+  };
+
+  const closeUserMenu = () => setAnchorUser(null);
+  const closeMobileMenu = () => setAnchorMobile(null);
+
+  const handleNavigate = (href) => {
+    navigate(href);
+    closeMobileMenu();
   };
 
   return (
@@ -132,11 +139,10 @@ export default function Header() {
           </Box>
 
           <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1 }}>
-            {navItems.map((item) => (
+            {visibleNavItems.map((item) => (
               <Button
                 key={item.label}
-                href={item.href}
-                endIcon={item.hasDropdown ? <KeyboardArrowDownIcon fontSize="small" sx={{ ml: -0.5 }} /> : null}
+                onClick={() => navigate(item.href)}
                 sx={{
                   color: '#4b5563',
                   fontWeight: 600,
@@ -165,7 +171,7 @@ export default function Header() {
             {auth?.accessToken ? (
               <>
                 <Button
-                  onClick={(e) => setAnchorUser(e.currentTarget)}
+                  onClick={(event) => setAnchorUser(event.currentTarget)}
                   endIcon={<KeyboardArrowDownIcon fontSize="small" />}
                   sx={{
                     color: '#111827',
@@ -184,18 +190,33 @@ export default function Header() {
                 <Menu
                   anchorEl={anchorUser}
                   open={Boolean(anchorUser)}
-                  onClose={() => setAnchorUser(null)}
+                  onClose={closeUserMenu}
                   PaperProps={{ sx: { mt: 1, borderRadius: 3, minWidth: 220, boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' } }}
                 >
-                  <MenuItem onClick={() => { navigate('/customer-info'); setAnchorUser(null); }} sx={{ py: 1.5 }}>
-                    <ListItemIcon><AccountCircleIcon fontSize="small" /></ListItemIcon> Thông tin của tôi
+                  <MenuItem onClick={() => { navigate('/customer-info'); closeUserMenu(); }} sx={{ py: 1.5 }}>
+                    <ListItemIcon>
+                      <AccountCircleIcon fontSize="small" />
+                    </ListItemIcon>
+                    Thông tin của tôi
                   </MenuItem>
-                  <MenuItem onClick={() => { navigate('/order'); setAnchorUser(null); }} sx={{ py: 1.5 }}>
-                    <ListItemIcon><ReceiptLongIcon fontSize="small" /></ListItemIcon> Đơn hàng của tôi
+                  <MenuItem onClick={() => { navigate('/order'); closeUserMenu(); }} sx={{ py: 1.5 }}>
+                    <ListItemIcon>
+                      <ReceiptLongIcon fontSize="small" />
+                    </ListItemIcon>
+                    Đơn hàng của tôi
+                  </MenuItem>
+                  <MenuItem onClick={() => { navigate('/my-promotions'); closeUserMenu(); }} sx={{ py: 1.5 }}>
+                    <ListItemIcon>
+                      <LocalOfferIcon fontSize="small" />
+                    </ListItemIcon>
+                    My Voucher
                   </MenuItem>
                   <Divider />
-                  <MenuItem onClick={() => { logout(); setAnchorUser(null); }} sx={{ py: 1.5, color: '#ef4444' }}>
-                    <ListItemIcon><LogoutIcon fontSize="small" sx={{ color: '#ef4444' }} /></ListItemIcon> Đăng xuất
+                  <MenuItem onClick={() => { logout(); closeUserMenu(); }} sx={{ py: 1.5, color: '#ef4444' }}>
+                    <ListItemIcon>
+                      <LogoutIcon fontSize="small" sx={{ color: '#ef4444' }} />
+                    </ListItemIcon>
+                    Đăng xuất
                   </MenuItem>
                 </Menu>
               </>
@@ -217,7 +238,7 @@ export default function Header() {
             )}
 
             <IconButton
-              onClick={(e) => setAnchorMobile(e.currentTarget)}
+              onClick={(event) => setAnchorMobile(event.currentTarget)}
               sx={{ color: '#111827', display: { xs: 'inline-flex', md: 'none' } }}
             >
               <MenuIcon />
@@ -226,17 +247,17 @@ export default function Header() {
             <Menu
               anchorEl={anchorMobile}
               open={Boolean(anchorMobile)}
-              onClose={() => setAnchorMobile(null)}
+              onClose={closeMobileMenu}
             >
-              {navItems.map((item) => (
-                <MenuItem key={item.label} onClick={() => { navigate(item.href); setAnchorMobile(null); }}>
+              {visibleNavItems.map((item) => (
+                <MenuItem key={item.label} onClick={() => handleNavigate(item.href)}>
                   {item.label}
                 </MenuItem>
               ))}
               {!auth?.accessToken && (
                 <>
                   <Divider />
-                  <MenuItem onClick={() => navigate('/login')}>Đăng nhập</MenuItem>
+                  <MenuItem onClick={() => handleNavigate('/login')}>Đăng nhập</MenuItem>
                 </>
               )}
             </Menu>

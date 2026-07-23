@@ -5,8 +5,13 @@ import { getImagesByVariantId } from '../api/Product/variantImages';
 import productVariantsApi from '../api/Product/productVariants';
 import { useAuth } from '../Context/AuthProvider';
 import useRefreshToken from './useRefreshToken';
+import {
+  clearGuestCartItems,
+  getGuestCartItems,
+  saveGuestCartItems,
+} from '../utils/guestCart';
 
-const API_HOST = 'http://localhost:5000';
+const API_HOST = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const IMAGE_PLACEHOLDER =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
@@ -134,12 +139,11 @@ const enrichCartItemsImage = async (items) => {
         availableStock = getNumber(meta?.quantity, 0);
       }
 
-      // Fallback l?y ?nh t? API variant-images n?u cart item thi?u ?nh.
       if (!imageUrl && variantId > 0) {
         try {
           imageUrl = await getBestVariantImageUrl(variantId);
         } catch (err) {
-          console.error('Kh?ng th? l?y ?nh bi?n th? cho cart item:', item?.id, err);
+          console.error('Khong the lay anh bien the cho cart item:', item?.id, err);
         }
       }
 
@@ -147,7 +151,7 @@ const enrichCartItemsImage = async (items) => {
         ...item,
         optionalValueId: getOptionalValueId(item),
         availableStock,
-        imageUrl: imageUrl || IMAGE_PLACEHOLDER
+        imageUrl: imageUrl || IMAGE_PLACEHOLDER,
       };
     })
   );
@@ -163,6 +167,8 @@ const useCart = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const isAuthenticated = !!auth?.accessToken || !!auth?.accountId || !!auth?.user;
+
   const cartSummary = useMemo(() => {
     const selected = (cartItems || []).filter((item) => item.isSelected);
     const subtotal = selected.reduce((sum, item) => {
@@ -175,7 +181,7 @@ const useCart = () => {
       subtotal,
       discountTotal: 0,
       shippingFee: 0,
-      grandTotal: subtotal
+      grandTotal: subtotal,
     };
   }, [cartItems]);
 
@@ -187,27 +193,39 @@ const useCart = () => {
   const selectedCount = selectedItems.length;
 
   const getAccessToken = useCallback(async () => {
+    if (!isAuthenticated) return '';
     if (auth?.accessToken) return auth.accessToken;
     const refreshed = await refresh();
     return refreshed?.accessToken || '';
-  }, [auth?.accessToken, refresh]);
+  }, [auth?.accessToken, isAuthenticated, refresh]);
+
+  const syncGuestCart = useCallback(async () => {
+    const enrichedItems = await enrichCartItemsImage(getGuestCartItems());
+    setCartItems(enrichedItems);
+    setError(null);
+  }, []);
 
   const fetchCart = useCallback(async () => {
     setIsLoading(true);
     try {
+      if (!isAuthenticated) {
+        await syncGuestCart();
+        return;
+      }
+
       const accessToken = await getAccessToken();
       const response = await cartApi.getCart(accessToken);
       const data = response?.data || {};
       const sourceItems = Array.isArray(data?.items)
         ? data.items
         : Array.isArray(data?.Items)
-        ? data.Items
-        : [];
+          ? data.Items
+          : [];
       const enrichedItems = await enrichCartItemsImage(sourceItems);
       setCartItems(enrichedItems);
       setError(null);
     } catch (err) {
-      console.error('L?i khi t?i gi? h?ng:', err);
+      console.error('Loi khi tai gio hang:', err);
       if (err?.response?.status === 401) {
         setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         return;
@@ -216,7 +234,7 @@ const useCart = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [getAccessToken]);
+  }, [getAccessToken, isAuthenticated, syncGuestCart]);
 
   useEffect(() => {
     fetchCart();
@@ -228,64 +246,109 @@ const useCart = () => {
     if (stock > 0) newQuantity = Math.min(newQuantity, stock);
     if (newQuantity < 1) return;
 
+    if (!isAuthenticated) {
+      const nextItems = (cartItems || []).map((item) =>
+        item.id === itemId ? { ...item, quantity: newQuantity } : item
+      );
+      setCartItems(nextItems);
+      saveGuestCartItems(nextItems);
+      return;
+    }
+
     setCartItems((prev) => prev.map((item) => (item.id === itemId ? { ...item, quantity: newQuantity } : item)));
 
     try {
       const accessToken = await getAccessToken();
       await cartApi.updateQuantity(itemId, newQuantity, accessToken);
     } catch (err) {
-      console.error('L?i c?p nh?t s? l??ng:', err);
+      console.error('Loi cap nhat so luong:', err);
       fetchCart();
     }
   };
 
   const toggleSelect = async (itemId) => {
+    if (!isAuthenticated) {
+      const nextItems = (cartItems || []).map((item) =>
+        item.id === itemId ? { ...item, isSelected: !item.isSelected } : item
+      );
+      setCartItems(nextItems);
+      saveGuestCartItems(nextItems);
+      return;
+    }
+
     setCartItems((prev) => prev.map((item) => (item.id === itemId ? { ...item, isSelected: !item.isSelected } : item)));
 
     try {
       const accessToken = await getAccessToken();
       await cartApi.toggleSelect(itemId, accessToken);
     } catch (err) {
-      console.error('Lỗi khi tick chọn:', err);
+      console.error('Loi khi tick chon:', err);
       fetchCart();
     }
   };
 
   const removeItem = async (itemId) => {
+    if (!isAuthenticated) {
+      const nextItems = (cartItems || []).filter((item) => item.id !== itemId);
+      setCartItems(nextItems);
+      saveGuestCartItems(nextItems);
+      return;
+    }
+
     setCartItems((prev) => prev.filter((item) => item.id !== itemId));
 
     try {
       const accessToken = await getAccessToken();
       await cartApi.removeItem(itemId, accessToken);
     } catch (err) {
-      console.error('Lỗi khi xóa món hàng:', err);
+      console.error('Loi khi xoa mon hang:', err);
       fetchCart();
     }
   };
 
-  const addToCart = async (productVariantId, quantity = 1, optionalValueId = null) => {
-    try {
-      const accessToken = await getAccessToken();
-      await cartApi.addToCart(productVariantId, quantity, accessToken, optionalValueId);
-      fetchCart();
-      return { success: true };
-    } catch (err) {
-      console.error('Lỗi khi thêm vào giỏ:', err);
-      return { success: false, error: err };
-    }
+  const addToCart = async () => {
+    await syncGuestCart();
+    return { success: true };
   };
 
-  const checkoutOrder = async (paymentCode = 'COD', orderNote = '', customerVoucherId = null) => {
+  const checkoutOrder = useCallback(async (
+    paymentCode = 'COD',
+    orderNote = '',
+    customerVoucherId = null,
+    guestInfo = null
+  ) => {
     try {
       const accessToken = await getAccessToken();
-      const response = await customerCheckoutApi.checkout(accessToken, { paymentCode, orderNote, customerVoucherId });
-      await fetchCart();
+      const payload = { paymentCode, orderNote, customerVoucherId };
+
+      if (!isAuthenticated) {
+        payload.guestName = String(guestInfo?.name || '').trim();
+        payload.guestPhone = String(guestInfo?.phone || '').trim();
+        payload.guestEmail = String(guestInfo?.email || '').trim();
+        payload.guestAddress = String(guestInfo?.address || '').trim();
+        payload.guestAddressLine2 = String(guestInfo?.addressLine2 || '').trim();
+        payload.guestItems = (selectedItems || []).map((item) => ({
+          productVariantId: Number(item.productVariantId || 0),
+          optionalValueId: item.optionalValueId != null ? Number(item.optionalValueId) : null,
+          quantity: Number(item.quantity || 0),
+        }));
+      }
+
+      const response = await customerCheckoutApi.checkout(accessToken, payload);
+
+      if (!isAuthenticated) {
+        clearGuestCartItems();
+        setCartItems([]);
+      } else {
+        await fetchCart();
+      }
+
       return { success: true, data: response.data };
     } catch (err) {
       const message = err?.response?.data?.message || 'Thanh toán thất bại. Vui lòng thử lại.';
       return { success: false, message, error: err };
     }
-  };
+  }, [fetchCart, getAccessToken, isAuthenticated, selectedItems]);
 
   return {
     cartItems,
@@ -299,7 +362,8 @@ const useCart = () => {
     toggleSelect,
     removeItem,
     addToCart,
-    checkoutOrder
+    checkoutOrder,
+    isAuthenticated,
   };
 };
 

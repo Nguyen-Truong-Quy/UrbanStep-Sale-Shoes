@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as statisticsApi from '../api/statistics';
 import { useAuth } from '../Context/AuthProvider';
 import useRefreshToken from './useRefreshToken';
+import { normalizeRevenueStatisticsResponse } from './useRevenueStatistics.helpers';
 
 const toDateInputValue = (date) => date.toISOString().slice(0, 10);
 
@@ -28,29 +29,6 @@ const createEmptyData = (range) => ({
     to: range.to,
   },
 });
-
-const normalizeResponse = (payload, fallbackRange) => {
-  const summary = payload?.summary ?? {};
-  const series = Array.isArray(payload?.series) ? payload.series : [];
-  const range = payload?.range ?? {};
-
-  return {
-    summary: {
-      totalRevenue: Number(summary.totalRevenue ?? 0),
-      totalOrders: Number(summary.totalOrders ?? 0),
-      averageOrderValue: Number(summary.averageOrderValue ?? 0),
-    },
-    series: series.map((item) => ({
-      date: item.date,
-      revenue: Number(item.revenue ?? 0),
-      orderCount: Number(item.orderCount ?? 0),
-    })),
-    range: {
-      from: range.from ? String(range.from).slice(0, 10) : fallbackRange.from,
-      to: range.to ? String(range.to).slice(0, 10) : fallbackRange.to,
-    },
-  };
-};
 
 const useRevenueStatistics = () => {
   const { auth } = useAuth();
@@ -84,7 +62,7 @@ const useRevenueStatistics = () => {
           groupBy: 'day',
         }, accessToken);
 
-        const normalized = normalizeResponse(res.data, requestRange);
+        const normalized = normalizeRevenueStatisticsResponse(res.data, requestRange);
         setData(normalized);
         return normalized;
       } catch (err) {

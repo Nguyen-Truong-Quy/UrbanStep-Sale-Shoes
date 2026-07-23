@@ -102,6 +102,7 @@ const useVariantPrices = () => {
     priceConfig,
     calculatedData,
     priceHistory,
+    setCalculatedData,
     fetchPriceConfig,
     fetchCalculatedPrice,
     fetchCalculatedPriceByRank,

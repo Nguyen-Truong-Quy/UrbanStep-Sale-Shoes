@@ -1,6 +1,7 @@
 using UrbanStep.Application.Abstractions.Logging;
 using UrbanStep.Application.Interface.Common;
 using UrbanStep.Application.UseCaseDTO.StatisticsDTO;
+using UrbanStep.Domain.Entity.ECustomer;
 using UrbanStep.Domain.Entity.E_Order;
 
 namespace UrbanStep.Application.Usecase.Statistics_UC
@@ -8,13 +9,16 @@ namespace UrbanStep.Application.Usecase.Statistics_UC
     public sealed class GetRevenueStatisticsUc
     {
         private readonly IRepository<Order, int> _orderRepo;
+        private readonly IRepository<Customer, int> _customerRepo;
         private readonly IAppLogger<GetRevenueStatisticsUc> _logger;
 
         public GetRevenueStatisticsUc(
             IRepository<Order, int> orderRepo,
+            IRepository<Customer, int> customerRepo,
             IAppLogger<GetRevenueStatisticsUc> logger)
         {
             _orderRepo = orderRepo;
+            _customerRepo = customerRepo;
             _logger = logger;
         }
 
@@ -37,18 +41,38 @@ namespace UrbanStep.Application.Usecase.Statistics_UC
 
             _logger.LogInformation("Revenue statistics started. From={From}, To={To}", from, to);
 
-            var grouped = _orderRepo.Query(asNoTracking: true)
+            var deliveredOrders = _orderRepo.Query(asNoTracking: true)
                 .Where(o =>
                     o.Status &&
                     o.OrderStatus == OrderStatus.DaGiaoThanhCong &&
                     o.OrderTime >= from &&
                     o.OrderTime < toExclusive)
+                .OrderBy(o => o.OrderTime)
+                .ToList();
+
+            var customerMap = _customerRepo.Query(asNoTracking: true)
+                .Where(x => deliveredOrders.Select(o => o.IDCustomer).Contains(x.CustomerID))
+                .ToDictionary(x => x.CustomerID, x => x.Name);
+
+            var grouped = deliveredOrders
                 .GroupBy(o => o.OrderTime.Date)
                 .Select(g => new RevenueStatisticsPointDTO
                 {
                     Date = g.Key,
                     Revenue = g.Sum(x => x.GrandTotal),
-                    OrderCount = g.Count()
+                    OrderCount = g.Count(),
+                    Orders = g.Select(x => new RevenueStatisticsOrderItemDTO
+                    {
+                        OrderId = x.OrderID,
+                        CustomerId = x.IDCustomer,
+                        CustomerName = customerMap.TryGetValue(x.IDCustomer, out var customerName)
+                            ? customerName
+                            : $"KH #{x.IDCustomer}",
+                        OrderTime = x.OrderTime,
+                        GrandTotal = x.GrandTotal,
+                        OrderStatus = x.OrderStatus,
+                        PaymentStatus = x.PaymentStatus
+                    }).ToList()
                 })
                 .OrderBy(x => x.Date)
                 .ToList();
@@ -67,7 +91,8 @@ namespace UrbanStep.Application.Usecase.Statistics_UC
                 {
                     Date = day,
                     Revenue = 0,
-                    OrderCount = 0
+                    OrderCount = 0,
+                    Orders = new List<RevenueStatisticsOrderItemDTO>()
                 });
             }
 

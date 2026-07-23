@@ -31,7 +31,9 @@ export default function CheckoutConfirm() {
   const [customerForm, setCustomerForm] = useState({
     name: '',
     phone: '',
-    address: ''
+    email: '',
+    address: '',
+    addressLine2: ''
   });
 
   const {
@@ -40,7 +42,8 @@ export default function CheckoutConfirm() {
     cartSummary,
     isLoading,
     error,
-    checkoutOrder
+    checkoutOrder,
+    isAuthenticated
   } = useCart();
 
   const formatPrice = (price) => {
@@ -79,6 +82,12 @@ export default function CheckoutConfirm() {
     let isMounted = true;
 
     const fetchCustomerInfo = async () => {
+      if (!isAuthenticated) {
+        setCustomerLoading(false);
+        setCustomerError('');
+        return;
+      }
+
       setCustomerLoading(true);
       setCustomerError('');
       try {
@@ -101,7 +110,9 @@ export default function CheckoutConfirm() {
         setCustomerForm({
           name: data?.name || '',
           phone: data?.sdt || '',
-          address: data?.address || ''
+          email: auth?.user || '',
+          address: data?.address || '',
+          addressLine2: data?.addressLine2 || data?.AddressLine2 || ''
         });
       } catch {
         if (!isMounted) return;
@@ -115,12 +126,19 @@ export default function CheckoutConfirm() {
     return () => {
       isMounted = false;
     };
-  }, [auth?.accountId, auth?.accessToken, refresh]);
+  }, [auth?.accountId, auth?.accessToken, auth?.user, isAuthenticated, refresh]);
 
   React.useEffect(() => {
     let isMounted = true;
 
     const fetchVoucherInfo = async () => {
+      if (!isAuthenticated) {
+        setVoucherLoading(false);
+        setVoucherError('');
+        setMyVouchers([]);
+        return;
+      }
+
       setVoucherLoading(true);
       setVoucherError('');
       try {
@@ -141,11 +159,13 @@ export default function CheckoutConfirm() {
     return () => {
       isMounted = false;
     };
-  }, [auth?.accessToken, refresh]);
+  }, [auth?.accessToken, isAuthenticated, refresh]);
 
   const normalizedName = String(customerForm?.name || '').trim();
   const normalizedPhone = String(customerForm?.phone || '').trim();
+  const normalizedEmail = String(customerForm?.email || '').trim();
   const normalizedAddress = String(customerForm?.address || '').trim();
+  const normalizedAddressLine2 = String(customerForm?.addressLine2 || '').trim();
   const phoneDigitsOnly = normalizedPhone.replace(/\D/g, '');
   const isPhoneValid = phoneDigitsOnly.length >= 9;
 
@@ -192,6 +212,8 @@ export default function CheckoutConfirm() {
   const estimatedGrandTotal = Math.max(0, orderSubtotal - estimatedDiscount + Number(cartSummary?.shippingFee || 0));
 
   const saveCustomerInfo = async () => {
+    if (!isAuthenticated) return;
+
     const accessToken = await getAccessToken();
     if (!accessToken) throw new Error('Không thể xác thực người dùng.');
 
@@ -212,7 +234,18 @@ export default function CheckoutConfirm() {
     try {
       await saveCustomerInfo();
 
-      const result = await checkoutOrder(paymentMethod, orderNote.trim(), selectedVoucher ? selectedVoucher.customerVoucherId : null);
+      const result = await checkoutOrder(
+        paymentMethod,
+        orderNote.trim(),
+        selectedVoucher ? selectedVoucher.customerVoucherId : null,
+        {
+          name: normalizedName,
+          phone: normalizedPhone,
+          email: normalizedEmail,
+          address: normalizedAddress,
+          addressLine2: normalizedAddressLine2
+        }
+      );
 
       if (result?.success) {
         const checkoutData = result?.data || {};
@@ -222,8 +255,15 @@ export default function CheckoutConfirm() {
         }
 
         const orderId = checkoutData?.orderId;
+        const successParams = new URLSearchParams({
+          orderId: String(orderId || '')
+        });
+        if (!isAuthenticated) {
+          successParams.set('phone', normalizedPhone);
+        }
+
         setHasCheckoutNavigation(true);
-        navigate(`/checkout/success?orderId=${encodeURIComponent(orderId)}`);
+        navigate(`/checkout/success?${successParams.toString()}`);
         return;
       }
 
@@ -310,11 +350,29 @@ export default function CheckoutConfirm() {
                       />
                     </div>
                     <div className="space-y-1.5">
+                      <label className="text-sm font-medium text-slate-700">Email</label>
+                      <input
+                        value={customerForm.email}
+                        onChange={(e) => setCustomerForm((prev) => ({ ...prev, email: e.target.value }))}
+                        placeholder="Nhập email (không bắt buộc)"
+                        className="w-full px-3 py-2 text-sm bg-white border rounded-lg outline-none border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
                       <label className="text-sm font-medium text-slate-700">Địa chỉ giao hàng</label>
                       <input
                         value={customerForm.address}
                         onChange={(e) => setCustomerForm((prev) => ({ ...prev, address: e.target.value }))}
                         placeholder="Nhập địa chỉ giao hàng"
+                        className="w-full px-3 py-2 text-sm bg-white border rounded-lg outline-none border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium text-slate-700">Địa chỉ giao hàng 2</label>
+                      <input
+                        value={customerForm.addressLine2}
+                        onChange={(e) => setCustomerForm((prev) => ({ ...prev, addressLine2: e.target.value }))}
+                        placeholder="Nhập địa chỉ bổ sung (không bắt buộc)"
                         className="w-full px-3 py-2 text-sm bg-white border rounded-lg outline-none border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
@@ -352,10 +410,15 @@ export default function CheckoutConfirm() {
                       className="w-5 h-5 text-blue-600 border-slate-300 focus:ring-blue-500"
                       checked={paymentMethod === 'VNPAY'}
                       onChange={() => setPaymentMethod('VNPAY')}
+                      disabled={!isAuthenticated}
                     />
                     <div>
                       <p className="font-semibold text-slate-900">Chuyển khoản VNPAY</p>
-                      <p className="text-sm text-slate-500">Bạn sẽ được chuyển sang cổng thanh toán VNPAY</p>
+                      <p className="text-sm text-slate-500">
+                        {isAuthenticated
+                          ? 'Bạn sẽ được chuyển sang cổng thanh toán VNPAY'
+                          : 'Vui lòng đăng nhập để sử dụng VNPAY'}
+                      </p>
                     </div>
                   </div>
                   <img src="https://vnpay.vn/s1/vnpay/asset/images/logo-vnpay.svg" alt="VNPAY" className="h-6 opacity-80" />
@@ -374,15 +437,19 @@ export default function CheckoutConfirm() {
                 <div className="pt-2">
                   <div className="flex items-center justify-between mb-2">
                     <label className="block text-sm font-medium text-slate-700">Voucher áp dụng</label>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/my-promotions')}
-                      className="text-xs font-semibold text-blue-600 hover:underline"
-                    >
-                      Đến trang ưu đãi
-                    </button>
+                    {isAuthenticated && (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/my-promotions')}
+                        className="text-xs font-semibold text-blue-600 hover:underline"
+                      >
+                        Đến trang ưu đãi
+                      </button>
+                    )}
                   </div>
-                  {voucherLoading ? (
+                  {!isAuthenticated ? (
+                    <p className="text-sm text-slate-500">Đăng nhập để sử dụng voucher thành viên.</p>
+                  ) : voucherLoading ? (
                     <p className="text-sm text-slate-500">Đang tải voucher...</p>
                   ) : (
                     <select

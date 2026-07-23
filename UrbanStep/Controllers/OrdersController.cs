@@ -23,6 +23,7 @@ namespace UrbanStep.Controllers
         private readonly GetMyOrdersUc _getMyOrdersUc;
         private readonly CheckoutCodUc _checkoutCodUc;
         private readonly GetMyOrderDetailsUc _getMyOrderDetailsUc;
+        private readonly TrackPublicOrderUc _trackPublicOrderUc;
         private readonly OrderCommandInvoker _commandInvoker;
         private readonly IAdminOrderFacade _adminOrderFacade;
 
@@ -31,6 +32,7 @@ namespace UrbanStep.Controllers
             GetMyOrdersUc getMyOrdersUc,
             GetOrderDetailsUc getDetailsUc,
             GetMyOrderDetailsUc getMyOrderDetailsUc,
+            TrackPublicOrderUc trackPublicOrderUc,
             CheckoutCodUc checkoutCodUc,
             OrderCommandInvoker commandInvoker,
             IAdminOrderFacade adminOrderFacade)
@@ -39,18 +41,18 @@ namespace UrbanStep.Controllers
             _getMyOrdersUc = getMyOrdersUc;
             _getDetailsUc = getDetailsUc;
             _getMyOrderDetailsUc = getMyOrderDetailsUc;
+            _trackPublicOrderUc = trackPublicOrderUc;
             _checkoutCodUc = checkoutCodUc;
             _commandInvoker = commandInvoker;
             _adminOrderFacade = adminOrderFacade;
         }
 
-        [Authorize]
         [HttpPost("checkout")]
         public async Task<IActionResult> Checkout([FromBody] CheckoutCodBodyDTO? body, CancellationToken ct)
         {
             try
             {
-                var res = await _checkoutCodUc.ExecuteAsync(body?.OrderNote, body?.PaymentCode, body?.CustomerVoucherId, HttpContext, ct);
+                var res = await _checkoutCodUc.ExecuteAsync(body, HttpContext, ct);
                 return Ok(res);
             }
             catch (ArgumentException ex)
@@ -67,7 +69,7 @@ namespace UrbanStep.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.Message });
+                return BadRequest(new { message = ex.Message });
             }
         }
 
@@ -88,6 +90,45 @@ namespace UrbanStep.Controllers
             {
                 var res = await _getMyOrdersUc.ExecuteAsync(query, ct);
                 return Ok(res);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("track")]
+        public async Task<IActionResult> TrackPublicOrder(
+            [FromQuery] int orderId,
+            [FromQuery] string phone,
+            CancellationToken ct)
+        {
+            try
+            {
+                return Ok(await _trackPublicOrderUc.ExecuteAsync(orderId, phone, ct));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("track/list")]
+        public async Task<IActionResult> TrackPublicOrdersByPhone(
+            [FromQuery] string phone,
+            CancellationToken ct)
+        {
+            try
+            {
+                return Ok(await _trackPublicOrderUc.ExecuteListAsync(phone, ct));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
             catch (KeyNotFoundException ex)
             {

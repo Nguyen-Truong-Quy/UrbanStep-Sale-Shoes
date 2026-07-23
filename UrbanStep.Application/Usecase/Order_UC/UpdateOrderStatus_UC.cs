@@ -82,6 +82,7 @@ namespace UrbanStep.Application.UseCase.Order_UC
 
                 var order = await _orderRepo.Query(asNoTracking: false)
                     .Include(x => x.Details)
+                    .Include(x => x.Payment)
                     .FirstOrDefaultAsync(x => x.OrderID == req.OrderID, ct);
                 if (order is null)
                 {
@@ -103,9 +104,7 @@ namespace UrbanStep.Application.UseCase.Order_UC
                 ctx.MoveTo(next);
 
                 order.OrderStatus = next;
-                order.PaymentStatus = next == OrderStatus.DaGiaoThanhCong
-                    ? PaymentStatus.DaThanhToan
-                    : PaymentStatus.ChuaThanhToan;
+                order.PaymentStatus = ResolveNextPaymentStatus(order, next);
 
                 if (oldStatus != next && next == OrderStatus.DaGiaoThanhCong)
                 {
@@ -254,6 +253,21 @@ namespace UrbanStep.Application.UseCase.Order_UC
                 OrderStatus.GiaoThatBai => OrderAction.FailDelivery,
                 _ => throw new InvalidOperationException($"Khong ho tro chuyen toi trang thai {target}")
             };
+
+        private static PaymentStatus ResolveNextPaymentStatus(Order order, OrderStatus next)
+        {
+            var paymentCode = order.Payment?.Code?.Trim().ToUpperInvariant() ?? string.Empty;
+            var isVnPay = paymentCode == "VNPAY";
+
+            if (isVnPay && order.PaymentStatus == PaymentStatus.DaThanhToan)
+            {
+                return PaymentStatus.DaThanhToan;
+            }
+
+            return next == OrderStatus.DaGiaoThanhCong
+                ? PaymentStatus.DaThanhToan
+                : PaymentStatus.ChuaThanhToan;
+        }
 
         private async Task RestoreVoucherIfNeededAsync(Order order, CancellationToken ct)
         {

@@ -68,6 +68,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
 
                 var order = await _orderRepo.Query(asNoTracking: false)
                     .Include(x => x.Details)
+                    .Include(x => x.Payment)
                     .FirstOrDefaultAsync(x => x.OrderID == req.OrderID, ct);
 
                 if (order is null)
@@ -88,7 +89,7 @@ namespace UrbanStep.Application.Usecase.Order_UC
 
                 ctx.MoveTo(next);
                 order.OrderStatus = next;
-                order.PaymentStatus = PaymentStatus.ChuaThanhToan;
+                order.PaymentStatus = ResolveCancelledPaymentStatus(order);
 
                 var stamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
                 var cancelNote = $"[{stamp}] CANCEL. Reason: {req.Reason}";
@@ -190,6 +191,13 @@ namespace UrbanStep.Application.Usecase.Order_UC
             voucher.Status = CustomerVoucherStatus.Unused;
             voucher.UsedAtUtc = null;
             _customerVoucherRepo.Update(voucher);
+        }
+
+        private static PaymentStatus ResolveCancelledPaymentStatus(Order order)
+        {
+            var paymentCode = order.Payment?.Code?.Trim().ToUpperInvariant() ?? string.Empty;
+            var isVnPayPaid = paymentCode == "VNPAY" && order.PaymentStatus == PaymentStatus.DaThanhToan;
+            return isVnPayPaid ? PaymentStatus.DaThanhToan : PaymentStatus.ChuaThanhToan;
         }
     }
 }

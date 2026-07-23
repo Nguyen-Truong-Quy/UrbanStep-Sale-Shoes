@@ -20,7 +20,7 @@ import variantOptionValuesApi from "../../../api/Product/variantOptionValues";
 import { useAuth } from "../../../Context/AuthProvider";
 import { PRICE_STATUS } from "../../../constrants/status";
 
-const API_HOST = "http://localhost:5000";
+const API_HOST = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 const CART_STORAGE_KEY = "urbanstep_cart";
 
 const toNumber = (value, fallback = 0) => {

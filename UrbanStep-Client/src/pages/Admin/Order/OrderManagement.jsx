@@ -1,9 +1,11 @@
-﻿import React, { useEffect, useState } from 'react';
-import useOrders from '../../../hooks/useOrders';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import notify from '../../../utils/notify';
 
-const API_HOST = 'http://localhost:5000';
+import useOrders from '../../../hooks/useOrders';
+import notify from '../../../utils/notify';
+import { buildOrderQuery, getAvailableOrderActions } from './orderManagement.logic';
+
+const API_HOST = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const IMAGE_PLACEHOLDER = 'https://via.placeholder.com/120x120?text=No+Image';
 
 const STATUS_CONFIG = {
@@ -22,10 +24,25 @@ const PAYMENT_STATUS_CONFIG = {
 
 const resolveImageUrl = (url) => {
   if (!url) return IMAGE_PLACEHOLDER;
+
   return String(url).startsWith('http')
     ? String(url)
     : `${API_HOST}/${String(url).replace(/^\/+/, '')}`;
 };
+
+const formatDate = (value) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
+const formatPrice = (value) => `${(Number(value) || 0).toLocaleString('vi-VN')}d`;
+
+const DEFAULT_FILTERS = {
+  page: 1,
+  pageSize: 10,
+  from: '',
+  to: '',
+  orderStatus: '',
+  customerId: ''
+};
+
+const MOTION_DIV = motion.div;
 
 const OrderManagement = () => {
   const {
@@ -39,19 +56,16 @@ const OrderManagement = () => {
     setSelectedOrder
   } = useOrders();
 
-  const MOTION_DIV = motion.div;
   const [reason, setReason] = useState('');
-
-  const formatDate = (value) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
-  const formatPrice = (value) => `${(Number(value) || 0).toLocaleString('vi-VN')}d`;
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   useEffect(() => {
-    fetchOrders({ page: 1, pageSize: 10 });
+    fetchOrders(buildOrderQuery(DEFAULT_FILTERS));
   }, [fetchOrders]);
 
   const onUpdate = async (id, nextStatus) => {
     if (await updateStatus(id, nextStatus, 'Updated by Admin')) {
-      fetchOrders();
+      await fetchOrders(buildOrderQuery(filters));
       setSelectedOrder(null);
     }
   };
@@ -61,28 +75,99 @@ const OrderManagement = () => {
       notify.failed('Please enter reason');
       return;
     }
+
     if (await handleCancel(id, reason)) {
-      fetchOrders();
+      await fetchOrders(buildOrderQuery(filters));
       setSelectedOrder(null);
       setReason('');
     }
   };
 
-  const getAvailableActions = (orderStatus) => {
-    if (orderStatus === 1) return [{ label: 'Duyệt đơn', nextStatus: 2 }];
-    if (orderStatus === 2) return [{ label: 'Bắt đầu giao hàng', nextStatus: 3 }];
-    if (orderStatus === 3) {
-      return [
-        { label: 'Giao thành công', nextStatus: 4 },
-        { label: 'Giao thất bại', nextStatus: 6, tone: 'warning' }
-      ];
-    }
-    return [];
+  const handleFilterSubmit = async (event) => {
+    event.preventDefault();
+    const nextFilters = { ...filters, page: 1 };
+    setFilters(nextFilters);
+    await fetchOrders(buildOrderQuery(nextFilters));
+  };
+
+  const handleFilterReset = async () => {
+    setFilters(DEFAULT_FILTERS);
+    await fetchOrders(buildOrderQuery(DEFAULT_FILTERS));
   };
 
   return (
     <div className="min-h-screen p-8 bg-slate-50">
       <h1 className="mb-8 text-3xl font-extrabold text-slate-800">Quản lý Order</h1>
+
+      <form
+        onSubmit={handleFilterSubmit}
+        className="grid grid-cols-1 gap-4 p-5 mb-6 border bg-white rounded-[2rem] border-slate-100 md:grid-cols-5"
+      >
+        <div>
+          <label className="block mb-1 text-xs font-semibold uppercase text-slate-500">Từ ngày</label>
+          <input
+            type="date"
+            value={filters.from}
+            onChange={(e) => setFilters((prev) => ({ ...prev, from: e.target.value }))}
+            className="w-full px-3 py-2 border rounded-xl border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-200"
+          />
+        </div>
+
+        <div>
+          <label className="block mb-1 text-xs font-semibold uppercase text-slate-500">Đến ngày</label>
+          <input
+            type="date"
+            value={filters.to}
+            onChange={(e) => setFilters((prev) => ({ ...prev, to: e.target.value }))}
+            className="w-full px-3 py-2 border rounded-xl border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-200"
+          />
+        </div>
+
+        <div>
+          <label className="block mb-1 text-xs font-semibold uppercase text-slate-500">Trạng thái đơn</label>
+          <select
+            value={filters.orderStatus}
+            onChange={(e) => setFilters((prev) => ({ ...prev, orderStatus: e.target.value }))}
+            className="w-full px-3 py-2 border rounded-xl border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-200"
+          >
+            <option value="">Tất cả</option>
+            <option value="1">Chờ xác nhận</option>
+            <option value="2">Đang đóng gói</option>
+            <option value="3">Đang giao</option>
+            <option value="4">Đã giao thành công</option>
+            <option value="5">Đã hủy</option>
+            <option value="6">Giao thất bại</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block mb-1 text-xs font-semibold uppercase text-slate-500">Mã khách hàng</label>
+          <input
+            type="number"
+            min="1"
+            value={filters.customerId}
+            onChange={(e) => setFilters((prev) => ({ ...prev, customerId: e.target.value }))}
+            placeholder="Nhập Customer ID"
+            className="w-full px-3 py-2 border rounded-xl border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-200"
+          />
+        </div>
+
+        <div className="flex items-end gap-3">
+          <button
+            type="submit"
+            className="flex-1 px-4 py-2 font-semibold text-white transition rounded-xl bg-slate-800 hover:bg-slate-700"
+          >
+            Lọc đơn
+          </button>
+          <button
+            type="button"
+            onClick={handleFilterReset}
+            className="px-4 py-2 font-semibold transition border rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50"
+          >
+            Reset
+          </button>
+        </div>
+      </form>
 
       <div
         className={`relative bg-white rounded-[2rem] shadow-xl overflow-hidden border border-slate-100 transition-opacity duration-300 ${
@@ -162,7 +247,7 @@ const OrderManagement = () => {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="bg-white rounded-[2.5rem] max-w-2xl w-full p-10 shadow-2xl overflow-hidden relative"
+              className="relative w-full max-w-2xl p-10 overflow-hidden bg-white shadow-2xl rounded-[2.5rem]"
             >
               <button
                 onClick={() => setSelectedOrder(null)}
@@ -170,6 +255,7 @@ const OrderManagement = () => {
               >
                 ×
               </button>
+
               <h2 className="mb-2 text-2xl font-bold text-slate-800">Chi tiết đơn hàng</h2>
               <p className="mb-8 text-sm font-semibold tracking-widest uppercase text-slate-400">
                 Order #{selectedOrder.orderID}
@@ -193,8 +279,8 @@ const OrderManagement = () => {
               </div>
 
               <div className="pr-2 mb-8 space-y-4 overflow-y-auto max-h-60">
-                {selectedOrder.details.map((item, i) => (
-                  <div key={i} className="flex items-center gap-4 p-4 border bg-slate-50 rounded-3xl border-slate-100">
+                {selectedOrder.details.map((item, index) => (
+                  <div key={index} className="flex items-center gap-4 p-4 border bg-slate-50 rounded-3xl border-slate-100">
                     <img
                       src={resolveImageUrl(item.imageUrl)}
                       className="object-cover bg-white shadow-sm w-14 h-14 rounded-2xl"
@@ -212,10 +298,10 @@ const OrderManagement = () => {
                 ))}
               </div>
 
-              {getAvailableActions(selectedOrder.orderStatus).length > 0 || selectedOrder.orderStatus === 1 ? (
+              {getAvailableOrderActions(selectedOrder.orderStatus).length > 0 || selectedOrder.orderStatus === 1 ? (
                 <div className="pt-6 space-y-4 border-t border-slate-100">
                   <div className="flex flex-col gap-3">
-                    {getAvailableActions(selectedOrder.orderStatus).map((action) => (
+                    {getAvailableOrderActions(selectedOrder.orderStatus).map((action) => (
                       <button
                         key={action.nextStatus}
                         onClick={() => onUpdate(selectedOrder.orderID, action.nextStatus)}
@@ -231,8 +317,8 @@ const OrderManagement = () => {
                   </div>
 
                   {selectedOrder.orderStatus === 1 && (
-                    <div className="p-6 bg-red-50 rounded-[2rem] border border-red-100">
-                      <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-3">Hủy đơn hàng</p>
+                    <div className="p-6 border border-red-100 bg-red-50 rounded-[2rem]">
+                      <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-red-400">Hủy đơn hàng</p>
                       <input
                         className="w-full px-5 py-3 mb-3 text-sm border-none rounded-2xl focus:ring-2 focus:ring-red-200"
                         placeholder="Reason for cancellation..."

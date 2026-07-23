@@ -12,6 +12,7 @@ import CustomerManagement from "../Account/CustomerManagement";
 import OrderManagement from "../Order/OrderManagement";
 import RevenueStatisticsPage from "../Statistics/RevenueStatisticsPage";
 import VoucherCampaignPage from "../Promotion/VoucherCampaignPage";
+import ProductQuestionsPage from "../Question/ProductQuestionsPage";
 
 // --- 1. KHAI BÁO DỮ LIỆU TĨNH ---
 // (Giữ nguyên phần khai báo dữ liệu của bạn ở đây để code gọn)
@@ -199,6 +200,7 @@ const VALID_TABS = new Set([
   "inactive-products",
   "orders",
   "vouchers",
+  "questions",
   "statistics",
   "customers",
   "roles",
@@ -289,6 +291,8 @@ export default function AdminDashboard() {
         return <RevenueStatisticsPage />
       case "vouchers":
         return <VoucherCampaignPage />
+      case "questions":
+        return <ProductQuestionsPage />
 
       case "customers":
         
@@ -342,6 +346,7 @@ export default function AdminDashboard() {
                activeTab === 'products' ? 'Quản lý Sản phẩm' :
                activeTab === 'inactive-products' ? 'San pham Inactive' :
                activeTab === 'vouchers' ? 'Voucher Campaign' :
+               activeTab === 'questions' ? 'Hỏi đáp sản phẩm' :
                activeTab === 'customers' ? 'Quản lý Khách hàng' : activeTab}
             </h1>
           </div>

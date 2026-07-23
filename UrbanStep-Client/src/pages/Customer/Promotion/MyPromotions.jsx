@@ -28,6 +28,7 @@ export default function MyPromotions() {
   const [error, setError] = useState('');
 
   const getAccessToken = async () => auth?.accessToken || (await refresh())?.accessToken || '';
+  const availablePoint = Number(loyalty?.availablePoint || 0);
 
   const fetchData = async () => {
     setLoading(true);
@@ -89,7 +90,7 @@ export default function MyPromotions() {
           </div>
           <div className="p-6 bg-white border shadow-sm rounded-3xl border-slate-100">
             <p className="text-sm font-semibold text-slate-500">Điểm khả dụng để đổi voucher</p>
-            <p className="mt-2 text-3xl font-black text-blue-600">{Number(loyalty?.availablePoint || 0).toLocaleString('vi-VN')}</p>
+            <p className="mt-2 text-3xl font-black text-blue-600">{availablePoint.toLocaleString('vi-VN')}</p>
           </div>
         </section>
 
@@ -105,18 +106,34 @@ export default function MyPromotions() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {(campaigns || []).map((campaign) => (
               <div key={campaign.voucherCampaignId} className="p-5 bg-white border shadow-sm rounded-3xl border-slate-100">
-                <p className="text-lg font-bold text-slate-900">{campaign.name}</p>
-                <p className="mt-2 text-sm text-slate-500">{DISCOUNT_LABEL[campaign.discountType]}: {Number(campaign.discountValue).toLocaleString('vi-VN')}</p>
-                <p className="mt-1 text-sm text-slate-500">Tốn {Number(campaign.pointCost).toLocaleString('vi-VN')} điểm</p>
-                <p className="mt-1 text-sm text-slate-500">Đơn tối thiểu {Number(campaign.minimumOrderAmount).toLocaleString('vi-VN')}đ</p>
-                <button
-                  type="button"
-                  onClick={() => handleRedeem(campaign.voucherCampaignId)}
-                  disabled={loading}
-                  className="w-full px-4 py-2 mt-4 font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 disabled:opacity-50"
-                >
-                  Đổi ngay
-                </button>
+                {(() => {
+                  const pointCost = Number(campaign.pointCost || 0);
+                  const minimumOrderAmount = Number(campaign.minimumOrderAmount || 0);
+                  const isEligible = availablePoint >= pointCost;
+                  const missingPoint = Math.max(pointCost - availablePoint, 0);
+
+                  return (
+                    <>
+                      <p className="text-lg font-bold text-slate-900">{campaign.name}</p>
+                      <p className="mt-2 text-sm text-slate-500">{DISCOUNT_LABEL[campaign.discountType]}: {Number(campaign.discountValue).toLocaleString('vi-VN')}</p>
+                      <p className="mt-1 text-sm text-slate-500">Tốn {pointCost.toLocaleString('vi-VN')} điểm</p>
+                      <p className="mt-1 text-sm text-slate-500">Đơn tối thiểu {minimumOrderAmount.toLocaleString('vi-VN')}đ</p>
+                      <p className={`mt-3 text-sm font-semibold ${isEligible ? 'text-emerald-600' : 'text-amber-600'}`}>
+                        {isEligible ? 'Bạn đã đủ điểm để đổi voucher này.' : `Bạn còn thiếu ${missingPoint.toLocaleString('vi-VN')} điểm để đổi voucher này.`}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleRedeem(campaign.voucherCampaignId)}
+                        disabled={loading || !isEligible}
+                        className={`w-full px-4 py-2 mt-4 font-semibold rounded-xl disabled:cursor-not-allowed disabled:opacity-50 ${
+                          isEligible ? 'text-white bg-blue-600 hover:bg-blue-700' : 'text-slate-700 bg-slate-200'
+                        }`}
+                      >
+                        {isEligible ? 'Đổi ngay' : `Thiếu ${missingPoint.toLocaleString('vi-VN')} điểm`}
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
             ))}
             {!loading && campaigns.length === 0 && (

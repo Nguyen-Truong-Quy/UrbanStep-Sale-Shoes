@@ -17,7 +17,7 @@ import Sidebar from "../../../../components/navigation/Sidebar";
 import useVariantImages from "../../../../hooks/useVariantImages";
 import notify from "../../../../utils/notify";
 
-const API_HOST = "http://localhost:5000/";
+const API_HOST = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
 const parsePositiveInt = (value) => {
   const n = Number(value);
@@ -320,7 +320,7 @@ const VariantImagesPage = () => {
                       const rawUrl = String(img?.url || "");
                       const imageUrl = rawUrl.startsWith("http")
                         ? rawUrl
-                        : `${API_HOST}${rawUrl.replace(/^\/+/, "")}`;
+                        : `${API_HOST}/${rawUrl.replace(/^\/+/, "")}`;
 
                       return (
                         <div

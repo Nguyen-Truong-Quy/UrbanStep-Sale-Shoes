@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const BASE_URL = "http://localhost:5000/api/variant-images";
+const API_HOST = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const BASE_URL = `${API_HOST}/api/variant-images`;
 const unwrapRows = (payload) => {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.value)) return payload.value;

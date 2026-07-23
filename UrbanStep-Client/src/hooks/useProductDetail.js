@@ -14,8 +14,17 @@ import variantPricesApi from "../api/Product/variantPrices";
 import { cartApi } from "../api/Order/cart";
 import useRefreshToken from "./useRefreshToken";
 import { PRICE_STATUS, VARIANT_STATUS } from "../constrants/status";
+import {
+  buildGuestCartItemKey,
+  getGuestCartItems,
+  saveGuestCartItems,
+} from "../utils/guestCart";
+import {
+  getSelectedOptionalValueId,
+  pickActivePriceRowForSelection,
+} from "./useProductDetail.pricing";
 
-const API_HOST = "http://localhost:5000";
+const API_HOST = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 const API_BASE = `${API_HOST}/api`;
 const MIN_QTY = 1;
 const MAX_QTY = 3;
@@ -34,48 +43,6 @@ export const getNumber = (value, fallback = 0) => {
 };
 
 const getVariantStatus = (row) => getNumber(row?.status, VARIANT_STATUS.INACTIVE);
-const getPriceStatus = (row) => getNumber(row?.status, PRICE_STATUS.INACTIVE);
-
-const toDateOrFallback = (value, fallback) => {
-  const parsed = value ? new Date(value) : null;
-  if (parsed && !Number.isNaN(parsed.getTime())) return parsed;
-  return new Date(fallback);
-};
-
-const sortByRecentValidFrom = (a, b) =>
-  toDateOrFallback(b?.validFrom, "1970-01-01").getTime() -
-  toDateOrFallback(a?.validFrom, "1970-01-01").getTime();
-
-const getActivePriceRow = (rows = []) => {
-  if (!Array.isArray(rows) || rows.length === 0) return null;
-  const now = new Date();
-  const isWithinRange = (row) => {
-    const from = toDateOrFallback(row?.validFrom, "1970-01-01");
-    const to = toDateOrFallback(row?.validTo, "2099-12-31");
-    return now >= from && now <= to;
-  };
-
-  const pickByStatus = (status) =>
-    rows
-      .filter((row) => getPriceStatus(row) === status && isWithinRange(row))
-      .sort(sortByRecentValidFrom);
-
-  const activeRows = pickByStatus(PRICE_STATUS.ACTIVE);
-  if (activeRows.length > 0) return activeRows[0];
-
-  // Compatibility fallback for legacy data where status values are inverted.
-  const fallbackRows = pickByStatus(PRICE_STATUS.INACTIVE);
-  if (fallbackRows.length > 0) return fallbackRows[0];
-
-  return (
-    [...rows].sort(
-      (a, b) =>
-        sortByRecentValidFrom(a, b) ||
-        getNumber(b?.id ?? b?.Id) - getNumber(a?.id ?? a?.Id)
-    )[0] || null
-  );
-};
-
 const getPriceParts = (priceRow) => {
   if (!priceRow) return { base: 0, discount: 0, final: 0, hasDiscount: false };
   const base = getNumber(priceRow?.price);
@@ -140,6 +107,7 @@ export default function useProductDetailLogic() {
   const refresh = useRefreshToken();
   const token = auth?.accessToken;
   const accountId = getNumber(auth?.accountId, 0);
+  const isAuthenticated = !!auth?.accessToken || !!auth?.accountId || !!auth?.user;
 
   const { products, loading: productsLoading } = useProducts();
   const { categories } = useCategories();
@@ -152,7 +120,7 @@ export default function useProductDetailLogic() {
   const [images, setImages] = useState([]);
   const [activeImage, setActiveImage] = useState(null);
 
-  const [activePriceRow, setActivePriceRow] = useState(null);
+  const [variantPriceRows, setVariantPriceRows] = useState([]);
   const [allVariantOptionLinks, setAllVariantOptionLinks] = useState([]);
   const [optionalValueMap, setOptionalValueMap] = useState({});
   const [rankCalculatedPrice, setRankCalculatedPrice] = useState(null);
@@ -221,7 +189,7 @@ export default function useProductDetailLogic() {
 
   useEffect(() => {
     if (!activeVariant) {
-      setImages([]); setActiveImage(null); setActivePriceRow(null);
+      setImages([]); setActiveImage(null); setVariantPriceRows([]);
       setRankCalculatedPrice(null); setRankMeta({ appliedRank: "Standard", discountRate: 0 });
       return;
     }
@@ -258,8 +226,7 @@ export default function useProductDetailLogic() {
         const sourceRows = sharedRows.length > 0 ? sharedRows : ownImages;
         const sortedImages = dedupeImagesByUrl(sourceRows);
         setImages(sortedImages); setActiveImage(sortedImages[0] || null);
-        const activePrice = getActivePriceRow(priceRes?.data || []);
-        setActivePriceRow(activePrice);
+        setVariantPriceRows(Array.isArray(priceRes?.data) ? priceRes.data : []);
       } catch (error) {
         console.error(error);
         if (!mounted) return;
@@ -269,6 +236,16 @@ export default function useProductDetailLogic() {
     loadVariantData();
     return () => { mounted = false; };
   }, [activeVariant, allVariantOptionLinks]);
+
+  const selectedOptionalValueId = useMemo(
+    () => getSelectedOptionalValueId(selectedByGroup),
+    [selectedByGroup]
+  );
+
+  const activePriceRow = useMemo(
+    () => pickActivePriceRowForSelection(variantPriceRows, selectedOptionalValueId),
+    [selectedOptionalValueId, variantPriceRows]
+  );
 
   useEffect(() => {
     const variantPriceId = getNumber(activePriceRow?.id ?? activePriceRow?.Id, 0);
@@ -458,40 +435,54 @@ export default function useProductDetailLogic() {
 
   const addToCart = async () => {
     if (!canBuy || !activeVariant || !product) return false;
-    const selectedColorOptionValueId = getNumber(
-      selectedByGroup?.[1] ?? selectedByGroup?.["1"],
-      0
-    );
-    const selectedOptionalValueId = selectedColorOptionValueId > 0
-      ? selectedColorOptionValueId
-      : (
-          Object.values(selectedByGroup || {})
-            .map((id) => getNumber(id, 0))
-            .find((id) => id > 0) || null
-        );
-
-    const redirectLogin = () => {
-      navigate('/login', {
-        state: {
-          from: {
-            pathname: location.pathname,
-            search: location.search
-          }
-        }
-      });
-    };
 
     try {
       let accessToken = token || '';
-      if (!accessToken) {
+      if (isAuthenticated && !accessToken) {
         const refreshed = await refresh();
         accessToken = refreshed?.accessToken || '';
       }
 
       if (!accessToken) {
-        setNotice('Vui long dang nhap de them vao gio hang.');
-        redirectLogin();
-        return false;
+        const guestItems = getGuestCartItems();
+        const itemKey = buildGuestCartItemKey(getVariantId(activeVariant), selectedOptionalValueId);
+        const existingIndex = guestItems.findIndex((item) => String(item.id) === itemKey);
+        const nextQuantity = existingIndex >= 0
+          ? Number(guestItems[existingIndex]?.quantity || 0) + quantity
+          : quantity;
+
+        if (variantStock > 0 && nextQuantity > variantStock) {
+          setNotice(`Số lượng yêu cầu vượt tồn kho. Hiện còn ${variantStock} sản phẩm.`);
+          return false;
+        }
+
+        const guestItem = {
+          id: itemKey,
+          productVariantId: getVariantId(activeVariant),
+          optionalValueId: selectedOptionalValueId,
+          name: productName,
+          optionSummary: activeVariantName,
+          imageUrl: activeImage ? resolveImageUrl(getImageRawUrl(activeImage)) : '',
+          unitPrice: finalPrice,
+          quantity,
+          availableStock: variantStock,
+          isSelected: true,
+        };
+
+        const nextItems = [...guestItems];
+        if (existingIndex >= 0) {
+          nextItems[existingIndex] = {
+            ...nextItems[existingIndex],
+            ...guestItem,
+            quantity: nextQuantity,
+          };
+        } else {
+          nextItems.push(guestItem);
+        }
+
+        saveGuestCartItems(nextItems);
+        setNotice('Đã thêm sản phẩm vào giỏ hàng.');
+        return true;
       }
 
       await cartApi.addToCart(
@@ -510,8 +501,7 @@ export default function useProductDetailLogic() {
           const refreshed = await refresh();
           const refreshedToken = refreshed?.accessToken || '';
           if (!refreshedToken) {
-            setNotice('Vui long dang nhap de them vao gio hang.');
-            redirectLogin();
+            setNotice('Phiên đăng nhập hết hạn. Bạn có thể tiếp tục mua như khách vãng lai.');
             return false;
           }
 

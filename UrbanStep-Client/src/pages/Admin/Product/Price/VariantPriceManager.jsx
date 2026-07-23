@@ -44,6 +44,7 @@ import {
   toDateSafe,
   toDateTimeLocalValue,
 } from "./variantPriceForm";
+import { pickPreviewPriceRecord } from "./variantPricePreview";
 
 const RANK_PREVIEW = [
   { value: 0, label: "Standard", color: "text-slate-700", bg: "bg-slate-50 border-slate-200" },
@@ -123,6 +124,7 @@ const VariantPriceManager = () => {
     loading,
     calculatedData,
     priceHistory,
+    setCalculatedData,
     createPrice,
     fetchCalculatedPrice,
     fetchCalculatedPriceByRank,
@@ -148,6 +150,27 @@ const VariantPriceManager = () => {
   const [isApplyingAll, setIsApplyingAll] = useState(false);
   const [applyAllSummary, setApplyAllSummary] = useState(null);
 
+  const loadCalculatedPreview = async (variantPriceId) => {
+    setCreatedPriceId(variantPriceId);
+    await fetchCalculatedPrice(variantPriceId);
+
+    setLoadingRankPreview(true);
+    const rankEntries = await Promise.all(
+      RANK_PREVIEW.map(async (rankMeta) => {
+        try {
+          const data = await fetchCalculatedPriceByRank(variantPriceId, rankMeta.value);
+          return [rankMeta.value, data];
+        } catch (error) {
+          console.error(`Khong tinh duoc gia theo rank=${rankMeta.value}`, error);
+          return [rankMeta.value, null];
+        }
+      })
+    );
+
+    setRankPricePreview(Object.fromEntries(rankEntries));
+    setLoadingRankPreview(false);
+  };
+
   useEffect(() => {
     if (hasValidVariant) return;
     if (guardNotifiedRef.current) return;
@@ -162,6 +185,34 @@ const VariantPriceManager = () => {
     if (!hasValidVariant) return;
     fetchPriceHistory(numericVariantId, hasOptionValueContext ? optionalValueId : null);
   }, [fetchPriceHistory, hasValidVariant, hasOptionValueContext, numericVariantId, optionalValueId]);
+
+  useEffect(() => {
+    const previewRow = pickPreviewPriceRecord(
+      priceHistory,
+      hasOptionValueContext ? optionalValueId : null
+    );
+
+    if (!previewRow?.id) {
+      setCreatedPriceId(null);
+      setCalculatedData(null);
+      setRankPricePreview({});
+      setLoadingRankPreview(false);
+      return;
+    }
+
+    if (Number(previewRow.id) === Number(createdPriceId)) {
+      return;
+    }
+
+    loadCalculatedPreview(previewRow.id);
+  }, [
+    createdPriceId,
+    fetchCalculatedPrice,
+    fetchCalculatedPriceByRank,
+    hasOptionValueContext,
+    optionalValueId,
+    priceHistory,
+  ]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -296,24 +347,7 @@ const VariantPriceManager = () => {
       setLatestSavedPayload(apiPayload);
 
       if (result.data && result.data.id) {
-        setCreatedPriceId(result.data.id);
-        fetchCalculatedPrice(result.data.id);
-
-        setLoadingRankPreview(true);
-        const rankEntries = await Promise.all(
-          RANK_PREVIEW.map(async (rankMeta) => {
-            try {
-              const data = await fetchCalculatedPriceByRank(result.data.id, rankMeta.value);
-              return [rankMeta.value, data];
-            } catch (error) {
-              console.error(`Khong tinh duoc gia theo rank=${rankMeta.value}`, error);
-              return [rankMeta.value, null];
-            }
-          })
-        );
-
-        setRankPricePreview(Object.fromEntries(rankEntries));
-        setLoadingRankPreview(false);
+        await loadCalculatedPreview(result.data.id);
       }
     }
   };

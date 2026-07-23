@@ -12,6 +12,14 @@ export const customerCheckoutApi = {
   },
   getOrderDetails: (orderId, accessToken) => {
     return axios.get(`/orders/${orderId}`, authConfig(accessToken));
+  },
+  trackOrder: (orderId, phone) => {
+    return axios.get("/orders/track", {
+      params: {
+        orderId,
+        phone
+      }
+    });
   }
 };
 

@@ -1,7 +1,8 @@
 import axios from "axios";
 
 // Đổi URL này theo cấu hình thực tế của bạn (ví dụ lấy từ biến môi trường)
-const BASE_URL = "http://localhost:5000/api/product-variants"; 
+const API_HOST = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const BASE_URL = `${API_HOST}/api/product-variants`;
 
 const productVariantsApi = {
 

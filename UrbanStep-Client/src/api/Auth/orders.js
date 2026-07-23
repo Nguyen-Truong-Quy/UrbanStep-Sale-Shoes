@@ -34,6 +34,14 @@ export const getMyOrderDetails = (id, accessToken) => {
     return axios.get(`/orders/${id}`, authConfig(accessToken));
 };
 
+export const trackOrderPublic = (orderId, phone) => {
+    return axios.get('/orders/track', { params: { orderId, phone } });
+};
+
+export const trackOrdersByPhonePublic = (phone) => {
+    return axios.get('/orders/track/list', { params: { phone } });
+};
+
 export const cancelMyOrder = (id, data, accessToken) => {
     return axios.put(`/orders/${id}/cancel`, data, authConfig(accessToken));
 };

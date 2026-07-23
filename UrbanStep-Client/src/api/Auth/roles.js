@@ -2,7 +2,8 @@
 import axios from 'axios';
 
 // LƯU Ý: Đổi port 7000 thành port thực tế của Backend bạn (xem trong Swagger hoặc launchSettings.json)
-const BASE_URL = 'http://localhost:5000/api/roles'; 
+const API_HOST = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const BASE_URL = `${API_HOST}/api/roles`;
 
 // 1. Lấy danh sách (GET /api/roles)
 export const getAllRoles = async () => {

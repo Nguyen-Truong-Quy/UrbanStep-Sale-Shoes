@@ -36,6 +36,8 @@ namespace UrbanStep.Application.Usecase.Order_UC
             _logger.LogInformation("Get orders started. Page={Page}, PageSize={PageSize}", page, pageSize);
 
             var query = _orderRepo.Query(asNoTracking: true);
+            var fromDate = q.From?.Date;
+            var toDateExclusive = q.To?.Date.AddDays(1);
 
             if (q.Status.HasValue)
                 query = query.Where(x => x.Status == q.Status.Value);
@@ -46,11 +48,11 @@ namespace UrbanStep.Application.Usecase.Order_UC
             if (q.CustomerId.HasValue)
                 query = query.Where(x => x.IDCustomer == q.CustomerId.Value);
 
-            if (q.From.HasValue)
-                query = query.Where(x => x.OrderTime >= q.From.Value);
+            if (fromDate.HasValue)
+                query = query.Where(x => x.OrderTime >= fromDate.Value);
 
-            if (q.To.HasValue)
-                query = query.Where(x => x.OrderTime <= q.To.Value);
+            if (toDateExclusive.HasValue)
+                query = query.Where(x => x.OrderTime < toDateExclusive.Value);
 
             var total = await query.CountAsync(ct);
 

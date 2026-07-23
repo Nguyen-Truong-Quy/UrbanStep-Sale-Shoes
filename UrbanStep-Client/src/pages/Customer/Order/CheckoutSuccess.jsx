@@ -4,13 +4,12 @@ import Header from "../../../components/home/header";
 import { Button } from "@/components/ui/button";
 import { customerCheckoutApi } from "../../../api/Order/customerCheckout";
 import { useAuth } from "../../../Context/AuthProvider";
-import useRefreshToken from "../../../hooks/useRefreshToken";
 
 // Import icons
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 
-const API_HOST = 'http://localhost:5000';
+const API_HOST = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const IMAGE_PLACEHOLDER = 'https://via.placeholder.com/120x120?text=No+Image';
 
 const resolveImageUrl = (url) => {
@@ -24,13 +23,16 @@ export default function CheckoutSuccess() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { auth } = useAuth();
-  const refresh = useRefreshToken();
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
   const [order, setOrder] = React.useState(null);
 
   const orderId = Number(searchParams.get("orderId"));
+  const phone = searchParams.get("phone") || "";
+  const detailTarget = auth?.accessToken
+    ? "/order"
+    : `/track-order?orderId=${encodeURIComponent(orderId || "")}&phone=${encodeURIComponent(phone)}`;
 
   const formatPrice = (price) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(Number(price) || 0);
@@ -44,8 +46,10 @@ export default function CheckoutSuccess() {
       }
 
       try {
-        const accessToken = auth?.accessToken || (await refresh())?.accessToken || "";
-        const res = await customerCheckoutApi.getOrderDetails(orderId, accessToken);
+        const accessToken = auth?.accessToken || "";
+        const res = accessToken
+          ? await customerCheckoutApi.getOrderDetails(orderId, accessToken)
+          : await customerCheckoutApi.trackOrder(orderId, phone);
         setOrder(res.data);
       } catch (err) {
         setError(err?.response?.data?.message || "Không thể tải chi tiết đơn hàng.");
@@ -55,7 +59,7 @@ export default function CheckoutSuccess() {
     };
 
     run();
-  }, [auth?.accessToken, orderId, refresh]);
+  }, [auth?.accessToken, orderId, phone]);
 
   if (loading) {
     return (
@@ -166,7 +170,7 @@ export default function CheckoutSuccess() {
             <Button 
               size="lg"
               className="w-full gap-2 mb-3 text-base font-semibold text-white transition-all duration-200 ease-out bg-emerald-600 rounded-xl hover:bg-emerald-700 hover:shadow-md active:scale-[0.98]" 
-              onClick={() => navigate("/order")}
+              onClick={() => navigate(detailTarget)}
             >
               <ReceiptLongIcon fontSize="small" /> Xem tiến trình đơn hàng
             </Button>
